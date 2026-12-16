@@ -22,7 +22,7 @@ export const MODS = ['cannon', 'ballista', 'shield', 'bell', 'beam', 'mirror'];
 export const ARSENAL = [['cannon', 'beam', 'shield', 'ballista'], ['mirror', 'bell', 'cannon', 'beam'], ['ballista', 'mirror', 'shield', 'bell']];
 // [second, who, how many, where (l c r, x — away from the ice), how (heap row lane rnd)]
 export const WAVES = [
-  { time: 66, flow: 1.7, tough: 1, list: [[3, 'goblin', 9, 'c', 'heap'], [11, 'goblin', 10, 'l', 'heap'], [15, 'runner', 2, 'r', 'lane'], [20, 'goblin', 12, 'r', 'heap'], [24, 'runner', 3, 'x', 'lane'], [29, 'armor', 4, 'c', 'row'], [30, 'goblin', 8, 'l', 'heap'], [36, 'bomber', 2, 'x', 'lane'], [40, 'goblin', 16, 'c', 'heap'], [45, 'runner', 4, 'x', 'lane'], [50, 'shaman', 1, 'c', 'heap'], [50, 'armor', 4, 'c', 'row'], [56, 'goblin', 16, 'l', 'heap'], [58, 'bomber', 3, 'r', 'lane'], [62, 'troll', 1, 'c', 'heap']] },
+  { time: 66, flow: 1.7, tough: 1, list: [[0, 'goblin', 11, 'c', 'heap'], [9, 'goblin', 13, 'l', 'heap'], [15, 'runner', 2, 'r', 'lane'], [20, 'goblin', 12, 'r', 'heap'], [24, 'runner', 3, 'x', 'lane'], [29, 'armor', 4, 'c', 'row'], [30, 'goblin', 8, 'l', 'heap'], [36, 'bomber', 2, 'x', 'lane'], [40, 'goblin', 16, 'c', 'heap'], [45, 'runner', 4, 'x', 'lane'], [50, 'shaman', 1, 'c', 'heap'], [50, 'armor', 4, 'c', 'row'], [56, 'goblin', 16, 'l', 'heap'], [58, 'bomber', 3, 'r', 'lane'], [62, 'troll', 1, 'c', 'heap']] },
   { time: 70, flow: 1.9, tough: 1.6, list: [[2, 'goblin', 12, 'l', 'heap'], [6, 'bat', 5, 'r', 'heap'], [12, 'armor', 5, 'r', 'row'], [15, 'runner', 4, 'x', 'lane'], [21, 'troll', 1, 'l', 'heap'], [23, 'goblin', 13, 'r', 'heap'], [29, 'bat', 7, 'l', 'heap'], [33, 'shaman', 1, 'r', 'heap'], [34, 'goblin', 16, 'r', 'heap'], [40, 'bomber', 4, 'x', 'lane'], [45, 'armor', 7, 'c', 'row'], [49, 'runner', 6, 'x', 'lane'], [54, 'troll', 1, 'r', 'heap'], [55, 'troll', 1, 'l', 'heap'], [60, 'bat', 9, 'c', 'heap'], [63, 'goblin', 21, 'c', 'heap'], [66, 'shaman', 2, 'c', 'row']] },
   { time: 70, flow: 2.1, tough: 2.3, boss: 46, list: [[2, 'runner', 5, 'l', 'lane'], [4, 'goblin', 13, 'r', 'heap'], [10, 'bat', 7, 'c', 'heap'], [14, 'bomber', 4, 'x', 'lane'], [18, 'troll', 2, 'c', 'row'], [22, 'goblin', 16, 'l', 'heap'], [27, 'shaman', 2, 'c', 'row'], [28, 'armor', 8, 'c', 'row'], [34, 'runner', 6, 'x', 'lane'], [39, 'bat', 10, 'r', 'heap'], [43, 'goblin', 18, 'c', 'heap'], [56, 'bomber', 4, 'x', 'lane'], [62, 'armor', 6, 'l', 'heap'], [68, 'goblin', 18, 'r', 'heap']] },
 ];
@@ -64,7 +64,7 @@ export function makeBattle({ stage = 0, style = 'frost', cards = [], mods = [nul
     e.hp -= d; e.hit = 1; S.stat.by[src] = (S.stat.by[src] || 0) + Math.min(d, e.hp + d);
     if (o.num || d > 40) ev('num', { x: e.x, y: e.y, n: Math.round(d), big: d > 90, src });
     if (e.hp <= 0) {
-      e.dead = 0.001; S.kills++; if (e.held) { e.held.load -= KIND[e.k].w; if (e.k === 'bomber') e.held.bombs--; e.held = null; }
+      e.dead = 0.001; S.kills++; if (e.held) { e.held.load -= KIND[e.k].w; e.held.n--; if (e.k === 'bomber') e.held.bombs--; e.held = null; }
       ev('dead', { x: e.x, y: e.y, k: e.k, src });
       if (e.k === 'boss') { S.over = 'won'; ev('bossdead', { x: e.x, y: e.y }); }
     }
@@ -187,8 +187,8 @@ export function makeBattle({ stage = 0, style = 'frost', cards = [], mods = [nul
     mods.forEach((m, i) => {
       const x = TOWER[i]; S.mt[i] -= dt;
       if (m === 'cannon' && S.mt[i] <= 0) {
-        let b = null, bq = 0.5; for (const e of S.e) if (!e.dead && ground(e) && e.y < LEN - 40) { let q = 0; for (const o of S.e) if (!o.dead && hyp(o.x - e.x, o.y - e.y) < 50) q += KIND[o.k].big ? 3 : 1; if (q > bq) { bq = q; b = e; } }
-        if (b) { S.mt[i] = 3; const tx = b.x, ty = b.y - (b.held ? 0 : KIND[b.k].v * 0.7); ev('cannon', { i, x0: x, x: tx, y: ty }); later(0.7, () => { ev('blast', { x: tx, y: ty, r: 52 }); around(tx, ty, 52, (e) => { hurt(e, 42 * P() * (e.held ? 1.4 : 1), 'cannon', { num: 1 }); if (!e.held) push(e, 8); }); }); }
+        let b = null, bq = 0.5; for (const e of S.e) if (!e.dead && !e.held && ground(e) && e.y < LEN - 40) { let q = 0; for (const o of S.e) if (!o.dead && !o.held && hyp(o.x - e.x, o.y - e.y) < 50) q += KIND[o.k].big ? 3 : 1; if (q > bq) { bq = q; b = e; } }
+        if (b) { S.mt[i] = 3; const tx = b.x, ty = b.y - KIND[b.k].v * 0.7; ev('cannon', { i, x0: x, x: tx, y: ty }); later(0.7, () => { ev('blast', { x: tx, y: ty, r: 52 }); around(tx, ty, 52, (e) => { if (e.held) return; hurt(e, 42 * P(), 'cannon', { num: 1 }); push(e, 8); }); /* the catch is the player's */ }); }
       }
       if (m === 'ballista' && S.mt[i] <= 0) {
         let b = null, bq = -1; for (const e of S.e) if (!e.dead && e.y < LEN - 10) { const q = (KIND[e.k].big ? 900 : e.k === 'shaman' ? 1200 : e.k === 'armor' ? 500 : e.k === 'bomber' ? 400 : 100) - e.y * 0.2; if (q > bq) { bq = q; b = e; } }
@@ -246,7 +246,7 @@ export function makeBattle({ stage = 0, style = 'frost', cards = [], mods = [nul
 
     // the ice catches
     for (const c of S.ices.slice()) {
-      c.age += dt; c.life -= dt;
+      c.age += dt; if (c.first) c.life -= dt; // an empty block waits for its first guest
       if (c.age > 0.18) for (const e of A) {
         if (e.dead || e.held || e.safe > 0 || KIND[e.k].air) continue;
         const dx = Math.abs(e.x - c.x), touch = dx < c.w / 2 + e.r * 0.4 && e.y > c.y - 14 && e.y < c.y + 12 + e.r;
@@ -284,7 +284,9 @@ export function makeBattle({ stage = 0, style = 'frost', cards = [], mods = [nul
     for (const b of S.balls) { b.x += b.vx * dt; b.y += 190 * dt; b.r = Math.min(34, b.r + 9 * dt); around(b.x, b.y, b.r, (e) => { if (b.seen.has(e.id) || e.held || KIND[e.k].air) return; b.seen.add(e.id); hurt(e, 34 * P(), 'ball', { num: 1 }); if (KIND[e.k].small) push(e, 70); else if (KIND[e.k].big) b.y = 1e4; }); }
     S.balls = S.balls.filter((b) => b.y < LEN + 20 && b.x > 0 && b.x < W);
     S.guards = S.guards.filter((g) => !g.used);
-    towers(dt); hero(dt); shots(dt);
+    // the first wall opens with a lesson: the mage and the towers wait until the first block has gathered a few
+    const calm = stage === 0 && S.t < 13 && !S.stat.shat && !S.ices.some((c) => c.n > 3);
+    if (!calm) towers(dt); if (!calm) hero(dt); shots(dt);
     S.e = S.e.filter((e) => e.dead < 0.5);
     if (S.over) return;
     if (S.wall <= 0) { S.wall = 0; S.over = 'lost'; ev('lost'); } else if (!wave.boss && S.t > wave.time && li >= wave.list.length && !S.e.some((e) => !e.dead)) { S.over = 'won'; ev('won'); }
