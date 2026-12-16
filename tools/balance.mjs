@@ -1,20 +1,43 @@
-// How hard the battle is: bots play it. nice -n 19 node tools/balance.mjs [level] [battles] [bot] [way|trace]
-//   way   — what each hero's way and each relic are worth: wins with it against all; trace — one battle, every 10 s
-import { makeSim, BOTS, HEROES, DT } from '../public/sim.js';
-const level = +(process.argv[2] || 1), N = +(process.argv[3] || 12), only = process.argv[4], what = process.argv[5];
-for (const bot of only ? [only] : Object.keys(BOTS)) {
-  const res = [];
+// How hard a run is and how unlike the runs are: bots play it. nice -n 19 node tools/balance.mjs [runs] [bots,…] [what]
+//   bots — of BOTS in sim.js, with a plan for what is picked between battles: PLANS below
+//   what: ways — wins by way, kind of battle and prize; chief — by chief; trace — every battle of the first run
+// SKULLS=many,tough  TRICK=1 (the first trick of the hero)  FORM=archer-a (always this way)
+import { BOTS, HEROES, DT } from '../public/sim.js';
+import { TRICKS } from '../public/forms.js';
+import { newRun, battleOf, settle, choose, STAGES } from '../public/run.js';
+const N = +(process.argv[2] || 24), bots = (process.argv[3] || 'random,good').split(','), what = process.argv[4];
+const PLANS = {
+  random: (run, R) => Math.floor(R() * run.offer.opts.length),
+  good: (run, R) => best(run, (k) => ({ crown: 6, relic: 4, trick: 4, rest: run.life < 0.5 ? 8 : 1 })[k] ?? 3, R),
+  wide: (run, R) => best(run, (k) => (HEROES.includes(k) ? 9 : k === 'rest' && run.life < 0.5 ? 10 : 2), R),
+  alone: (run, R) => best(run, (k) => ({ crown: 9, relic: 7, trick: 6, rest: run.life < 0.5 ? 10 : 1 })[k] ?? 0, R),
+};
+PLANS.plain = PLANS.none = PLANS.good;
+function best(run, f, R) { const L = run.offer.opts.map((o, i) => [f(o.prize?.k || o.k || o) + R() * 0.5, i]); return L.sort((a, b) => b[0] - a[0])[0][1]; }
+const avg = (L) => (L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0), pc = (L) => `${Math.round(avg(L.map((r) => +r.won)) * 100)}%`.padStart(4);
+const FORMS = HEROES.flatMap((k) => ['a', 'b'].map((w) => `${k}-${w}`));
+for (const bot of bots) {
+  const runs = [], fights = [];
   for (let s = 1; s <= N; s++) {
-    const S = makeSim({ seed: s * 7 + 1, level, lead: process.env.LEAD || HEROES[s % 6] });
-    let ms = 0, next = 0, n = 0, blows = 0, first = null;
-    while (!S.over && S.t < 400) {
-      if (S.choice || n % 12 === 0) BOTS[bot](S);
-      const a = performance.now(); S.step(DT); n++; ms = Math.max(ms, performance.now() - a); for (const e of S.ev) if (e.type === 'blow') blows++; S.ev.length = 0;
-      if (what === 'trace' && s === 1 && S.t > next) { next += 10; const A = S.e.filter((o) => !o.dead); console.log(S.t.toFixed(0), 'alive', A.length, 'close', A.filter((o) => o.z > -9).length, 'kills', S.kills, 'life', S.life.toFixed(2), 'en', S.energy.toFixed(1), S.squads.map((q) => S.form(q) + q.lv).join(' '), Object.keys(S.relics).join(','), S.boss ? `boss ${(S.boss.hp / S.boss.max).toFixed(2)} z${S.boss.z.toFixed(0)}` : ''); }
+    const [hero, way] = (process.env.FORM || FORMS[s % 12]).split('-');
+    const run = newRun({ seed: s * 17 + 3, hero, way, tricks: process.env.TRICK ? [TRICKS[hero][+process.env.TRICK - 1]] : [], skulls: process.env.SKULLS ? process.env.SKULLS.split(',') : [] });
+    let q = s * 99991; const R = () => (q = (q * 16807) % 2147483647) / 2147483647;
+    while (!run.over) {
+      while (run.offer) choose(run, PLANS[bot](run, R));
+      const S = battleOf(run), before = run.life, stage = run.stage, f = run.fight, curve = [];
+      let n = 0, strikes = 0, ms = 0;
+      while (!S.over && S.t < 300) { if (S.choice || n % 12 === 0) BOTS[bot](S); const a = performance.now(); S.step(DT); ms = Math.max(ms, performance.now() - a); n++; for (const e of S.ev) if (e.type === 'blow') strikes++; S.ev.length = 0; if (n % 150 === 0) curve.push(S.e.filter((o) => !o.dead).length); }
+      if (!S.over) { S.over = 'lost'; S.overAt = S.t; S.stuck = 1; }
+      fights.push({ stage, kind: stage === STAGES - 1 ? run.chief : f.kind, prize: f.prize?.k, won: S.over === 'won', t: S.overAt, lost: before - S.life, goals: S.goals, strikes, ms, stuck: S.stuck });
+      if (what === 'trace' && s === 1) console.log(stage, f.kind, f.guest, f.prize?.k, S.over, `${S.overAt.toFixed(0)} s`, `life ${before.toFixed(2)} > ${S.life.toFixed(2)}`, `goals ${S.goals}/${strikes}`, S.squads.map((o) => S.form(o) + o.lv).join(' '), Object.keys(S.relics).join(','), '| alive', curve.join(' '));
+      settle(run, S);
     }
-    res.push({ won: S.over === 'won' ? 1 : 0, t: S.t, life: S.life, kills: S.kills, leg: S.squads.filter((q) => q.lv > 3).length, taken: S.taken.length, combo: S.combo.best, ms, blows, reacts: S.reacts, tags: [...S.squads.map((q) => S.form(q)), ...Object.keys(S.relics), 'lead ' + (process.env.LEAD || HEROES[s % 6])], nr: Object.keys(S.relics).length });
+    runs.push({ won: run.over === 'won', stage: run.stage, time: run.time, kills: run.kills, form: `${hero}-${way}`, chief: run.chief, ranks: run.squad.reduce((a, o) => a + o.lv, 0), n: run.squad.length, leg: run.squad.some((o) => o.lv > 3), relics: Object.keys(run.relics).length, tricks: run.tricks.length, goals: run.goals, got: run.got });
   }
-  const avg = (f, L = res) => (L.reduce((a, r) => a + f(r), 0) / (L.length || 1));
-  console.log(`level ${level} ${bot}: won ${res.filter((r) => r.won).length}/${N}, time ${avg((r) => r.t).toFixed(0)} (${Math.min(...res.map((r) => r.t)).toFixed(0)}-${Math.max(...res.map((r) => r.t)).toFixed(0)}), life ${avg((r) => r.life).toFixed(2)}, kills ${avg((r) => r.kills).toFixed(0)}, legends ${avg((r) => r.leg).toFixed(1)}, cards ${avg((r) => r.taken).toFixed(1)}, relics ${avg((r) => r.nr).toFixed(1)}, blows ${avg((r) => r.blows).toFixed(1)}, reactions ${avg((r) => r.reacts).toFixed(0)}, slowest step ${Math.max(...res.map((r) => r.ms)).toFixed(1)} ms`);
-  if (what === 'way') for (const k of [...new Set(res.flatMap((r) => r.tags))].sort()) { const L = res.filter((r) => r.tags.includes(k)); console.log(`  ${k.padEnd(14)} in ${String(L.length).padStart(3)}: won ${(avg((r) => r.won, L) * 100).toFixed(0)}%, lived ${avg((r) => r.t, L).toFixed(0)} s`); }
+  const F = (f) => avg(runs.map(f)).toFixed(1);
+  console.log(`${bot}: won ${pc(runs)} of ${N}, battles won ${F((r) => r.stage)}, minutes ${F((r) => r.time / 60)}, kills ${F((r) => r.kills)} | heroes ${F((r) => r.n)}, ranks ${F((r) => r.ranks)}, legend ${F((r) => +r.leg)}, relics ${F((r) => r.relics)}, tricks ${F((r) => r.tricks)} | goals ${avg(fights.map((f) => f.goals)).toFixed(1)} of ${avg(fights.map((f) => f.strikes)).toFixed(1)} blows a battle, slowest step ${Math.max(...fights.map((f) => f.ms)).toFixed(0)} ms, stuck ${fights.filter((f) => f.stuck).length}`);
+  for (let i = 0; i < STAGES; i++) { const L = fights.filter((f) => f.stage === i); if (L.length) console.log(`  stage ${i}: won ${pc(L)} of ${String(L.length).padStart(3)}, ${avg(L.map((f) => f.t)).toFixed(0)} s, life lost ${avg(L.map((f) => f.lost)).toFixed(2)}`); }
+  const by = (L, key, name) => { for (const k of [...new Set(L.map(key))].sort()) { const A = L.filter((r) => key(r) === k); console.log(`  ${name} ${String(k).padEnd(10)} ${pc(A)} of ${String(A.length).padStart(3)}  ${A[0].lost === undefined ? `stage ${avg(A.map((r) => r.stage)).toFixed(1)}` : `${avg(A.map((r) => r.t)).toFixed(0)} s, life lost ${avg(A.map((r) => r.lost)).toFixed(2)}`}`); } };
+  if (what === 'ways') { by(runs, (r) => r.form, 'way'); by(fights.filter((f) => f.stage && f.stage < 4), (f) => f.kind, 'battle'); }
+  if (what === 'ways' || what === 'chief') by(fights.filter((f) => f.stage === 4), (f) => f.kind, 'chief');
 }

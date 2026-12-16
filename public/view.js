@@ -13,14 +13,16 @@ const BASE_ASPECT = 390 / 844, MAX_ASPECT = 0.64;  // narrower — the camera st
 const SIZE = [9.4, 11, 12.6, 14.2], FOOT = 0.082;  // a hero's height by rank
 // where a weapon's tip is on the picture of the shot: to the right of the feet and up, in parts of the cell (pack.py measures it)
 const TIP = { 'archer-1': [-0.12, 0.56], 'archer-2': [-0.12, 0.62], 'archer-a3': [-0.14, 0.7], 'archer-a4': [-0.16, 0.74], 'archer-b3': [0.02, 0.85], 'archer-b4': [0.01, 0.91], 'fire-1': [0.13, 0.62], 'fire-2': [0.12, 0.72], 'fire-a3': [0.08, 0.82], 'fire-a4': [0.14, 0.9], 'fire-b3': [0.03, 0.91], 'fire-b4': [-0.07, 0.9], 'frost-1': [0.17, 0.59], 'frost-2': [0.07, 0.69], 'frost-a3': [0.07, 0.8], 'frost-a4': [0.12, 0.9], 'frost-b3': [0, 0.91], 'frost-b4': [-0.05, 0.91], 'storm-1': [0.22, 0.73], 'storm-2': [0.17, 0.79], 'storm-a3': [0.14, 0.83], 'storm-a4': [0, 0.92], 'storm-b3': [0.08, 0.86], 'storm-b4': [0.06, 0.92], 'druid-1': [0.05, 0.62], 'druid-2': [0.03, 0.72], 'druid-a3': [-0.03, 0.82], 'druid-a4': [0.01, 0.9], 'druid-b3': [0.04, 0.82], 'druid-b4': [0.11, 0.85], 'tinker-1': [0, 0.73], 'tinker-2': [0, 0.88], 'tinker-a3': [0, 0.92], 'tinker-a4': [0, 0.92], 'tinker-b3': [0, 0.92], 'tinker-b4': [0, 0.92] };
-const FOE_H = { goblin: 4.7, spear: 4.8, armor: 4.9, runner: 6, shaman: 6.4, bomber: 6, bat: 5.2, troll: 10.5, boss: 19, wolf: 6, bear: 9 };
-const HUE = { archer: [1, 0.78, 0.25], fire: [1, 0.45, 0.1], frost: [0.35, 0.75, 1], storm: [0.6, 0.5, 1], druid: [0.25, 0.9, 0.85], tinker: [1, 0.6, 0.25], heal: [1, 0.3, 0.3], haste: [1, 0.85, 0.3], chest: [1, 0.8, 0.3] };
+const FOE_H = { goblin: 4.7, spear: 4.8, armor: 4.9, runner: 6, shaman: 6.4, bomber: 6, bat: 5.2, troll: 10.5, thief: 8, totem: 11.5, boss: 19, witch: 19, ram: 20, wolf: 6, bear: 9 };
+const HUE = { archer: [1, 0.78, 0.25], fire: [1, 0.45, 0.1], frost: [0.35, 0.75, 1], storm: [0.6, 0.5, 1], druid: [0.25, 0.9, 0.85], tinker: [1, 0.6, 0.25], heal: [1, 0.3, 0.3], haste: [1, 0.85, 0.3], powder: [1, 0.55, 0.2], ice: [0.4, 0.8, 1] };
 const NUM = { fire: [1, 0.71, 0.24], frost: [0.66, 0.93, 1], storm: [0.84, 0.79, 1], archer: [1, 0.94, 0.72], druid: [0.6, 1, 0.92], tinker: [1, 0.8, 0.55] };
-const BACK = { archer: ['#6ea336', '#3f6b1f'], fire: ['#e8793a', '#a33a1c'], frost: ['#4aa3e0', '#2462a6'], storm: ['#7a6be0', '#43359c'], druid: ['#3fb0a6', '#1d6b69'], tinker: ['#d99a3c', '#8a5520'], heal: ['#f08a7a', '#b23a3a'], haste: ['#e8b04a', '#a3681c'], chest: ['#5a8f4a', '#2f5a2a'] };
+const BACK = { archer: ['#6ea336', '#3f6b1f'], fire: ['#e8793a', '#a33a1c'], frost: ['#4aa3e0', '#2462a6'], storm: ['#7a6be0', '#43359c'], druid: ['#3fb0a6', '#1d6b69'], tinker: ['#d99a3c', '#8a5520'], heal: ['#f08a7a', '#b23a3a'], haste: ['#e8b04a', '#a3681c'], powder: ['#e0603a', '#7a2418'], ice: ['#7fd0f0', '#2c78ad'] };
 // the pictures of the six heroes: ranks 1 and 2, then 3 and 4 of each way
 export const LOOKS = ['1', '2', 'a3', 'a4', 'b3', 'b4'];
 export const lookOf = (k, lv, way) => `${k}-${lv > 2 ? (way || 'a') + lv : lv}`;
 const FOG = 0xbfd8a8;
+// where a battle is fought: the colour of the distance; pictures in art/place/
+const PLACE = { meadow: 0xbfd8a8, snow: 0xe4eef8, swamp: 0x5f8f80, ember: 0xa88a7a };
 const h1 = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -63,7 +65,7 @@ const RING_F = `uniform float p,hot; varying vec2 u; void main(){ vec2 q=u-.5; f
 
 export async function createView(host) {
   const names = HEROES.flatMap((k) => LOOKS.map((l) => `${k}-${l}`)), faces = {}, heroI = {};
-  const [foesI, decI, extraI, fieldI] = await Promise.all(['foes', 'decor', 'extra', 'field'].map((n) => img(`art/${n}.webp`)));
+  const [foesI, decI, extraI, fieldI, tricksI] = await Promise.all(['foes', 'decor', 'extra', 'field', 'tricks'].map((n) => img(`art/${n}.webp`)));
   await Promise.all(names.map((n) => Promise.all([img(`art/face/${n}.webp`).then((i) => { faces[n] = i; }), img(`art/hero/${n}.webp`).then((i) => { heroI[n] = i; })])));
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.domElement.id = 'gl';
@@ -111,6 +113,7 @@ export async function createView(host) {
   ['goblin', 'spear', 'armor', 'runner', 'shaman', 'bomber', 'bat', 'wolf'].forEach((k, i) => { SHEET[k] = [(i % 4) * 768, 1024 + (i >> 2) * 768, 192]; });
   for (const k in SHEET) { const [x, y, c] = SHEET[k]; foeR[k] = Array.from({ length: 16 }, (_, f) => cell(x + (f & 3) * c, y + (f >> 2) * c, c, c, FA, FA)); }
   foeR.boss = [0, 1, 2, 3].map((f) => cell(1024 + (f & 1) * 512, (f >> 1) * 512, 512, 512, FA, FA));
+  foeR.witch = foeR.ram = foeR.boss; foeR.thief = foeR.runner; foeR.totem = [0, 1].map((f) => cell(2048 + f * 512, 2560, 512, 512, FA, FA));   // (the chief of this run is copied into the first one's place)
   const barR = [0, 1, 2, 3].map((f) => cell(f * 512, 2560, 512, 512, FA, FA));
   const heroR = [0, 1, 2, 3].map((f) => cell((f & 1) * 384, (f >> 1) * 384, 384, 384, 768, 768)), heroT = {};
   // a hero's picture goes to the graphics memory when he first comes: of thirty-six a battle needs a few
@@ -163,7 +166,7 @@ export async function createView(host) {
       x.drawImage(faces[n], 128 - w / 2, 322 - w, w, w);
       const g = x.createLinearGradient(0, 290, 0, 381); g.addColorStop(0, BACK[k][1] + '00'); g.addColorStop(0.5, BACK[k][1]); x.fillStyle = g; x.fillRect(27, 290, 202, 91);
       x.restore();
-      for (let j = 0; j < 4; j++) { const px = 53 + j * 50, py = 350; x.beginPath(); x.moveTo(px, py - 20); x.lineTo(px + 18, py); x.lineTo(px, py + 20); x.lineTo(px - 18, py); x.closePath(); x.fillStyle = j < lv ? '#ffd84a' : 'rgba(30,14,10,.55)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#24130f'; x.stroke(); }
+      for (let j = 0; j < 3; j++) { const px = 78 + j * 50, py = 350; x.beginPath(); x.moveTo(px, py - 20); x.lineTo(px + 18, py); x.lineTo(px, py + 20); x.lineTo(px - 18, py); x.closePath(); x.fillStyle = j < lv ? '#ffd84a' : 'rgba(30,14,10,.55)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#24130f'; x.stroke(); }
       x.restore();
     });
     // a card of rank 3 before the way is picked: both ways on it, divided
@@ -173,16 +176,16 @@ export async function createView(host) {
       x.lineWidth = 7; x.strokeStyle = '#ffe9a8'; x.beginPath(); x.moveTo(27, 381); x.lineTo(229, 27); x.stroke();
       const g = x.createLinearGradient(0, 300, 0, 381); g.addColorStop(0, BACK[k][1] + '00'); g.addColorStop(0.5, BACK[k][1]); x.fillStyle = g; x.fillRect(27, 300, 202, 81);
       x.restore();
-      for (let q = 0; q < 4; q++) { const px = 53 + q * 50, py = 350; x.beginPath(); x.moveTo(px, py - 20); x.lineTo(px + 18, py); x.lineTo(px, py + 20); x.lineTo(px - 18, py); x.closePath(); x.fillStyle = q < lv ? '#ffd84a' : 'rgba(30,14,10,.55)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#24130f'; x.stroke(); }
+      for (let q = 0; q < 3; q++) { const px = 78 + q * 50, py = 350; x.beginPath(); x.moveTo(px, py - 20); x.lineTo(px + 18, py); x.lineTo(px, py + 20); x.lineTo(px - 18, py); x.closePath(); x.fillStyle = q < lv ? '#ffd84a' : 'rgba(30,14,10,.55)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#24130f'; x.stroke(); }
       x.restore();
     }));
-    BOONS.forEach((k, i) => { cardR[k] = begin(names.length + 12 + i, k, k === 'chest'); x.drawImage(extraI, (i % 2) * 512, (i >> 1) * 512, 512, 512, 30, 104, 196, 196); x.restore(); x.restore(); });
+    BOONS.forEach((k, i) => { cardR[k] = begin(names.length + 12 + i, k, false); if (i < 2) x.drawImage(extraI, i * 512, 0, 512, 512, 30, 104, 196, 196); else x.drawImage(tricksI, i * 192, 576, 192, 192, 30, 100, 196, 196); x.restore(); x.restore(); });
   }
   // what the card of k will make of him: of rank l + 1
   const cardOf = (k, l) => { if (BOONS.includes(k)) return cardR[k]; const lv = clamp(l + 1, 1, 4), q = S.hero(k); return cardR[lv > 2 && !q?.way ? `${k}-?${lv}` : lookOf(k, lv, q?.way)]; }, CA = CW / CH;
 
   // digits, ×, a diamond; 96 px high
-  const GL = '0123456789×◆', [gc, gx] = canvas(1024, 128), glyph = {};
+  const GL = '0123456789×/◆', [gc, gx] = canvas(1152, 128), glyph = {};
   {
     const x = gx; x.font = '900 84px "Arial Black", "Nunito", system-ui, sans-serif'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.globalCompositeOperation = 'lighter';
     let X = 4;
@@ -191,13 +194,15 @@ export async function createView(host) {
       const path = (f) => { if (ch === '◆') { x.beginPath(); x.moveTo(X + 11 + w / 2, 24); x.lineTo(X + 11 + w, 64); x.lineTo(X + 11 + w / 2, 104); x.lineTo(X + 11, 64); x.closePath(); f ? x.fill() : x.stroke(); } else if (f) x.fillText(ch, X + 11, 66); else x.strokeText(ch, X + 11, 66); };
       x.strokeStyle = x.fillStyle = '#0f0'; x.lineWidth = 18; path(0); path(1);
       x.fillStyle = '#f00'; path(1);
-      glyph[ch] = { r: cell(X, 0, W2, 128, 1024, 128), a: W2 / 128, w: w / 128 };
+      glyph[ch] = { r: cell(X, 0, W2, 128, 1152, 128), a: W2 / 128, w: w / 128 };
       X += W2 + 2;
     }
   }
   const glyphT = new T.Texture(gc); glyphT.colorSpace = T.NoColorSpace; glyphT.generateMipmaps = true; glyphT.minFilter = T.LinearMipmapLinearFilter; glyphT.needsUpdate = true;
 
-  const low = layer(bitT, 90, 3), foe = layer(texOf(foesI), 620, 4, { shade: true }), dec = layer(texOf(decI), 60, 4.5, { shade: true }), ice = layer(bitT, 400, 4.6);
+  const foeT = texOf(foesI), placeI = { meadow: [fieldI, decI] }, chiefI = {};
+  let decT = texOf(decI), nowPlace = 'meadow', nowChief = 'boss';
+  const low = layer(bitT, 90, 3), foe = layer(foeT, 620, 4, { shade: true }), dec = layer(decT, 60, 4.5, { shade: true }), ice = layer(bitT, 400, 4.6);
   const blank = texOf(canvas(2, 2)[0]), own = [0, 1, 2, 3].map((i) => layer(blank, 1, 9 + i * 0.01, { shade: true })), loot = layer(texOf(extraI), 8, 16), air = layer(bitT, 400, 10), cards = layer(texOf(cc), 16, 17), text = layer(glyphT, 420, 18, { text: true });
   const _c = [1, 1, 1, 1];
   // a number in the world, `h` high, centred
@@ -313,16 +318,27 @@ export async function createView(host) {
       if (d) {
         const f = Math.min(1, d * (e.big ? 2 : 3.4)), s = d > 0.9 ? Math.max(0.01, 1 - (d - 0.9) / 0.6) : 1, side = e.id % 2 ? 1 : -1;
         _c[0] = 0.8 * v; _c[1] = 0.72 * v; _c[2] = 0.78 * v; _c[3] = Math.max(0, 0.9 - d * 5);
-        foe.put(x, Math.sin(f * 3.14) * 1.4, z - f * 1.2, size * s, foeR[k][0], side * f * 1.45, 1, 0.12, _c); continue;
+        if (e.totem) foe.put(x, 0, z, size * s, foeR.totem[1], 0, 1, 0.08, _c); else foe.put(x, Math.sin(f * 3.14) * 1.4, z - f * 1.2, size * s, foeR[k][e.ram ? 3 : 0], side * f * (e.ram ? 0.5 : 1.45), 1, 0.12, _c); continue;
       }
       const hot = e.burn > 0 ? 0.25 : 0, air = e.air ? 3.4 + Math.sin(t * 4 + e.id) * 0.5 : 0, pale = e.warded > 0 ? 1 : 0;
       let fr;
-      if (e.boss && e.wind) fr = 2;
+      if (e.totem) fr = 0;
+      else if (e.ram) fr = e.tired > 0 ? 3 : e.wind ? 2 : Math.floor(t * (e.phase === 'charge' ? 14 : 6)) % 2;
+      else if (e.witch) fr = e.cast ? 2 : e.daze > 0 ? 3 : e.kept && Math.sin(t * 2.2) > 0.2 ? 2 : Math.floor(e.ph / 3.1416) % 2;
+      else if (e.boss && e.wind) fr = 2;
       else if (e.boss) fr = e.atk > 0.5 ? (Math.sin(t * 5) > 0 ? 2 : 3) : Math.floor(e.ph / 3.1416) % 2;
       else if (e.air) fr = e.atk > 0.5 ? 10 + Math.floor(t * 9 + e.ph) % 6 : e.frozen > 0 ? 2 : Math.floor(t * 13 + e.id) % 10;
       else fr = e.frozen > 0 ? 4 : e.atk > 0.5 ? 10 + Math.floor(t * 8 + e.ph) % 6 : e.mv < 0.12 ? Math.floor(t * 2 + e.id) % 2 : 2 + Math.floor(e.ph / 6.283 * 8) % 8;
       _c[0] = v * (1 + hot) * (1 - pale * 0.3); _c[1] = v * (1 - hot * 0.3) * (1 + pale * 0.08); _c[2] = v * (1 - hot) * (1 - pale * 0.25); _c[3] = e.frozen > 0 ? 2 : e.hit * (e.big ? 0.3 : 0.8);
       foe.put(x, air + Math.abs(Math.sin(e.ph)) * (e.boss ? 0.4 : 0.12) * e.mv, z, size, foeR[k][fr], Math.sin(e.ph) * 0.035 * e.mv, 1, 0.08, _c);
+      if (e.thief) { glow.add(x, 3, z, 15 + Math.sin(t * 8) * 2, 1, 0.8, 0.2, 0.85); for (let i = 0; i < 6; i++) { const p = (t * 1.5 + i / 6) % 1; glow.add(x - e.vx * 0.08 * i, 1 + p * 3, z - e.vz * 0.08 * i, 1.1 * (1 - p), 1, 0.85, 0.3, 1 - p); } }
+      if (e.totem) glow.add(x, 9.4 * UPY, z + 9.4 * UPZ, 8 + Math.sin(t * 9 + e.id) * 1.5, 0.35, 1, 0.1, 0.6);
+      if (e.kept) { glow.add(x, 6 * UPY, z + 6 * UPZ, 24, 0.2, 0.9, 0.15, 0.35); for (const o of S.e) if (o.totem && !o.dead) ribbon(jag(o.x, 9.4 * UPY, o.z + 9.4 * UPZ, x, 8 * UPY, z + 8 * UPZ, 8, 0.9, Math.floor(t * 9) + o.id), 0.9, [0.35, 1, 0.2], 0.75); }
+      if (e.ram) {
+        if (e.wind || e.phase === 'charge') { const q = e.wind ? e.wind.q : e.q, p = e.wind ? e.wind.t / e.wind.life : 1, d = Math.hypot(q.x - x, q.z - z) || 1, nx = -(q.z - z) / d * 3.4, nz = (q.x - x) / d * 3.4, b = 0.45 + 0.5 * Math.abs(Math.sin(t * (5 + p * 12))); for (const k of [-1, 1]) ribbon([[x + nx * k, 0.1, z + nz * k], [q.x + nx * k, 0.1, q.z + nz * k]], 0.9, [1, 0.25, 0.12], b); for (let i = 0; i < 9; i++) { const f = (i / 9 + t * 1.2) % 1; glow.add(x + (q.x - x) * f, 0.2, z + (q.z - z) * f, 6, 1, 0.25, 0.1, 0.3 * p); } }
+        if (e.phase === 'charge') for (let i = 0; i < 8; i++) smoke.add(x + (h1(i, Math.floor(t * 20)) - 0.5) * 7, 0.6, z - 2 - i * 1.3, 3, 0.8, 0.68, 0.5, 0.5, 0.8 + i);
+        if (e.tired > 0) stars(t, x, z, size * 0.8, 3);
+      }
       if (pale && e.id % 2) glow.add(x, 1.6 + air, z, size * 0.75, 0.35, 1, 0.2, 0.2);
       if (e.ward) { // the ward: a ring on the ground, a green flame
         const r = e.ward * (1 + Math.sin(t * 2.5 + e.id) * 0.03), P = Array.from({ length: 37 }, (_, i) => [x + Math.cos(i / 36 * 6.283 + t * 0.4) * r * (i % 2 ? 1 : 0.965), 0.1, z + Math.sin(i / 36 * 6.283 + t * 0.4) * r * (i % 2 ? 1 : 0.965)]);
@@ -331,12 +347,13 @@ export async function createView(host) {
       }
       if (e.bomb) { const X = x + 0.35, h = size * 0.83, b = Math.sin(t * 17 + e.id) > 0 ? 1 : 0.5; glow.add(X, h * UPY, z + h * UPZ, 2.6 * b, 1, 0.7, 0.2, 0.9); for (let i = 0; i < 4; i++) { const p = (t * 2.4 + h1(i, e.id)) % 1; glow.add(X + (h1(e.id, i) - 0.5) * 2 * p, h * UPY + p * 1.2, z + h * UPZ, 0.5 * (1 - p), 1, 0.8, 0.3, 1 - p); } }
       if (e.chest) { const h = size * 0.9 + Math.sin(t * 4) * 0.2; glow.add(x, h * UPY, z + h * UPZ, 7, 1, 0.8, 0.3, 0.5); loot.put(x, h * UPY, z + h * UPZ, 3.6, boxR[0], Math.sin(t * 3) * 0.08, 1, 0.3); }
-      if (e.wind) { // the chief with a rock over his head: break it off
+      if (e.wind && e.kind === 'boss') { // the chief with a rock over his head: break it off
         const p = e.wind.t / e.wind.life, h = 15.5, q = e.wind.q;
         air2(x, h * UPY, z + h * UPZ, 5 + p * 2.5, STONE, t * 2); glow.add(x, h * UPY, z + h * UPZ, 10 + Math.sin(t * 20), 1, 0.3, 0.1, 0.5 * p);
         for (const r of [1 + (1 - p) * 2.2, 1]) ribbon(Array.from({ length: 33 }, (_, i) => [q.x + Math.cos(i / 32 * 6.283) * 4 * r, 0.1, q.z + Math.sin(i / 32 * 6.283) * 4 * r]), 0.9, [1, 0.25, 0.12], 0.9);
       }
       if (e.daze > 0) stars(t, x, z, size * (e.big ? 0.85 : 0.95) + air / UPY, e.big ? 3 : 1);
+      if (e.thief && e.hp < e.max) bar(x, z, size * 0.95, e.hp / e.max, 4, [1, 0.8, 0.3]);
       if (e.burn > 0) for (let i = 0, n = e.big ? 10 : fine > 0.7 ? 3 : 2; i < n; i++) { const p = (t * 1.9 + h1(e.id, i)) % 1, w = e.boss ? 3.5 : e.big ? 2 : 0.6; glow.add(x + (h1(i, e.id) - 0.5) * w * 2, (e.big ? 3 : 1.2) + air + p * 2.6, z + 0.3, (1.5 - p) * 1.2, 1, 0.5 - p * 0.3, 0.1, 0.6 * (1 - p), 0.7 + h1(e.id, i)); }
       if (e.frozen > 0) ice.put(x + 0.5, air * 0.8, z + 0.3, 1.7, ICE, 0, 1, 0.06);
       if (e.big && !e.boss && e.hp < e.max) bar(x, z, size * 0.78, e.hp / e.max);
@@ -404,7 +421,7 @@ export async function createView(host) {
   let aim = null;
   function mark(t) {
     if (!aim) return;
-    const { q, x, z } = aim, B = BLOWS[S.form(q)], c = HUE[q.k], b = 0.75 + Math.sin(t * 22) * 0.2;
+    const { q, x, z } = aim, B = BLOWS[S.form(q)], G = S.goal(q, x, z), c = G.ok ? [1, 0.82, 0.25] : HUE[q.k], b = 0.75 + Math.sin(t * 22) * 0.2;
     const poly = (P) => { ribbon(P, 1.5, c, 0.5); ribbon(P, 0.6, [1, 1, 1], b); };
     if (B.shape === 'ring') { poly(Array.from({ length: 41 }, (_, i) => [x + Math.cos(i / 40 * 6.283) * B.r, 0.1, z + Math.sin(i / 40 * 6.283) * B.r])); glow.add(x, 0.2, z, B.r * 2.3, ...c, 0.4); }
     if (B.shape === 'band') { poly([[x - B.w, 0.1, z - B.r], [x + B.w, 0.1, z - B.r], [x + B.w, 0.1, z + B.r], [x - B.w, 0.1, z + B.r], [x - B.w, 0.1, z - B.r]]); for (let i = -4; i <= 4; i++) glow.add(x + i * 2.4, 0.2, z, 5, ...c, 0.4); }
@@ -414,7 +431,16 @@ export async function createView(host) {
       for (let i = 0; i < 12; i++) { const f = 5 + ((i / 12 + t * 2) % 1) * (L - 5); glow.add(q.x + dx * f, 0.2, q.z + dz * f, B.r * 1.6, ...c, 0.35); }
     }
   }
+  // how many of those his blow is made for are there: enough — it turns gold, and a diamond comes back
+  function tally(t) {
+    if (!aim) return;
+    const { q, x, z } = aim, G = S.goal(q, x, z), B = BLOWS[S.form(q)], y = z - (B.shape === 'ring' ? B.r * 0.8 : 4) - 2, h = G.ok ? 4.6 + Math.sin(t * 12) * 0.4 : 3.4;
+    write(`${Math.min(99, G.n)}/${G.need}`, clamp(x, -9, 9), 0, y, h, G.ok ? [1, 0.86, 0.3] : [1, 0.96, 0.88], 1);
+    if (G.ok) write('◆', clamp(x, -9, 9), 0, y - 4.4, 4.2, [0.45, 0.95, 1], 1);
+  }
   function effects(t, dt) {
+    if (S.shield > 0) { const a = Math.min(1, S.shield) * 0.9; ribbon(Array.from({ length: 25 }, (_, i) => [(i / 24 - 0.5) * 30, 0.2, -7.2 - Math.sin(i / 24 * 3.14) * 3]), 1.8, [0.5, 0.9, 1], a); for (let i = 0; i < 15; i++) ice.put((i - 7) * 2.1, 0, -7 - Math.sin(i / 14 * 3.14) * 3, 3.4 + (i % 3) * 0.7, ICE, 0, 1, 0.06); }
+    if (S.tricks.feet) for (let i = 0; i < 9; i++) glow.add((i - 4) * 3.6, 0.2, -10 - (i % 2) * 2, 7, 0.3, 0.7, 1, 0.16 + 0.05 * Math.sin(t * 2 + i));
     for (const b of S.fx) {
       const p = clamp((b.t + dt) / b.life, 0, 1), q = 1 - p;
       switch (b.k) {
@@ -431,6 +457,9 @@ export async function createView(host) {
           break;
         }
         case 'nova': { const k = b.s || 1; ribbon(Array.from({ length: 33 }, (_, i) => [b.x + Math.cos(i / 32 * 6.283) * (2 + p * 9) * k, 0.4, b.z + Math.sin(i / 32 * 6.283) * (2 + p * 9) * k]), (2.4 * q + 0.2) * Math.sqrt(k), [0.5, 0.9, 1], q); glow.add(b.x, 1, b.z, 20 * q * k, 0.5, 0.85, 1, 0.9 * q); break; }
+        case 'gain': write('◆', b.x, 5 + p * 6, b.z - 2, 4.4 * (p < 0.2 ? p * 5 : 1), [0.45, 0.95, 1], Math.min(1, q * 2.5)); front.add(b.x, 5 + p * 6, b.z - 2, 11 * q, 0.4, 0.9, 1, 0.8 * q); for (let i = 0; i < 12; i++) front.add(b.x + Math.cos(i * 2.4) * p * 6, 5 + p * 5 + Math.sin(i * 2.4) * p * 4, b.z - 2, 0.9 * q, 0.6, 1, 1, q); break;
+        case 'curse': { const P = jag(b.x, 9.4 * UPY, b.z + 9.4 * UPZ, b.x1, 4, b.z1 - 2, 9, 1.4, Math.floor(b.t * 26)); ribbon(P, 2 * q, [0.2, 0.8, 0.1], 0.7 * q); ribbon(P, 0.8 * q, [0.8, 1, 0.5], q); front.add(b.x1, 4, b.z1 - 2, 9 * q, 0.4, 1, 0.2, 0.8 * q); break; }
+        case 'roots': for (let i = 0; i < 9; i++) { const a = i * 0.698 + b.x, P = jag(b.x, 0.2, b.z, b.x + Math.cos(a) * 5.5 * Math.min(1, p * 6), 0.2, b.z + Math.sin(a) * 4.6 * Math.min(1, p * 6), 6, 1.2, i * 9); ribbon(P, 0.8, [0.2, 0.32, 0.12], Math.min(1, q * 4)); ribbon(P, 0.3, [0.5, 0.75, 0.25], Math.min(1, q * 4)); } break;
         case 'steam': for (let i = 0; i < 12; i++) { const a = i * 2.4; smoke.add(b.x + Math.cos(a) * (1 + p * 3), 0.6 + p * (3 + h1(i, 2) * 3), b.z + Math.sin(a) * (1 + p * 2), 2.4 + p * 3, 0.93, 0.96, 1, 0.55 * q, 0.8 + i); } glow.add(b.x, 1, b.z, 9 * q, 0.8, 0.95, 1, 0.6 * q); break;
         case 'over': { const sd = Math.floor(b.t * 30); for (let i = 0; i < 7; i++) { const a = i * 0.9 + b.x; ribbon(jag(b.x, 1, b.z, b.x + Math.cos(a) * (3 + p * 3), 0.6, b.z + Math.sin(a) * (3 + p * 3), 5, 1.8, sd + i * 7), 1.1 * q, i % 2 ? [1, 0.6, 0.2] : [0.7, 0.6, 1], q, 0.6); } glow.add(b.x, 1, b.z, 12 * q, 1, 0.6, 0.6, 0.8 * q); break; }
         case 'puff': for (let i = 0; i < 10; i++) smoke.add(b.x + Math.cos(i * 2.4) * p * 2.5, 1 + p * 2 * h1(i, 1), b.z + Math.sin(i * 2.4) * p * 2, 2.4, 0.75, 0.95, 0.92, 0.6 * q, 0.8 + i); break;
@@ -515,7 +544,7 @@ export async function createView(host) {
       else if (L > 2) for (let i = 0; i < L * 5 - 8; i++) { const p = (t * 0.7 + h1(i, q.x)) % 1; front.add(q.x + Math.sin(i * 2.4) * (2 + L * 0.5), p * size * 0.6, q.z + Math.cos(i * 2.4) * 1.4, 0.55, ...c, 0.95 * Math.sin(p * 3.14)); }
       if (k > 0.3) { const [x, y, z] = tipOf(q); front.add(x, y, z, (2.4 + L * 1.3) * k, ...c, 0.75 * k); }
       if (q.rapid > 0) for (let i = 0; i < 10; i++) { const p = (t * 1.4 + i / 10) % 1; front.add(q.x + Math.sin(i * 2.4) * 2.6, p * 6, q.z + Math.cos(i * 2.4), 0.6, 0.55, 1, 0.25, 1 - p); }
-      for (let i = 0; i < 4; i++) write('◆', q.x + (i - 1.5) * 1.15, -0.2 * UPY, q.z + 1.9, (i === L - 1 ? 1 + q.pop * 0.8 : 1) * 1.7, i < L ? (L > 3 ? [1, 0.85, 0.29] : [1, 0.91, 0.72]) : [0.23, 0.16, 0.14], 1);
+      for (let i = 0, n = S.topOf(q); i < n; i++) write('◆', q.x + (i - (n - 1) / 2) * 1.15, -0.2 * UPY, q.z + 1.9, (i === L - 1 ? 1 + q.pop * 0.8 : 1) * 1.7, i < L ? (L > 3 ? [1, 0.85, 0.29] : [1, 0.91, 0.72]) : [0.23, 0.16, 0.14], 1);
       // what his blow costs
       if (q.way && !S.over) for (let i = 0, n = BLOWS[S.form(q)].cost; i < n; i++) write('◆', q.x + (i - (n - 1) / 2) * 1.5, 0, q.z + 3.9, 2, ready ? [0.45, 0.95, 1] : [0.2, 0.4, 0.47], 1);
     }
@@ -549,6 +578,21 @@ export async function createView(host) {
     get left() { return left; },
     get width() { return vw; },
     set fine(v) { fine = v; },
+    // the pictures of a battle's place and of the run's chief, loaded ahead; resolves when they can be shown
+    prepare(place, chief) {
+      const need = [];
+      if (place !== 'meadow' && !placeI[place]) need.push(Promise.all(['field', 'decor'].map((n) => img(`art/place/${place}-${n}.webp`))).then((L) => { placeI[place] = L; }));
+      if (chief && !chiefI[chief]) need.push(img(`art/chief/${chief}.webp`).then((i) => { chiefI[chief] = i; }));
+      return Promise.all(need);
+    },
+    setPlace(place, chief) {
+      if (place !== nowPlace && placeI[place]) {
+        const [f, d] = placeI[place].map(texOf), old = [ground.material.uniforms.map.value, decT];
+        ground.material.uniforms.map.value = f; dec.use(d); decT = d; for (const o of old) o.dispose();
+        scene.background.setHex(PLACE[place], T.LinearSRGBColorSpace); nowPlace = place;
+      }
+      if (chief && chief !== nowChief && chiefI[chief]) { const c = texOf(chiefI[chief]); renderer.copyTextureToTexture(c, foeT, null, new T.Vector2(1024, 2048)); c.dispose(); nowChief = chief; }
+    },
     setBattle(s) {
       S = s; scars = []; aim = null; S.tip = tipOf;
       for (const n in heroT) if (!HEROES.some((k) => n === k + '-1')) { heroT[n].dispose(); delete heroT[n]; }
@@ -572,7 +616,7 @@ export async function createView(host) {
       for (const p of parts) p.begin();
       ri = 0;
       for (const [x, z, k, f] of DEC) dec.put(x, 0, z, f ? 3.6 : k < 2 ? 10.5 : 4.6, decR[k], Math.sin(t * 0.8 + x) * 0.012, 1, 0.07);
-      foes(t, alpha); fields(t); things(t, dt); mark(performance.now() / 1000); effects(t, dt); shots(dt); legends(t); heroes(t); barrelCards(t, dt);
+      foes(t, alpha); fields(t); things(t, dt); mark(performance.now() / 1000); tally(performance.now() / 1000); effects(t, dt); shots(dt); legends(t); heroes(t); barrelCards(t, dt);
       for (const p of parts) p.end();
       rg.setDrawRange(0, ri); for (const k in ra) { ra[k].clearUpdateRanges(); ra[k].addUpdateRange(0, ri * ra[k].itemSize); ra[k].needsUpdate = true; }
       renderer.render(scene, cam);
@@ -587,7 +631,8 @@ export async function createView(host) {
       if (best) return { barrel: best };
       for (const q of S.squads) if (hit(q, 6, SIZE[q.lv - 1] * 0.85, 6)) { const d = Math.abs(project(q.x, 0, q.z)[0] - x); if (d < bd) { bd = d; best = q; } }
       if (best || aiming) return best && { hero: best };
-      for (const e of S.e) if (e.ward && !e.dead && e.z > -60 && hit(e, 4, 6, 14)) return { foe: e };
+      for (const e of S.e) if ((e.ward || e.thief) && !e.dead && e.z > -60 && hit(e, 4, 6, 16)) return { foe: e };
+      for (const e of S.e) if (e.totem && !e.dead && hit(e, 4, 9, 12)) return { foe: e };
       for (const e of S.e) if (e.big && !e.dead && hit(e, e.r * 2, e.boss ? 14 : 7, 10)) return { foe: e };
       return null;
     },
