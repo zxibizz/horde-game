@@ -207,7 +207,7 @@ function cardScreen() {
   s.append(el('div', 'fill'));
 }
 function fight() { hide(); place = Math.floor(Math.random() * 3); S = makeFort({ seed: +Q.get('seed') || Math.floor(Math.random() * 1e6) }); P = []; N = []; R = []; red = 0; shake = 0; modAt = [9, 9]; ended = 0; paused = false; aim = null; told.clear(); tip('', 0); seats(); hud(true); fit(); go(); window.S = S; }
-function hud(on) { $('hud').hidden = $('acts').hidden = !on; if (!on) { tip('', 0); $('boss').hidden = true; $('hurt').style.opacity = 0; aim = null; } }
+function hud(on) { $('hud').hidden = $('acts').hidden = !on; if (!on) { tip('', 0); $('boss').hidden = true; $('hurt').style.opacity = 0; drop(); } }
 function endScreen(won) {
   hud(false); const st = S.stat, top = Object.entries(st.lost).sort((a, b) => b[1] - a[1])[0], sum = Object.values(st.by).reduce((a, b) => a + b, 0) || 1;
   const s = screen(won ? T.won : T.lost, T.sum(st, top && T.who[top[0]])), l = el('div', 'by'); s.append(el('p', '', T.damage), l);
@@ -236,7 +236,7 @@ const wi = $('wall').children, ti = $('time').children[0], bi = $('boss').childr
 function frame(now) {
   requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; clock += dt; let a = 1;
   if (S && !paused) {
-    if (aim) aim.t += dt; const slow = aim && aim.t > 0.15 ? 0.25 : 1; dt *= slow;
+    if (S.over) drop(); if (aim) aim.t += dt; const slow = aim && aim.t > 0.15 ? 0.25 : 1; dt *= slow;
     if (stop > 0) stop -= dt; else if (!S.over) { if (bot && S.pause) { bot(S); seats(); } if (!S.pause) { acc += dt * (+Q.get('speed') || 1); while (acc >= DT) { acc -= DT; for (const e of S.e) { e.lx = e.x; e.ly = e.y; } for (const b of S.beasts) { b.lx = b.x; b.ly = b.y; } if (bot && ++bt % 8 === 0) bot(S); S.step(); if (S.over || S.pause) { acc = 0; break; } } } a = S.over || S.pause ? 1 : acc / DT; }
     const l = S.ev.splice(0); for (const e of l) EV[e.type]?.(e); if (!S.pause) tickFx(dt);
     if (tipT > 0 && (tipT -= dt) <= 0) $('hint').textContent = '';

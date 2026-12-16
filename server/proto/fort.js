@@ -43,7 +43,7 @@ export function makeFort({ seed = 1 } = {}) {
     seat: { left: null, mage: null, pal: null, right: null }, stat: { best: 0, n: 0, lost: {}, by: {} } };
   let id = 1, li = 0, flow = 0, later = [], calm = 0;
   const seen = {}, ev = (type, o = {}) => S.ev.push({ type, ...o }), at = (t, f) => later.push({ at: S.t + t, f });
-  const tough = () => 1 + (S.t / 27) ** 1.6;                    // the horde hardens, the towers with the cards
+  const tough = () => 1 + (S.t / 25) ** 1.6;                    // the horde hardens, the towers with the cards
   const might = () => Math.pow(tough(), 0.72);                   // the blows grow with the horde, though not as fast
   const pw = (q) => 1 + 0.42 * (q.lv - 1), has = (q, w) => q.ways.includes(w);
   const newSeat = (k) => ({ k, lv: 1, ways: [], cd: 0.6 });
@@ -77,7 +77,7 @@ export function makeFort({ seed = 1 } = {}) {
     if (e.hp > 0) return;
     e.dead = 0.001; S.kills++; S.energy = Math.min(CAP, S.energy + (KIND[e.k].big ? 0.2 : 0.0075)); ev('dead', { x: e.x, y: e.y, k: e.k, src });
     if (o.tally) o.tally.n++;
-    if (e.k === 'boss') { S.over = 'won'; ev('bossdead', { x: e.x, y: e.y }); ev('won'); return; }
+    if (e.k === 'boss') { if (S.over) return; S.over = 'won'; ev('bossdead', { x: e.x, y: e.y }); ev('won'); return; }
     const m = S.seat.mage, f = [S.seat.left, S.seat.right].find((q) => q?.k === 'fire');
     if (e.stun > 0 && has(m, 'shatter')) { const { x, y } = e; at(0.06, () => { ev('crack', { x, y, r: 50 }); around(x, y, 50, (p) => hurt(p, 13 * pw(m) * might(), 'mage')); }); }
     if (e.burn > 0 && f && has(f, 'spread')) around(e.x, e.y, 46, (p) => { if (!(p.burn > 0.5)) light(p, 2.5, e.hot); });
@@ -89,7 +89,7 @@ export function makeFort({ seed = 1 } = {}) {
     if (e.stun > 0 && e.cold) { e.stun = 0; e.cold = 0; const { x, y } = e; ev('steam', { x, y }); around(x, y, 48, (p) => hurt(p, 16 * might(), 'steam')); }
     e.burn = Math.max(e.burn, t); e.hot = Math.max(e.hot, dps);
   }
-  const ice = (e, t) => { freeze(e, t); e.cold = 1; e.burn = 0; };
+  const ice = (e, t) => { if (e.dead) return; freeze(e, t); e.cold = 1; e.burn = 0; };
   function strike(d, k) {
     if (S.over) return; calm = 5; S.wall -= d; S.stat.lost[k] = (S.stat.lost[k] || 0) + d; ev('hurt', { d });
     if (S.wall <= 0) { S.wall = 0; S.over = 'lost'; ev('lost'); }
@@ -107,7 +107,7 @@ export function makeFort({ seed = 1 } = {}) {
     mage(q) {
       const b = aim(470); if (!b) return 0.1;
       S.heroAtk = 1; ev('shot');
-      for (const turn of has(q, 'fan') ? [-0.16, 0, 0.16] : [0]) shoot(HERO, 8, b, { k: 'shard', v: 560, d: 10 * pw(q), turn, src: 'mage' });
+      for (const turn of has(q, 'fan') ? [-0.16, 0, 0.16] : [0]) shoot(HERO, 8, b, { k: 'shard', v: 560, d: 16 * pw(q), turn, src: 'mage' });
       return 0.42;
     },
     cannon(q, x, i) {
@@ -130,7 +130,7 @@ export function makeFort({ seed = 1 } = {}) {
     },
     storm(q, x, i) {
       let b = aim(520, (e) => -(e.k === 'armor' ? 120 : 0) - R() * 160); if (!b) return 0.2;
-      const pts = [[x, 62]], got = new Set(), n = has(q, 'jumps') ? 9 : 4; let d = 22 * pw(q);
+      const pts = [[x, 62]], got = new Set(), n = has(q, 'jumps') ? 9 : 4; let d = 19 * pw(q);
       while (b && got.size < n) { got.add(b); pts.push([b.x, b.y + 14]); hurt(b, d * (b.k === 'armor' ? 1.5 : 1), 'storm'); if (has(q, 'daze') && !KIND[b.k].boss) { b.stun = Math.max(b.stun, 0.7); b.cold = 0; } d *= 0.9; let c = null, cq = 92; const p = b; each((e) => { const g = hyp(e.x - p.x, e.y - p.y); if (!got.has(e) && g < cq) { cq = g; c = e; } }); b = c; }
       ev('bolt', { i, pts }); return 1.2;
     },
@@ -152,7 +152,7 @@ export function makeFort({ seed = 1 } = {}) {
       w.bite -= dt; if (!b || w.bite > 0 || d > (giant ? 34 : 20)) continue;
       if (giant) {
         w.bite = 1.25; w.slam = 1; const r = has(q, 'thud') ? 82 : 58; ev('thud', { x: w.x, y: w.y + 22, r });
-        around(w.x, w.y + 22, r, (e) => { hurt(e, 27 * pw(q), 'giant'); push(e, 9); if (has(q, 'thud') && R() < 0.5) ice(e, 1.4); });
+        around(w.x, w.y + 22, r, (e) => { hurt(e, 38 * pw(q), 'giant'); push(e, 9); if (has(q, 'thud') && R() < 0.5) ice(e, 1.4); });
       } else { w.bite = 0.42; hurt(b, 11 * pw(q), 'wolves'); b.held = S.t + 0.5; ev('bite', { x: b.x, y: b.y }); if (has(q, 'cold') && R() < 0.3) ice(b, 1.8); }
     }
     if (giant) for (const w of S.beasts) if (!(w.leap > 0)) around(w.x, w.y + 14, 40, (e) => { if (ground(e)) e.held = S.t + 0.1; });
@@ -179,13 +179,13 @@ export function makeFort({ seed = 1 } = {}) {
     x = clamp(x, 10, W - 10); y = clamp(y, 30, LEN - 20);
     const q = S.seat[s], m = might() * pw(q), T = { n: 0 }, o = { raw: 1, tally: T };
     S.energy -= 1; S.stat.n++; ev('blow', { k: q.k, s, x, y });
-    if (q.k === 'mage') hits(s, x, y, (e) => { hurt(e, 24 * m, 'mage', o); if (!e.dead) ice(e, 3.2); });
+    if (q.k === 'mage') hits(s, x, y, (e) => { hurt(e, 34 * m, 'mage', o); if (!e.dead) ice(e, 3.2); });
     if (q.k === 'cannon') for (let i = 0; i < 6; i++) at(i * 0.11, () => { const a = i * 2.4, d = i ? 50 : 0, tx = clamp(x + Math.cos(a) * d, 10, W - 10), ty = y + Math.sin(a) * d; ev('cannon', { i: s === 'left' ? 0 : 1, x0: X[s], x: tx, y: ty, quick: 1 }); at(0.35, () => boom(tx, ty, 56, 21 * m, 'cannon', { ...o, push: 12, fire: has(q, 'napalm') && i % 2 ? 34 : 0, dps: 9 * pw(q) })); });
     if (q.k === 'ballista') { ev('ray', { x0: X[s], y0: 20, x, y, w: 26 }); hits(s, x, y, (e) => { hurt(e, 62 * m * (KIND[e.k].big ? 2.4 : 1), 'ballista', o); push(e, 26); }); }
     if (q.k === 'fire') S.fires.push({ band: 1, x: HERO, y, h: BLOW.fire.h, t: 5.5, dps: 17 * m, tally: T });
-    if (q.k === 'storm') { const l = []; hits(s, x, y, (e) => l.push(e)); l.sort((a, b) => b.hp - a.hp); for (let i = 0; i < 11; i++) at(i * 0.06, () => { const e = l.length ? l[i % l.length] : null; const px = e ? e.x : x + (R() - 0.5) * 160, py = e ? e.y : y + (R() - 0.5) * 120; ev('sky', { x: px, y: py }); around(px, py, 30, (p) => { hurt(p, 25 * m, 'storm', o); if (has(q, 'daze') && !KIND[p.k].boss) p.stun = Math.max(p.stun, 1); }); }); }
+    if (q.k === 'storm') { const l = []; hits(s, x, y, (e) => l.push(e)); l.sort((a, b) => b.hp - a.hp); for (let i = 0; i < 11; i++) at(i * 0.06, () => { const e = l.length ? l[i % l.length] : null; const px = e ? e.x : x + (R() - 0.5) * 160, py = e ? e.y : y + (R() - 0.5) * 120; ev('sky', { x: px, y: py }); around(px, py, 30, (p) => { hurt(p, 18 * m, 'storm', o); if (has(q, 'daze') && !KIND[p.k].boss) p.stun = Math.max(p.stun, 1); }); }); }
     if (q.k === 'wolves') { const hit = new Set(); for (let i = 0; i < 16; i++) at(i * 0.05, () => { const y1 = i * 42; each((e) => { if (!hit.has(e) && e.y < y1 + 42 && Math.abs(e.x - x) < BLOW.wolves.w + e.r * 0.5) { hit.add(e); hurt(e, 36 * m, 'wolves', o); push(e, 16); if (has(q, 'cold') && !e.dead) ice(e, 2); } }); }); }
-    if (q.k === 'giant') for (const w of S.beasts) { w.leap = 0.5; w.x0 = w.x; w.y0 = w.y; w.x1 = clamp(x + (S.beasts.length > 1 ? (w.i ? 34 : -34) : 0), 20, W - 20); w.y1 = y - 20; if (!w.i) at(0.5, () => { ev('slam', { x, y, r: BLOW.giant.r }); hits(s, x, y, (e) => { hurt(e, 52 * m, 'giant', o); push(e, 24, (e.x - x) * 0.3); if (has(q, 'thud') && !e.dead) ice(e, 2); }); }); }
+    if (q.k === 'giant') for (const w of S.beasts) { w.leap = 0.5; w.x0 = w.x; w.y0 = w.y; w.x1 = clamp(x + (S.beasts.length > 1 ? (w.i ? 34 : -34) : 0), 20, W - 20); w.y1 = y - 20; if (!w.i) at(0.5, () => { ev('slam', { x, y, r: BLOW.giant.r }); hits(s, x, y, (e) => { hurt(e, 62 * m, 'giant', o); push(e, 24, (e.x - x) * 0.3); if (has(q, 'thud') && !e.dead) ice(e, 2); }); }); }
     at(q.k === 'fire' ? 5.4 : 1.1, () => { S.stat.best = Math.max(S.stat.best, T.n); if (T.n > 7) ev('tally', { n: T.n }); });
     return true;
   };
