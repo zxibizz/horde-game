@@ -38,9 +38,13 @@ let n = 0;
 // what a battle's events sound like (S.ev of sim.js)
 const EV = {
   shot(e) {
-    if (e.k === 'archer') play('twang', { rate: 1.15 - e.lv * 0.08, vol: 0.1 + e.lv * 0.025, x: e.x, gap: 0.16, lp: 2600 });
+    if (e.f === 'archer-b') { play('twang', { rate: 0.55, vol: 0.42, x: e.x, gap: 0.2 }); play('whoosh', { rate: 1.1, vol: 0.2, x: e.x, gap: 0.2 }); }
+    else if (e.k === 'archer') play('twang', { rate: 1.15 - e.lv * 0.08, vol: 0.1 + e.lv * 0.025, x: e.x, gap: 0.16, lp: 2600 });
     else if (e.k === 'fire') play('whoosh', { rate: 0.8, vol: 0.16, x: e.x, gap: 0.2, lp: 1800 });
+    else if (e.f === 'storm-b') play('stonehit', { rate: 2.3, vol: 0.1, x: e.x, gap: 0.26 });
     else if (e.k === 'storm') play('stonehit', { rate: 1.9, vol: 0.2, x: e.x, gap: 0.2 });
+    else if (e.k === 'tinker') { play('thud', { rate: 1.5 - e.lv * 0.12, vol: 0.32, x: e.x, gap: 0.2 }); play('boom', { rate: 1.7, vol: 0.1, x: e.x, gap: 0.2, lp: 1400 }); }
+    else if (e.k === 'frost' && e.f === 'frost-b') play('whoosh', { rate: 1.5, vol: 0.14, x: e.x, gap: 0.2 });
   },
   boom(e) { play('boom', { rate: 1.25 - e.lv * 0.12, vol: 0.13 + e.lv * 0.04, x: e.x, gap: 0.14, lp: 1500 }); },
   ice(e) { play(n++ % 2 ? 'glasshit1' : 'glasshit2', { rate: 0.9, vol: 0.16 + e.lv * 0.03, x: e.x, gap: 0.14 }); },
@@ -53,8 +57,18 @@ const EV = {
   heal() { chord(440, [0, 5, 9, 12], { type: 'sine' }); },
   haste() { chord(392, [0, 7, 12], { dur: 0.12 }); },
   ready() { play('star', { rate: 1.2, vol: 0.4 }); note(880, { type: 'sine', vol: 0.07, dur: 0.3, delay: 0.05 }); },
-  blow(e) { if (e.k === 'fire') { play('rumble', { rate: 0.7, vol: 0.9 }); play('whoosh', { rate: 0.5, vol: 0.6 }); } else if (e.k === 'frost') { play('whoosh', { rate: 0.4, vol: 0.7 }); play('glass1', { rate: 0.6, vol: 0.4 }); } else if (e.k === 'archer') { for (let i = 0; i < 4; i++) play('twang', { rate: 0.7 + i * 0.08, vol: 0.4, delay: i * 0.07, gap: 0.02 }); play('whoosh', { rate: 0.6, vol: 0.5, delay: 0.1 }); } haptic([15, 30, 40]); },
-  thunder() { play('rumble', { rate: 1.1, vol: 0.8, gap: 0.2 }); play('boom', { rate: 0.8, vol: 0.5, gap: 0.2 }); haptic(20); },
+  blow(e) { const k = e.k; if (k === 'fire-a' || k === 'fire-b') { play('rumble', { rate: 0.7, vol: 0.9 }); play('whoosh', { rate: 0.5, vol: 0.6 }); } else if (k === 'frost-b') { for (let i = 0; i < 4; i++) play('glass1', { rate: 0.5 + i * 0.12, vol: 0.5, delay: i * 0.06, gap: 0.02 }); } else if (k === 'frost-a') { play('whoosh', { rate: 0.4, vol: 0.7 }); play('glass1', { rate: 0.6, vol: 0.4 }); } else if (k === 'archer-b') { play('twang', { rate: 0.35, vol: 0.9 }); play('rumble', { rate: 1.3, vol: 0.6 }); } else if (k === 'druid-a' || k === 'druid-b') { play('bong', { rate: 0.7, vol: 0.5 }); play('rumble', { rate: 0.9, vol: 0.6, delay: 0.1 }); } else if (k === 'tinker-a') { for (let i = 0; i < 5; i++) play('boom', { rate: 1.3, vol: 0.3, delay: i * 0.12, gap: 0.05 }); } else if (k === 'tinker-b') { for (let i = 0; i < 6; i++) play('woodhit1', { rate: 1.4 + i * 0.05, vol: 0.3, delay: i * 0.05, gap: 0.02 }); } else if (k === 'archer-a') { for (let i = 0; i < 4; i++) play('twang', { rate: 0.7 + i * 0.08, vol: 0.4, delay: i * 0.07, gap: 0.02 }); play('whoosh', { rate: 0.6, vol: 0.5, delay: 0.1 }); } haptic([15, 30, 40]); },
+  relic() { chord(494, [0, 3, 7, 10, 15], { vol: 0.1, dur: 0.35 }); play('star', { rate: 0.8, vol: 0.5 }); haptic([15, 30, 15]); },
+  choice() { play('star', { rate: 1, vol: 0.5 }); note(660, { type: 'sine', vol: 0.08, dur: 0.3 }); },
+  dry() { note(180, { type: 'triangle', vol: 0.1, dur: 0.1, lp: 900 }); },
+  steam(e) { play('whoosh', { rate: 1.6, vol: 0.3, x: e.x, gap: 0.12 }); },
+  over(e) { play('boom', { rate: 1.6, vol: 0.3, x: e.x, gap: 0.12 }); play('stonehit', { rate: 2.4, vol: 0.3, x: e.x, gap: 0.12 }); },
+  crash(e) { play('boom', { rate: 0.5, vol: 1, x: e.x }); play('rumble', { rate: 0.9, vol: 0.8 }); haptic([50, 30, 30]); },
+  flock(e) { if (e.k === 'shaman') play('bong', { rate: 1.3, vol: 0.35 }); },
+  wind() { play('bong', { rate: 0.6, vol: 0.7 }); play('whoosh', { rate: 0.4, vol: 0.6 }); haptic([30, 30, 30]); },
+  broke() { play('glass1', { rate: 0.7, vol: 0.7 }); chord(523, [0, 7, 12]); haptic(40); },
+  call() { play('bong', { rate: 0.4, vol: 0.7 }); },
+  thunder(e) { if (e.soft) { play('boom', { rate: 1.4, vol: 0.35, x: e.x, gap: 0.2 }); return; } play('rumble', { rate: 1.1, vol: 0.8, gap: 0.2 }); play('boom', { rate: 0.8, vol: 0.5, gap: 0.2 }); haptic(20); },
   nova(e) { play('glass1', { rate: 0.8, vol: 0.7, x: e.x }); },
   bigdead(e) { play('boom', { rate: 0.6, vol: 0.6, x: e.x, lp: 1200 }); },
   troll() { play('bong', { rate: 0.45, vol: 0.5 }); },

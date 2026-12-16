@@ -1,7 +1,7 @@
 {
   "name": "ホード",
   "short_name": "ホード",
-  "description": "4人の英雄 対 大軍",
+  "description": "英雄 対 大軍",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

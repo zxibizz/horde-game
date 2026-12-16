@@ -3,7 +3,9 @@
 - the home screen with a bot's battle behind it; a hero to begin with is picked;
 - play: the finger shows a barrel; a real touch on a barrel aims the hero at it, it breaks, its twin is gone, the card
   works and the finger does not come back;
-- a legend ready to strike: the finger shows it, a real touch on the hero strikes;
+- rank 3: the battle stands still until a way is picked; a relic likewise;
+- a blow: the finger shows the hero, a touch on him aims (the battle slows), a touch on the field strikes there; a drag
+  from the hero strikes where it ends, a drag back to the heroes strikes nowhere;
 - the pause stands still; a win opens the next level and is saved; a loss offers the same level again;
 - phones from small to large, a tablet and a desktop: both barrels and all four heroes are on the screen;
 - the recordings load and decode; no errors in the console.
@@ -83,20 +85,62 @@ def main():
         page.screenshot(path=str(OUT / 'pause.png'))
         resume()
 
-        # a legend
-        page.evaluate('(() => { const S = __horde.S, q = S.call(0, "storm", 3); q.auto = 0; q.ult = 1; })()')
+        # a way
+        page.evaluate('(() => { const S = __horde.S; S.squads.length = 1; S.cards.length = 0; S.call(0, "storm", 4 - S.squads[0].lv); })()')
+        page.wait_for_selector('#choose:not([hidden]) #picks.ways button', timeout=20000)
+        page.wait_for_timeout(600)
+        t0 = page.evaluate('__horde.S.t')
+        page.screenshot(path=str(OUT / 'way.png'))
+        c.ok(page.evaluate('__horde.S.t') == t0 and page.evaluate('document.querySelectorAll("#picks button").length') == 2, 'rank 3 and more: two ways, the battle stands still')
+        page.tap('#picks button:nth-child(2)')
+        page.wait_for_function('__horde.mode === "play" && __horde.S.squads[0].way === "b" && __horde.S.squads[0].lv === 4')
+        c.ok(True, 'the way is picked, the battle goes on')
+
+        # a relic
+        page.evaluate('__horde.S.askRelic()')
+        page.wait_for_selector('#choose:not([hidden]) #picks.relics button', timeout=20000)
+        page.wait_for_timeout(600)
+        page.screenshot(path=str(OUT / 'relic.png'))
+        page.tap('#picks button:nth-child(1)')
+        page.wait_for_function('__horde.mode === "play" && Object.keys(__horde.S.relics).length === 1')
+        c.ok(page.evaluate('document.querySelectorAll("#bag .relic").length') == 1, 'the relic is in the bag')
+
+        # a blow: hero, then field
+        calm = '(() => { const S = __horde.S; S.squads[0].auto = 0; S.squads[0].stun = 0; S.energy = 3; S.life = 1; S.asks.length = 0; S.barrels.length = 0; S.cards.length = 0; S.e.length = 0; })()'
+        page.evaluate(calm)
         page.wait_for_function('!document.getElementById("finger").hidden', timeout=20000)
-        page.screenshot(path=str(OUT / 'ready.png'))
         pos = page.evaluate('__horde.view.screenOf(__horde.S.squads[0])')
         touch(*pos)
-        page.wait_for_function('__horde.S.squads[0].ult < 1', timeout=5000)
-        c.ok(page.evaluate(SAVED)['taught'] == 3, 'a touch on the legend strikes')
+        c.ok(page.evaluate('!!__horde.aiming') and page.evaluate('__horde.S.energy') == 3, 'a touch on the hero aims, nothing is spent yet')
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(OUT / 'aim.png'))
+        touch(150, 400)
+        page.wait_for_function('!__horde.aiming && __horde.S.clouds.length === 1', timeout=5000)
+        at = page.evaluate('(() => { const g = __horde.view.ground(150, 400), k = __horde.S.clouds[0]; return Math.hypot(g.x - k.x, g.z - k.z); })()')
+        c.ok(at < 4 and page.evaluate('__horde.S.energy') < 3, f'a touch on the field strikes there ({at:.1f})')
+        c.ok(page.evaluate(SAVED)['taught'] & 8 == 8, 'the blow hint is learnt')
+
+        def drag(x, y):
+            x0, y0 = page.evaluate('__horde.view.screenOf(__horde.S.squads[0])')
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y0}]})
+            for i in range(1, 7):
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x0 + (x - x0) * i / 6, 'y': y0 + (y - y0) * i / 6}]})
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        page.evaluate(calm)
+        drag(260, 330)
+        page.wait_for_function('!__horde.aiming && __horde.S.clouds.length === 2', timeout=5000)
+        c.ok(True, 'a drag from the hero strikes where it ends')
+        page.evaluate(calm)
+        drag(330, 800)
+        page.wait_for_function('!__horde.aiming', timeout=5000)
+        c.ok(page.evaluate('__horde.S.energy') == 3, 'a drag back to the heroes strikes nowhere')
 
         # a win, then a loss
         page.evaluate('(() => { const S = __horde.S; S.boss = S.spawn("boss", 0, -30); S.hurt(S.boss, 1e9, 1); })()')
         page.wait_for_selector('#end:not([hidden])', timeout=90000)
         page.screenshot(path=str(OUT / 'won.png'))
         c.ok(page.evaluate(SAVED)['open'] == 2 and page.evaluate(SAVED)['level'] == 2, 'the chief is killed: level 2 is open and next')
+        page.evaluate('__horde.S.choice = null')
         page.click('#btnNext')
         page.wait_for_function('__horde.mode === "play" && __horde.S.level === 2')
         page.evaluate('__horde.S.life = 0.0001; for (let i = 0; i < 12; i++) __horde.S.spawn("goblin", i - 6, -6)')
@@ -112,15 +156,26 @@ def main():
             pg.set_viewport_size({'width': w, 'height': h})
             pg.goto(base + '/?lang=ru&level=1&seed=3')
             pg.wait_for_selector('body.ready', timeout=60000)
-            pg.evaluate('''(() => { const S = __horde.S, lead = S.squads[0].k; S.call(0, lead, 3);
-              ["archer", "fire", "frost", "storm"].filter((k) => k !== lead).forEach((k, i) => S.call(i + 1, k, 4));
+            pg.evaluate('''(() => { const S = __horde.S, lead = S.squads[0].k; S.call(0, lead, 3, 'a');
+              ["fire", "frost", "tinker"].forEach((k, i) => S.call(i + 1, k, 4, 'b'));
               __horde.step(1200, (s) => s.barrels.length === 2 && s.barrels[0].z > -38); document.getElementById("pause").hidden = true; })()''')
             out = pg.evaluate('''() => { const v = __horde.view, S = __horde.S, bad = [];
               for (const o of [...S.barrels, ...S.squads]) { const [x, y] = v.screenOf(o); if (x < v.left + 20 || x > v.left + v.width - 20 || y < 60 || y > innerHeight - 20) bad.push([o.k, Math.round(x), Math.round(y)]); }
               return bad; }''')
             c.ok(not out, f'{w}x{h}: the barrels and the heroes are on the screen {out}')
             pg.screenshot(path=str(OUT / f'size-{w}x{h}.png'))
+            for kind in ('way', 'relic'):
+                pg.evaluate('document.getElementById("btnResume").click()')
+                pg.evaluate("(() => { const S = __horde.S; S.choice = null; S.asks.length = 0; " + ("S.askRelic()" if kind == 'relic' else "S.asks.push({ type: 'way', q: Object.assign(S.squads[0], { due: 4 }), opts: ['a', 'b'] })") + "; })()")
+                pg.wait_for_selector('#choose:not([hidden])', timeout=20000)
+                pg.wait_for_timeout(500)
+                cut = pg.evaluate('''() => [...document.querySelectorAll('#picks button, #pickWord')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent.slice(0, 20))''')
+                c.ok(not cut, f'{w}x{h}: the choice of a {kind} fits {cut}')
+                pg.screenshot(path=str(OUT / f'{kind}-{w}x{h}.png'))
+                pg.click('#picks button')
             pg.close()
+        # (the kit stops a double tap's zoom on touchend; after a drag Chromium only remarks that there is nothing to stop)
+        errors = [e for e in errors if 'cancel a touchend' not in str(e)]
         c.ok(not errors, 'no errors: ' + '; '.join(map(str, errors))[:400])
         b.close()
     c.done()

@@ -1,7 +1,7 @@
 {
   "name": "Sürü",
   "short_name": "Sürü",
-  "description": "Sürüye karşı dört kahraman",
+  "description": "Kahramanlar sürüye karşı",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

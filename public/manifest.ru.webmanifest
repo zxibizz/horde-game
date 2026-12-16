@@ -1,7 +1,7 @@
 {
   "name": "Орда",
   "short_name": "Орда",
-  "description": "Четыре героя против орды",
+  "description": "Герои против орды",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",

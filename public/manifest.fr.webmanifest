@@ -1,7 +1,7 @@
 {
   "name": "Horde",
   "short_name": "Horde",
-  "description": "Quatre héros contre la horde",
+  "description": "Des héros contre la horde",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

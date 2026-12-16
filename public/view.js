@@ -4,18 +4,22 @@
 // Everything alike is one instanced draw: the horde, the heroes, the trees, the letters. The glow of fire, ice and
 // lightning is points and ribbons; `fine` (1..0.45, from the frame times) thins them out on slow phones.
 import * as T from './vendor/three.module.min.js';
-import { W, TOP, CELLS, CZ, HEROES, seatZ, rng } from './sim.js';
+import { W, TOP, FRONT, CELLS, CZ, HEROES, seatZ, rng } from './sim.js';
+import { BLOWS, BOONS } from './forms.js';
 
 const PITCH = 53 * Math.PI / 180, SIN = Math.sin(PITCH), COS = Math.cos(PITCH), CAM = 122, LOOK = -25;
 const UPY = COS, UPZ = -SIN;                       // the screen's vertical in the world: sprites stand facing the camera
 const BASE_ASPECT = 390 / 844, MAX_ASPECT = 0.64;  // narrower — the camera steps back; wider — the field stays a column
 const SIZE = [9.4, 11, 12.6, 14.2], FOOT = 0.082;  // a hero's height by rank
-const TIP = { archer: [[-0.12, 0.56], [-0.12, 0.62], [-0.14, 0.7], [-0.16, 0.74]], mage: [[0.1, 0.62], [0.1, 0.72], [0.1, 0.82], [0.1, 0.88]] };
-const FOE_H = { goblin: 4.7, spear: 4.8, armor: 4.9, runner: 6, troll: 10.5, boss: 19 };
-const HUE = { archer: [1, 0.78, 0.25], fire: [1, 0.45, 0.1], frost: [0.35, 0.75, 1], storm: [0.6, 0.5, 1], heal: [1, 0.3, 0.3], haste: [1, 0.85, 0.3] };
-const NUM = { fire: [1, 0.71, 0.24], frost: [0.66, 0.93, 1], storm: [0.84, 0.79, 1], archer: [1, 0.94, 0.72] };
-const BACK = { archer: ['#6ea336', '#3f6b1f'], fire: ['#e8793a', '#a33a1c'], frost: ['#4aa3e0', '#2462a6'], storm: ['#7a6be0', '#43359c'], heal: ['#f08a7a', '#b23a3a'], haste: ['#e8b04a', '#a3681c'] };
-const CARDS = [...HEROES, 'heal', 'haste'];
+// where a weapon's tip is on the picture of the shot: to the right of the feet and up, in parts of the cell (pack.py measures it)
+const TIP = { 'archer-1': [-0.12, 0.56], 'archer-2': [-0.12, 0.62], 'archer-a3': [-0.14, 0.7], 'archer-a4': [-0.16, 0.74], 'archer-b3': [0.02, 0.85], 'archer-b4': [0.01, 0.91], 'fire-1': [0.13, 0.62], 'fire-2': [0.12, 0.72], 'fire-a3': [0.08, 0.82], 'fire-a4': [0.14, 0.9], 'fire-b3': [0.03, 0.91], 'fire-b4': [-0.07, 0.9], 'frost-1': [0.17, 0.59], 'frost-2': [0.07, 0.69], 'frost-a3': [0.07, 0.8], 'frost-a4': [0.12, 0.9], 'frost-b3': [0, 0.91], 'frost-b4': [-0.05, 0.91], 'storm-1': [0.22, 0.73], 'storm-2': [0.17, 0.79], 'storm-a3': [0.14, 0.83], 'storm-a4': [0, 0.92], 'storm-b3': [0.08, 0.86], 'storm-b4': [0.06, 0.92], 'druid-1': [0.05, 0.62], 'druid-2': [0.03, 0.72], 'druid-a3': [-0.03, 0.82], 'druid-a4': [0.01, 0.9], 'druid-b3': [0.04, 0.82], 'druid-b4': [0.11, 0.85], 'tinker-1': [0, 0.73], 'tinker-2': [0, 0.88], 'tinker-a3': [0, 0.92], 'tinker-a4': [0, 0.92], 'tinker-b3': [0, 0.92], 'tinker-b4': [0, 0.92] };
+const FOE_H = { goblin: 4.7, spear: 4.8, armor: 4.9, runner: 6, shaman: 6.4, bomber: 6, bat: 5.2, troll: 10.5, boss: 19, wolf: 6, bear: 9 };
+const HUE = { archer: [1, 0.78, 0.25], fire: [1, 0.45, 0.1], frost: [0.35, 0.75, 1], storm: [0.6, 0.5, 1], druid: [0.25, 0.9, 0.85], tinker: [1, 0.6, 0.25], heal: [1, 0.3, 0.3], haste: [1, 0.85, 0.3], chest: [1, 0.8, 0.3] };
+const NUM = { fire: [1, 0.71, 0.24], frost: [0.66, 0.93, 1], storm: [0.84, 0.79, 1], archer: [1, 0.94, 0.72], druid: [0.6, 1, 0.92], tinker: [1, 0.8, 0.55] };
+const BACK = { archer: ['#6ea336', '#3f6b1f'], fire: ['#e8793a', '#a33a1c'], frost: ['#4aa3e0', '#2462a6'], storm: ['#7a6be0', '#43359c'], druid: ['#3fb0a6', '#1d6b69'], tinker: ['#d99a3c', '#8a5520'], heal: ['#f08a7a', '#b23a3a'], haste: ['#e8b04a', '#a3681c'], chest: ['#5a8f4a', '#2f5a2a'] };
+// the pictures of the six heroes: ranks 1 and 2, then 3 and 4 of each way
+export const LOOKS = ['1', '2', 'a3', 'a4', 'b3', 'b4'];
+export const lookOf = (k, lv, way) => `${k}-${lv > 2 ? (way || 'a') + lv : lv}`;
 const FOG = 0xbfd8a8;
 const h1 = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -58,7 +62,9 @@ const RING_F = `uniform float p,hot; varying vec2 u; void main(){ vec2 q=u-.5; f
  vec3 c=mix(vec3(.16,.1,.08),mix(vec3(1.,.78,.3),vec3(1.,.95,.6),hot),band*on); float g=hot*smoothstep(1.,.2,r)*.35; gl_FragColor=vec4(mix(vec3(1.,.85,.4),c,edge),max(edge*(.45+.5*on),g)); }`;
 
 export async function createView(host) {
-  const [foesI, heroI, decI, extraI, fieldI] = await Promise.all(['foes', 'heroes', 'decor', 'extra', 'field'].map((n) => img(`art/${n}.webp`)));
+  const names = HEROES.flatMap((k) => LOOKS.map((l) => `${k}-${l}`)), faces = {}, heroI = {};
+  const [foesI, decI, extraI, fieldI] = await Promise.all(['foes', 'decor', 'extra', 'field'].map((n) => img(`art/${n}.webp`)));
+  await Promise.all(names.map((n) => Promise.all([img(`art/face/${n}.webp`).then((i) => { faces[n] = i; }), img(`art/hero/${n}.webp`).then((i) => { heroI[n] = i; })])));
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.domElement.id = 'gl';
   renderer.outputColorSpace = T.LinearSRGBColorSpace;
@@ -76,17 +82,20 @@ export async function createView(host) {
   const cell = (x, y, w, h, aw, ah) => [x / aw, 1 - (y + h) / ah, w / aw, h / ah];
   const WHITE = [1, 1, 1, 0];
   function layer(map, n, order, { shade = false, text = false } = {}) {
+    const maps = [];
     const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1), a = {};
     g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     for (const k of ['pos', 'fr', 'col', 'uvr']) { a[k] = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); a[k].setUsage(T.DynamicDrawUsage); g.setAttribute(k, a[k]); }
     const mesh = (s) => {
       const u = { map: { value: map }, up: { value: up }, sh: { value: new T.Vector4(0.55, 0.22, 0.34, 0) }, shadow: { value: s ? 1 : 0 } };
+      maps.push(u.map);
       const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, vertexShader: text ? TEXT_V : SPRITE_V, fragmentShader: text ? TEXT_F : s ? SHADE_F : SPRITE_F, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false }));
       m.frustumCulled = false; m.renderOrder = s ? 2 : order; scene.add(m);
     };
     mesh(false); if (shade) mesh(true);
     let i = 0;
     return {
+      use(t) { for (const m of maps) m.value = t; },
       begin() { i = 0; },
       put(x, y, z, h, r, rot = 0, asp = 1, foot = 0.08, c = WHITE) {
         if (i >= n) return;
@@ -97,12 +106,16 @@ export async function createView(host) {
       end() { g.instanceCount = i; for (const k in a) { a[k].clearUpdateRanges(); a[k].addUpdateRange(0, i * 4); a[k].needsUpdate = true; } },
     };
   }
-  const SHEET = { goblin: [0, 0], spear: [1024, 0], armor: [0, 1024], runner: [1024, 1024], troll: [0, 2048] }, foeR = {};
-  for (const k in SHEET) foeR[k] = Array.from({ length: 16 }, (_, f) => cell(SHEET[k][0] + (f & 3) * 256, SHEET[k][1] + (f >> 2) * 256, 256, 256, 2048, 4096));
-  foeR.boss = [0, 1, 2, 3].map((f) => cell((f & 1) * 512, 3072 + (f >> 1) * 512, 512, 512, 2048, 4096));
-  const barR = [0, 1, 2, 3].map((f) => cell(1024 + (f & 1) * 512, 3072 + (f >> 1) * 512, 512, 512, 2048, 4096));
-  const heroR = {};
-  HEROES.forEach((k, a) => { heroR[k] = [0, 1, 2, 3].map((l) => [0, 1, 2, 3].map((f) => cell(l * 768 + (f & 1) * 384, a * 768 + (f >> 1) * 384, 384, 384, 3072, 3072))); });
+  // foes.webp: the big ones in the first row, 4 × 4 pictures each (the chief 2 × 2), then eight sheets, then the barrel
+  const FA = 3072, SHEET = { troll: [0, 0, 256], bear: [2048, 0, 256] }, foeR = {};
+  ['goblin', 'spear', 'armor', 'runner', 'shaman', 'bomber', 'bat', 'wolf'].forEach((k, i) => { SHEET[k] = [(i % 4) * 768, 1024 + (i >> 2) * 768, 192]; });
+  for (const k in SHEET) { const [x, y, c] = SHEET[k]; foeR[k] = Array.from({ length: 16 }, (_, f) => cell(x + (f & 3) * c, y + (f >> 2) * c, c, c, FA, FA)); }
+  foeR.boss = [0, 1, 2, 3].map((f) => cell(1024 + (f & 1) * 512, (f >> 1) * 512, 512, 512, FA, FA));
+  const barR = [0, 1, 2, 3].map((f) => cell(f * 512, 2560, 512, 512, FA, FA));
+  const heroR = [0, 1, 2, 3].map((f) => cell((f & 1) * 384, (f >> 1) * 384, 384, 384, 768, 768)), heroT = {};
+  // a hero's picture goes to the graphics memory when he first comes: of thirty-six a battle needs a few
+  const lookT = (n) => (heroT[n] ||= texOf(heroI[n]));
+  const boxR = [0, 1].map((i) => cell(i * 512, 512, 512, 512, 1024, 1024));
   const decR = [0, 1, 2, 3, 4, 5].map((i) => cell((i % 3) * 512, Math.floor(i / 3) * 512, 512, 512, 1536, 1024));
 
   // the ground
@@ -114,7 +127,7 @@ export async function createView(host) {
   ground.rotation.x = -Math.PI / 2; ground.position.z = -36; scene.add(ground);
 
   // little things drawn here: an arrow, a stone, a crystal of ice
-  const [mc, mx] = canvas(384, 128);
+  const [mc, mx] = canvas(768, 128);
   {
     const x = mx, shape = (pts, f, lw = 6) => { x.beginPath(); pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.closePath(); x.lineWidth = lw; x.strokeStyle = '#2a1b1c'; x.stroke(); x.fillStyle = f; x.fill(); };
     x.lineJoin = x.lineCap = 'round';
@@ -122,32 +135,51 @@ export async function createView(host) {
     x.translate(128, 0); shape([[40, 30], [72, 20], [100, 40], [108, 72], [90, 102], [52, 108], [24, 84], [22, 52]], '#8b8780'); x.fillStyle = '#aaa59b'; x.beginPath(); x.ellipse(58, 48, 24, 16, -0.4, 0, 7); x.fill();
     x.translate(128, 0);
     for (const [a, b, h, r] of [[38, 112, 52, -0.28], [90, 114, 60, 0.25], [64, 118, 96, 0]]) { const tx = a + h * r; shape([[a - 13, b], [tx - 8, b - h * 0.8], [tx, b - h], [tx + 9, b - h * 0.75], [a + 13, b]], '#a6e2f8', 5); x.fillStyle = '#e6faff'; x.beginPath(); x.moveTo(a - 9, b - 3); x.lineTo(tx - 6, b - h * 0.78); x.lineTo(tx, b - h * 0.95); x.lineTo(a - 1, b - 3); x.fill(); }
+    const ball = (X, Y, r, f, hi) => { x.beginPath(); x.arc(X, Y, r, 0, 7); x.lineWidth = 6; x.strokeStyle = '#1d1311'; x.stroke(); x.fillStyle = f; x.fill(); x.fillStyle = hi; x.beginPath(); x.ellipse(X - r * 0.35, Y - r * 0.4, r * 0.3, r * 0.2, -0.6, 0, 7); x.fill(); };
+    x.translate(128, 0); // a mine: a round iron thing with spikes and a red button
+    for (let i = 0; i < 8; i++) { const a = i * 0.785; shape([[64 + Math.cos(a - 0.2) * 34, 70 + Math.sin(a - 0.2) * 26], [64 + Math.cos(a) * 56, 70 + Math.sin(a) * 42], [64 + Math.cos(a + 0.2) * 34, 70 + Math.sin(a + 0.2) * 26]], '#c9963f', 5); }
+    x.save(); x.translate(64, 68); x.scale(1, 0.78); x.translate(-64, -68); ball(64, 68, 40, '#4a4340', '#8d8480'); x.restore(); ball(64, 60, 13, '#e23c2a', '#ff9d8a');
+    x.translate(128, 0); ball(64, 64, 46, '#4a4340', '#9a908a');   // a cannon's ball
+    x.translate(128, 0); shape([[64, 8], [78, 44], [72, 120], [56, 120], [50, 44]], '#cfd8de', 6); x.fillStyle = '#f4f8fa'; x.beginPath(); x.moveTo(64, 14); x.lineTo(60, 46); x.lineTo(58, 116); x.lineTo(64, 116); x.fill();   // a heavy bolt
   }
-  const bitT = texOf(mc), bitR = [0, 1, 2].map((i) => cell(i * 128, 0, 128, 128, 384, 128)), ARROW = bitR[0], STONE = bitR[1], ICE = bitR[2];
+  const bitT = texOf(mc), bitR = [0, 1, 2, 3, 4, 5].map((i) => cell(i * 128, 0, 128, 128, 768, 128)), [ARROW, STONE, ICE, MINE, BALL, SPEAR] = bitR;
 
   // the cards: what the hero will look like, with the rank's diamonds; CW × CH in the atlas
-  const CW = 256, CH = 408, [cc, cx] = canvas(1024, 2048), cardR = {};
+  const CW = 192, CH = 306, CK = 0.75, [cc, cx] = canvas(2048, 2048), cardR = {};
   {
-    const x = cx, back = (X, Y, k, leg) => {
-      x.save(); x.translate(X, Y);
+    const x = cx, begin = (i, k, leg) => {
+      const X = (i % 10) * 204, Y = Math.floor(i / 10) * CH;
+      x.save(); x.translate(X, Y); x.scale(CK, CK);
       const g = x.createLinearGradient(0, 0, 0, 400); g.addColorStop(0, BACK[k][0]); g.addColorStop(1, BACK[k][1]);
       x.fillStyle = '#24130f'; round(x, 6, 6, 244, 396, 34); x.fill();
       x.fillStyle = leg ? '#ffcf4a' : '#e9d6ae'; round(x, 14, 14, 228, 380, 28); x.fill();
-      x.fillStyle = g; round(x, 27, 27, 202, 354, 18); x.fill(); x.clip();
-      if (leg) for (let i = 0; i < 12; i++) { x.fillStyle = 'rgba(255,240,170,.28)'; x.beginPath(); x.moveTo(128, 190); x.arc(128, 190, 300, i * 0.5236, i * 0.5236 + 0.24); x.fill(); }
+      x.fillStyle = g; round(x, 27, 27, 202, 354, 18); x.fill(); x.save(); x.clip();
+      if (leg) for (let j = 0; j < 12; j++) { x.fillStyle = 'rgba(255,240,170,.28)'; x.beginPath(); x.moveTo(128, 190); x.arc(128, 190, 300, j * 0.5236, j * 0.5236 + 0.24); x.fill(); }
+      return cell(X, Y, CW, CH, 2048, 2048);
     };
-    HEROES.forEach((k, a) => { cardR[k] = [0, 1, 2, 3].map((l) => {
-      const Y = a * CH, X = l * CW, z = [0.8, 0.72, 0.64, 0.58][l], w = 512 * z;
-      back(X, Y, k, l === 3);
-      x.drawImage(heroI, l * 768, a * 768, 384, 384, 128 - w / 2, 345 - 470 * z, w, w);
-      const g = x.createLinearGradient(0, 270, 0, 381); g.addColorStop(0, BACK[k][1] + '00'); g.addColorStop(0.5, BACK[k][1]); x.fillStyle = g; x.fillRect(27, 270, 202, 111);
+    names.forEach((n, i) => {
+      const [k, l] = n.split('-'), lv = +l.slice(-1), w = [176, 190, 206, 216][lv - 1];
+      cardR[n] = begin(i, k, lv === 4);
+      x.drawImage(faces[n], 128 - w / 2, 322 - w, w, w);
+      const g = x.createLinearGradient(0, 290, 0, 381); g.addColorStop(0, BACK[k][1] + '00'); g.addColorStop(0.5, BACK[k][1]); x.fillStyle = g; x.fillRect(27, 290, 202, 91);
       x.restore();
-      for (let i = 0; i < 4; i++) { const px = X + 53 + i * 50, py = Y + 350; x.beginPath(); x.moveTo(px, py - 20); x.lineTo(px + 18, py); x.lineTo(px, py + 20); x.lineTo(px - 18, py); x.closePath(); x.fillStyle = i <= l ? '#ffd84a' : 'rgba(30,14,10,.55)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#24130f'; x.stroke(); }
-      return cell(X, Y, CW, CH, 1024, 2048);
-    }); });
-    ['heal', 'haste'].forEach((k, i) => { back(i * CW, 4 * CH, k, false); x.drawImage(extraI, i * 512, 0, 512, 512, 30, 104, 196, 196); x.restore(); cardR[k] = [cell(i * CW, 4 * CH, CW, CH, 1024, 2048)]; });
+      for (let j = 0; j < 4; j++) { const px = 53 + j * 50, py = 350; x.beginPath(); x.moveTo(px, py - 20); x.lineTo(px + 18, py); x.lineTo(px, py + 20); x.lineTo(px - 18, py); x.closePath(); x.fillStyle = j < lv ? '#ffd84a' : 'rgba(30,14,10,.55)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#24130f'; x.stroke(); }
+      x.restore();
+    });
+    // a card of rank 3 before the way is picked: both ways on it, divided
+    HEROES.forEach((k, i) => [3, 4].forEach((lv, j) => {
+      cardR[`${k}-?${lv}`] = begin(names.length + i * 2 + j, k, lv === 4);
+      ['a', 'b'].forEach((w, side) => { x.save(); x.beginPath(); if (side) { x.moveTo(27, 381); x.lineTo(229, 27); x.lineTo(229, 381); } else { x.moveTo(27, 381); x.lineTo(27, 27); x.lineTo(229, 27); } x.closePath(); x.clip(); x.drawImage(faces[`${k}-${w}${lv}`], side ? 96 : 12, side ? 172 : 30, 152, 152); x.restore(); });
+      x.lineWidth = 7; x.strokeStyle = '#ffe9a8'; x.beginPath(); x.moveTo(27, 381); x.lineTo(229, 27); x.stroke();
+      const g = x.createLinearGradient(0, 300, 0, 381); g.addColorStop(0, BACK[k][1] + '00'); g.addColorStop(0.5, BACK[k][1]); x.fillStyle = g; x.fillRect(27, 300, 202, 81);
+      x.restore();
+      for (let q = 0; q < 4; q++) { const px = 53 + q * 50, py = 350; x.beginPath(); x.moveTo(px, py - 20); x.lineTo(px + 18, py); x.lineTo(px, py + 20); x.lineTo(px - 18, py); x.closePath(); x.fillStyle = q < lv ? '#ffd84a' : 'rgba(30,14,10,.55)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#24130f'; x.stroke(); }
+      x.restore();
+    }));
+    BOONS.forEach((k, i) => { cardR[k] = begin(names.length + 12 + i, k, k === 'chest'); x.drawImage(extraI, (i % 2) * 512, (i >> 1) * 512, 512, 512, 30, 104, 196, 196); x.restore(); x.restore(); });
   }
-  const cardOf = (k, l) => cardR[k][CARDS.indexOf(k) > 3 ? 0 : clamp(l, 0, 3)], CA = CW / CH;
+  // what the card of k will make of him: of rank l + 1
+  const cardOf = (k, l) => { if (BOONS.includes(k)) return cardR[k]; const lv = clamp(l + 1, 1, 4), q = S.hero(k); return cardR[lv > 2 && !q?.way ? `${k}-?${lv}` : lookOf(k, lv, q?.way)]; }, CA = CW / CH;
 
   // digits, ×, a diamond; 96 px high
   const GL = '0123456789×◆', [gc, gx] = canvas(1024, 128), glyph = {};
@@ -165,8 +197,8 @@ export async function createView(host) {
   }
   const glyphT = new T.Texture(gc); glyphT.colorSpace = T.NoColorSpace; glyphT.generateMipmaps = true; glyphT.minFilter = T.LinearMipmapLinearFilter; glyphT.needsUpdate = true;
 
-  const low = layer(bitT, 60, 3), foe = layer(texOf(foesI), 560, 4, { shade: true }), dec = layer(texOf(decI), 60, 4.5, { shade: true }), ice = layer(bitT, 400, 4.6);
-  const own = layer(texOf(heroI), 8, 9, { shade: true }), air = layer(bitT, 400, 10), cards = layer(texOf(cc), 16, 17), text = layer(glyphT, 160, 18, { text: true });
+  const low = layer(bitT, 90, 3), foe = layer(texOf(foesI), 620, 4, { shade: true }), dec = layer(texOf(decI), 60, 4.5, { shade: true }), ice = layer(bitT, 400, 4.6);
+  const blank = texOf(canvas(2, 2)[0]), own = [0, 1, 2, 3].map((i) => layer(blank, 1, 9 + i * 0.01, { shade: true })), loot = layer(texOf(extraI), 8, 16), air = layer(bitT, 400, 10), cards = layer(texOf(cc), 16, 17), text = layer(glyphT, 420, 18, { text: true });
   const _c = [1, 1, 1, 1];
   // a number in the world, `h` high, centred
   function write(str, x, y, z, h, c, alpha, cream = 0) {
@@ -252,35 +284,68 @@ export async function createView(host) {
   // ---------- the battle's frame ----------
   let S = null, scars = [];
   const list = [];
-  const tipOf = (q) => { const [a, b] = (q.k === 'archer' ? TIP.archer : TIP.mage)[q.lv - 1], H = SIZE[q.lv - 1], h = (b - FOOT) * H; return [q.x + a * H, h * UPY, q.z + h * UPZ]; };
+  const tipOf = (q) => { const [a, b] = TIP[lookOf(q.k, q.lv, q.way)], H = SIZE[q.lv - 1], h = (b - FOOT) * H; return [q.x + a * H, h * UPY, q.z + h * UPZ]; };
 
   function foes(t, A) {
     list.length = 0;
     for (const e of S.e) { e.dz = e.oz + (e.z - e.oz) * A; e.dx = e.ox + (e.x - e.ox) * A; e.sort = e.dz - (e.dead ? 2 : 0); list.push(e); }
+    const leap = S.rocks.some((r) => r.k === 'bear');
+    for (const p of S.pets) if (!p.dead && !leap) { p.dz = p.oz + (p.z - p.oz) * A; p.dx = p.ox + (p.x - p.ox) * A; p.sort = p.dz; list.push(p); }
+    for (const w of S.runs) { w.dz = (w.oz ?? w.z) + (w.z - (w.oz ?? w.z)) * A; w.dx = (w.ox ?? w.x) + (w.x - (w.ox ?? w.x)) * A; w.sort = w.dz; list.push(w); }
     for (const b of S.barrels) { b.dz = b.oz + (b.z - b.oz) * A; b.dx = b.x; b.sort = b.dz; list.push(b); }
     list.sort((a, b) => a.sort - b.sort);
     for (const e of list) {
       const x = e.dx, z = e.dz;
       if (e.bar) { const k = e.gone ? Math.max(0, 1 - e.gone / 0.6) : 1, f = e.hp / e.max; _c[0] = _c[1] = _c[2] = 1; _c[3] = e.hit * 0.35; foe.put(x, Math.abs(Math.sin(t * 5 + e.id)) * 0.12, z, 8.4 * k, barR[f > 0.66 ? 0 : f > 0.3 ? 1 : 2], Math.sin(t * 5 + e.id) * 0.035, 1, 0.09, _c); continue; }
+      if (e.hit instanceof Set) { // a wolf of the pack: runs through everybody
+        _c[0] = 0.75; _c[1] = 1; _c[2] = 1; _c[3] = 0.25; foe.put(x, Math.abs(Math.sin(t * 13 + e.ph)) * 0.7, z, 7, foeR.wolf[2 + Math.floor(t * 18 + e.ph) % 8], 0, 1, 0.08, _c);
+        for (let i = 0; i < 5; i++) glow.add(x + (h1(i, e.ph) - 0.5) * 1.5, 1 + h1(e.ph, i), z + i * 0.9, 2.1 - i * 0.3, 0.2, 0.85, 0.85, 0.4 - i * 0.06, 0.7 + i); continue;
+      }
+      if (e.i !== undefined) { // the druid's animal
+        const bear = e.kind === 'bear', fr = e.atk > 0.5 ? 10 + Math.floor(t * 9 + e.ph) % 6 : e.mv ? 2 + Math.floor(e.ph / 6.283 * 8) % 8 : Math.floor(t * 2 + e.i) % 2, size = FOE_H[e.kind] * (bear && S.hero('druid')?.lv > 3 ? 1.2 : 1) * (e.rage > 0 ? 1.15 : 1);
+        _c[0] = 1; _c[1] = _c[2] = 1 - e.hit * 0.35; _c[3] = e.rage > 0 ? 0.2 : 0;
+        glow.add(x, 0.4, z, bear ? 8 : 4.5, 0.2, 0.8, 0.8, 0.22);
+        foe.put(x, Math.abs(Math.sin(e.ph)) * 0.25 * e.mv, z, size, foeR[e.kind][fr], 0, 1, 0.08, _c);
+        if (e.hp < e.max * 0.98) bar(x, z, size * (bear ? 0.85 : 0.9), e.hp / e.max, bear ? 6 : 3, [0.5, 0.9, 0.5]);
+        continue;
+      }
       const k = e.kind === 'goblin' && e.id % 5 < 2 ? 'spear' : e.kind, size = FOE_H[k] * e.sz, d = e.dead, v = 0.93 + h1(e.id, 3) * 0.12;
       if (d) {
         const f = Math.min(1, d * (e.big ? 2 : 3.4)), s = d > 0.9 ? Math.max(0.01, 1 - (d - 0.9) / 0.6) : 1, side = e.id % 2 ? 1 : -1;
         _c[0] = 0.8 * v; _c[1] = 0.72 * v; _c[2] = 0.78 * v; _c[3] = Math.max(0, 0.9 - d * 5);
         foe.put(x, Math.sin(f * 3.14) * 1.4, z - f * 1.2, size * s, foeR[k][0], side * f * 1.45, 1, 0.12, _c); continue;
       }
-      const hot = e.burn > 0 ? 0.25 : 0;
+      const hot = e.burn > 0 ? 0.25 : 0, air = e.air ? 3.4 + Math.sin(t * 4 + e.id) * 0.5 : 0, pale = e.warded > 0 ? 1 : 0;
       let fr;
-      if (e.boss) fr = e.atk > 0.5 ? (Math.sin(t * 5) > 0 ? 2 : 3) : Math.floor(e.ph / 3.1416) % 2;
+      if (e.boss && e.wind) fr = 2;
+      else if (e.boss) fr = e.atk > 0.5 ? (Math.sin(t * 5) > 0 ? 2 : 3) : Math.floor(e.ph / 3.1416) % 2;
+      else if (e.air) fr = e.atk > 0.5 ? 10 + Math.floor(t * 9 + e.ph) % 6 : e.frozen > 0 ? 2 : Math.floor(t * 13 + e.id) % 10;
       else fr = e.frozen > 0 ? 4 : e.atk > 0.5 ? 10 + Math.floor(t * 8 + e.ph) % 6 : e.mv < 0.12 ? Math.floor(t * 2 + e.id) % 2 : 2 + Math.floor(e.ph / 6.283 * 8) % 8;
-      _c[0] = v * (1 + hot); _c[1] = v * (1 - hot * 0.3); _c[2] = v * (1 - hot); _c[3] = e.frozen > 0 ? 2 : e.hit * (e.big ? 0.3 : 0.8);
-      foe.put(x, Math.abs(Math.sin(e.ph)) * (e.boss ? 0.4 : 0.12) * e.mv, z, size, foeR[k][fr], Math.sin(e.ph) * 0.035 * e.mv, 1, 0.08, _c);
-      if (e.burn > 0) for (let i = 0, n = e.big ? 10 : fine > 0.7 ? 3 : 2; i < n; i++) { const p = (t * 1.9 + h1(e.id, i)) % 1, w = e.boss ? 3.5 : e.big ? 2 : 0.6; glow.add(x + (h1(i, e.id) - 0.5) * w * 2, (e.big ? 3 : 1.2) + p * 2.6, z + 0.3, (1.5 - p) * 1.2, 1, 0.5 - p * 0.3, 0.1, 0.6 * (1 - p), 0.7 + h1(e.id, i)); }
-      if (e.frozen > 0) ice.put(x + 0.5, 0, z + 0.3, 1.7, ICE, 0, 1, 0.06);
+      _c[0] = v * (1 + hot) * (1 - pale * 0.3); _c[1] = v * (1 - hot * 0.3) * (1 + pale * 0.08); _c[2] = v * (1 - hot) * (1 - pale * 0.25); _c[3] = e.frozen > 0 ? 2 : e.hit * (e.big ? 0.3 : 0.8);
+      foe.put(x, air + Math.abs(Math.sin(e.ph)) * (e.boss ? 0.4 : 0.12) * e.mv, z, size, foeR[k][fr], Math.sin(e.ph) * 0.035 * e.mv, 1, 0.08, _c);
+      if (pale && e.id % 2) glow.add(x, 1.6 + air, z, size * 0.75, 0.35, 1, 0.2, 0.2);
+      if (e.ward) { // the ward: a ring on the ground, a green flame
+        const r = e.ward * (1 + Math.sin(t * 2.5 + e.id) * 0.03), P = Array.from({ length: 37 }, (_, i) => [x + Math.cos(i / 36 * 6.283 + t * 0.4) * r * (i % 2 ? 1 : 0.965), 0.1, z + Math.sin(i / 36 * 6.283 + t * 0.4) * r * (i % 2 ? 1 : 0.965)]);
+        ribbon(P, 0.9, [0.35, 1, 0.15], 0.55); glow.add(x, 0.3, z, r * 2, 0.2, 0.7, 0.1, 0.16); glow.add(x + 1.6, 5 * UPY, z + 5 * UPZ, 4, 0.4, 1, 0.1, 0.6, 1);
+        if (e.hp < e.max) bar(x, z, size * 0.95, e.hp / e.max, 4);
+      }
+      if (e.bomb) { const X = x + 0.35, h = size * 0.83, b = Math.sin(t * 17 + e.id) > 0 ? 1 : 0.5; glow.add(X, h * UPY, z + h * UPZ, 2.6 * b, 1, 0.7, 0.2, 0.9); for (let i = 0; i < 4; i++) { const p = (t * 2.4 + h1(i, e.id)) % 1; glow.add(X + (h1(e.id, i) - 0.5) * 2 * p, h * UPY + p * 1.2, z + h * UPZ, 0.5 * (1 - p), 1, 0.8, 0.3, 1 - p); } }
+      if (e.chest) { const h = size * 0.9 + Math.sin(t * 4) * 0.2; glow.add(x, h * UPY, z + h * UPZ, 7, 1, 0.8, 0.3, 0.5); loot.put(x, h * UPY, z + h * UPZ, 3.6, boxR[0], Math.sin(t * 3) * 0.08, 1, 0.3); }
+      if (e.wind) { // the chief with a rock over his head: break it off
+        const p = e.wind.t / e.wind.life, h = 15.5, q = e.wind.q;
+        air2(x, h * UPY, z + h * UPZ, 5 + p * 2.5, STONE, t * 2); glow.add(x, h * UPY, z + h * UPZ, 10 + Math.sin(t * 20), 1, 0.3, 0.1, 0.5 * p);
+        for (const r of [1 + (1 - p) * 2.2, 1]) ribbon(Array.from({ length: 33 }, (_, i) => [q.x + Math.cos(i / 32 * 6.283) * 4 * r, 0.1, q.z + Math.sin(i / 32 * 6.283) * 4 * r]), 0.9, [1, 0.25, 0.12], 0.9);
+      }
+      if (e.daze > 0) stars(t, x, z, size * (e.big ? 0.85 : 0.95) + air / UPY, e.big ? 3 : 1);
+      if (e.burn > 0) for (let i = 0, n = e.big ? 10 : fine > 0.7 ? 3 : 2; i < n; i++) { const p = (t * 1.9 + h1(e.id, i)) % 1, w = e.boss ? 3.5 : e.big ? 2 : 0.6; glow.add(x + (h1(i, e.id) - 0.5) * w * 2, (e.big ? 3 : 1.2) + air + p * 2.6, z + 0.3, (1.5 - p) * 1.2, 1, 0.5 - p * 0.3, 0.1, 0.6 * (1 - p), 0.7 + h1(e.id, i)); }
+      if (e.frozen > 0) ice.put(x + 0.5, air * 0.8, z + 0.3, 1.7, ICE, 0, 1, 0.06);
       if (e.big && !e.boss && e.hp < e.max) bar(x, z, size * 0.78, e.hp / e.max);
     }
   }
   // a troll's health: a row of diamonds over its head
-  function bar(x, z, h, f) { const n = 7; for (let i = 0; i < n; i++) write('◆', x + (i - (n - 1) / 2) * 0.62, h * UPY, z + h * UPZ, 0.9, i < Math.ceil(f * n) ? [0.95, 0.36, 0.27] : [0.23, 0.16, 0.14], 1); }
+  function stars(t, x, z, h, r) { for (let i = 0; i < 4; i++) { const a = t * 5 + i * 1.571; write('◆', x + Math.cos(a) * r, h * UPY, z + h * UPZ + Math.sin(a) * r * 0.5, 1 + r * 0.2, [1, 0.9, 0.35], 1); } }
+  const air2 = (x, y, z, h, r, rot) => { _c[0] = _c[1] = _c[2] = 1; _c[3] = 0; air.put(x, y, z, h, r, rot, 1, 0.5, _c); };
+  function bar(x, z, h, f, n = 7, c = [0.95, 0.36, 0.27]) { for (let i = 0; i < n; i++) write('◆', x + (i - (n - 1) / 2) * 0.62, h * UPY, z + h * UPZ, 0.9, i < Math.ceil(f * n) ? c : [0.23, 0.16, 0.14], 1); }
 
   function fields(t) {
     for (const f of S.fires) if (!f.scar) { f.scar = 1; scars.push(f); if (scars.length > 46) scars.shift(); }
@@ -294,10 +359,59 @@ export async function createView(host) {
     const n = Math.round((S.fires.length > 8 ? 38 : 56) * fine);
     for (const f of S.fires) {
       const fade = Math.max(0, Math.min(1, (f.life - f.t) * 1.1) * Math.min(1, f.t * 8));
-      glow.add(f.x, 0.6, f.z, f.r * 5.5, 1, 0.36, 0.06, 0.22 * fade);
+      glow.add(f.x, 0.6, f.z, f.r * 5.5, 1, 0.36, 0.06, (f.lava ? 0.34 : 0.22) * fade);
+      if (f.lava) for (let i = 0; i < 16; i++) { const a = i * 2.4 + f.x, d = f.r * Math.sqrt((i + 0.5) / 16), b = 0.6 + 0.4 * Math.sin(t * 3 + i * 1.7); glow.add(f.x + Math.cos(a) * d, 0.1, f.z + Math.sin(a) * d * 0.9, f.r * 0.85, 1, 0.28 + b * 0.25, 0.02, 0.62 * fade * b, 0.5 + i); }
       for (let i = 0; i < n; i++) { const sd = h1(i, f.x), p = (t * (1.1 + sd * 0.7) + sd) % 1, a = i * 2.39996, d = f.r * Math.sqrt((i + 0.5) / n) * (1 - p * 0.35), q = 1 - d / f.r * 0.45; glow.add(f.x + Math.cos(a) * d, 0.4 + p * 5.6 * q, f.z + Math.sin(a) * d + 0.6, (2.9 - p * 1.6) * q, 1, 0.58 - p * 0.46, 0.12 - p * 0.11, 0.5 * (1 - p) * fade, 0.6 + sd); }
       if (S.fires.length < 12) for (let i = 0; i < 6; i++) { const p = (t * 0.42 + h1(i, f.z)) % 1; smoke.add(f.x + Math.sin(i * 5 + t * 0.4) * 1.4 + p * 2, 3 + p * 7, f.z + Math.cos(i * 3) * 1.3, 1.8 + p * 3.6, 0.2, 0.16, 0.17, 0.3 * Math.sin(p * 3.14) * fade, 0.9 + i); }
       for (let i = 0; i < 5; i++) { const p = (t * 0.8 + h1(f.z, i)) % 1; glow.add(f.x + Math.sin(i * 9 + p * 4) * f.r, p * 8, f.z + Math.cos(i * 7) * f.r, 0.28, 1, 0.7, 0.3, (1 - p) * fade); }
+    }
+  }
+  function things(t, dt) {
+    for (const m of S.mines) {
+      const p = Math.min(1, (m.t + dt) / 0.45), x = m.x0 + (m.x - m.x0) * p, z = m.z0 + (m.z - m.z0) * p, y = Math.sin(p * 3.14) * 6, on = m.t > m.arm;
+      (p < 1 ? air : low).put(x, y, z, m.raw ? 2.9 : 2.4, MINE, p < 1 ? t * 9 : 0, 1, 0.4);
+      if (on && Math.sin(t * 6 + m.id) > 0.4) glow.add(x, 0.9, z, 1.8, 1, 0.2, 0.1, 0.9);
+    }
+    for (const w of S.walls) {
+      const k = Math.max(0, Math.min(1, w.t * 5) * Math.min(1, (w.life - w.t) * 3)), n = 17;
+      for (let i = 0; i < n; i++) { const x = w.x + (i / (n - 1) * 2 - 1) * w.w; ice.put(x, 0, w.z + (i % 2) * 0.7, (5.4 + h1(i, 3) * 2.2) * k, ICE, (h1(i, 5) - 0.5) * 0.3, 1, 0.08); if (i % 2) { rime.put(x, w.z, 2.2 * k); glow.add(x, 2, w.z, 6, 0.3, 0.7, 1, 0.2 * k); } if (i % 3 === 0) { const p = (t * 0.6 + h1(i, 7)) % 1; glow.add(x, p * 5, w.z, 0.7, 0.8, 1, 1, Math.sin(p * 3.14) * k); } }
+    }
+    for (const c of S.clouds) {
+      const a = Math.max(0, Math.min(1, c.t * 3) * Math.min(1, (c.life - c.t) * 2)), big = c.k === 'fists' ? 1.25 : 1;
+      for (let i = 0; i < 22; i++) { const an = i * 2.4 + t * 0.25, d = c.r * big * 0.8 * Math.sqrt((i + 0.5) / 22); smoke.add(c.x + Math.cos(an) * d, 10 + Math.sin(t + i) * 0.5, c.z - 7 + Math.sin(an) * d * 0.45, 9, 0.17, 0.17, 0.27, 0.8 * a, 0.7 + i * 0.3); }
+      for (let i = 0; i < 12; i++) smoke.add(c.x + Math.cos(i * 2.4) * c.r * 0.6, 0.2, c.z + Math.sin(i * 2.4) * c.r * 0.5, 7, 0.06, 0.06, 0.16, 0.12 * a);
+      if (Math.sin(t * 23) > 0.5) glow.add(c.x + Math.sin(t * 9) * 4, 10, c.z - 7, 9, 0.6, 0.6, 1, 0.5 * a);
+    }
+    for (const r of S.rocks) {
+      const p = clamp((r.t + dt) / r.life, 0, 1), P = (n, k) => ribbon(Array.from({ length: 37 }, (_, i) => [r.x + Math.cos(i / 36 * 6.283) * r.r * k, 0.1, r.z + Math.sin(i / 36 * 6.283) * r.r * k]), 1, n, 0.8);
+      if (r.k === 'bear') { const x = r.x0 + (r.x - r.x0) * p, z = r.z0 + (r.z - r.z0) * p; P([0.3, 1, 0.9], 1); _c[0] = _c[1] = _c[2] = 1; _c[3] = 0.15; foe.put(x, Math.sin(p * 3.14) * 11, z, 14, foeR.bear[11 + Math.floor(p * 3)], 0, 1, 0.08, _c); continue; }
+      const y = (1 - p) * 46, x = r.x + (1 - p) * 13, z = r.z - (1 - p) * 4;
+      P([1, 0.35, 0.1], 1); P([1, 0.6, 0.2], 1 - p * 0.8);
+      for (let i = 0; i < 26; i++) { const f = i / 26, g = f * 17; glow.add(x + g * 0.28 + (h1(i, 1) - 0.5) * 3 * f, y + g, z - g * 0.1, 9 * (1 - f * 0.75), 1, 0.6 - f * 0.4, 0.1, 0.7 * (1 - f), 0.8 + h1(i, Math.floor(t * 20))); }
+      air2(x, y, z, 8, STONE, t * 5); glow.add(x, y, z, 12, 1, 0.45, 0.1, 0.8, 0.6);
+    }
+    for (const b of S.bolts) {
+      const at = Math.min(b.len, b.at + b.v * dt), x = b.x0 + b.dx * at, z = b.z0 + b.dz * at, y = 1.2 + (b.y0 - 1.2) * Math.max(0, 1 - at / 14), rot = -Math.atan2(b.dx, -b.dz * SIN);
+      const tail = Math.min(at, b.k === 'spear' ? 30 : b.k === 'bolt' ? 13 : 7), c = b.k === 'lance' ? [0.4, 0.8, 1] : b.k === 'spear' ? [1, 0.75, 0.25] : [1, 0.85, 0.55];
+      ribbon([0, 0.33, 0.66, 1].map((f) => [x - b.dx * tail * f, y, z - b.dz * tail * f]), b.w * (b.k === 'spear' ? 2 : 1.3), c, 0.75, 0.9);
+      if (b.k === 'lance') air2(x, y, z, 4.2, ICE, rot); else air2(x, y, z, b.k === 'spear' ? 9 : 5, SPEAR, rot);
+      glow.add(x, y, z, b.w * 3.4, ...c, 0.6);
+      for (let i = 0; i < 6; i++) glow.add(x - b.dx * i * 1.5 + (h1(i, Math.floor(t * 30)) - 0.5) * 2, y, z - b.dz * i * 1.5, 0.8, ...c, 0.9);
+    }
+    for (const l of S.loot) { const p = clamp((l.t + dt) / l.life, 0, 1); loot.put(l.x, 1 + Math.sin(Math.min(1, p * 2.2) * 3.14) * 4, l.z, 5 + p * 2.5, boxR[p > 0.55 ? 1 : 0], Math.sin(p * 20) * 0.1 * (1 - p), 1, 0.1); glow.add(l.x, 3, l.z, 8 + p * 14, 1, 0.8, 0.3, 0.3 + p * 0.5); for (let i = 0; i < 14; i++) front.add(l.x + Math.cos(i * 2.4) * p * 7, 2 + Math.sin(p * 3.14) * 6 * h1(i, 2), l.z + Math.sin(i * 2.4) * p * 5, 0.9 * (1 - p), 1, 0.85, 0.35, 1); }
+  }
+  // where the next blow would strike: what the finger is choosing
+  let aim = null;
+  function mark(t) {
+    if (!aim) return;
+    const { q, x, z } = aim, B = BLOWS[S.form(q)], c = HUE[q.k], b = 0.75 + Math.sin(t * 22) * 0.2;
+    const poly = (P) => { ribbon(P, 1.5, c, 0.5); ribbon(P, 0.6, [1, 1, 1], b); };
+    if (B.shape === 'ring') { poly(Array.from({ length: 41 }, (_, i) => [x + Math.cos(i / 40 * 6.283) * B.r, 0.1, z + Math.sin(i / 40 * 6.283) * B.r])); glow.add(x, 0.2, z, B.r * 2.3, ...c, 0.4); }
+    if (B.shape === 'band') { poly([[x - B.w, 0.1, z - B.r], [x + B.w, 0.1, z - B.r], [x + B.w, 0.1, z + B.r], [x - B.w, 0.1, z + B.r], [x - B.w, 0.1, z - B.r]]); for (let i = -4; i <= 4; i++) glow.add(x + i * 2.4, 0.2, z, 5, ...c, 0.4); }
+    if (B.shape === 'lane') {
+      const d = Math.hypot(x - q.x, z - q.z) || 1, dx = (x - q.x) / d, dz = (z - q.z) / d, L = Math.min(62, (TOP + 4 - q.z) / Math.min(-0.2, dz)), side = (k, f, w) => [q.x + dx * f - dz * k * w, 0.1, q.z + dz * f + dx * k * w], w0 = S.form(q) === 'fire-a' ? 1 : B.r;
+      poly([side(-1, 5, w0), side(-1, L, B.r)]); poly([side(1, 5, w0), side(1, L, B.r)]);
+      for (let i = 0; i < 12; i++) { const f = 5 + ((i / 12 + t * 2) % 1) * (L - 5); glow.add(q.x + dx * f, 0.2, q.z + dz * f, B.r * 1.6, ...c, 0.35); }
     }
   }
   function effects(t, dt) {
@@ -316,7 +430,11 @@ export async function createView(host) {
           for (let i = 0; i < 5; i++) { const an = i * 1.257 + b.x; ribbon(jag(b.x, 0.8, b.z, b.x + Math.cos(an) * 5, 0.5, b.z + Math.sin(an) * 5, 5, 1.6, sd + i * 7), 0.8 * a, [0.6, 0.65, 1], 0.9 * a, 0.7); }
           break;
         }
-        case 'nova': ribbon(Array.from({ length: 33 }, (_, i) => [b.x + Math.cos(i / 32 * 6.283) * (2 + p * 9), 0.4, b.z + Math.sin(i / 32 * 6.283) * (2 + p * 9)]), 2.4 * q + 0.2, [0.5, 0.9, 1], q); glow.add(b.x, 1, b.z, 20 * q, 0.5, 0.85, 1, 0.9 * q); break;
+        case 'nova': { const k = b.s || 1; ribbon(Array.from({ length: 33 }, (_, i) => [b.x + Math.cos(i / 32 * 6.283) * (2 + p * 9) * k, 0.4, b.z + Math.sin(i / 32 * 6.283) * (2 + p * 9) * k]), (2.4 * q + 0.2) * Math.sqrt(k), [0.5, 0.9, 1], q); glow.add(b.x, 1, b.z, 20 * q * k, 0.5, 0.85, 1, 0.9 * q); break; }
+        case 'steam': for (let i = 0; i < 12; i++) { const a = i * 2.4; smoke.add(b.x + Math.cos(a) * (1 + p * 3), 0.6 + p * (3 + h1(i, 2) * 3), b.z + Math.sin(a) * (1 + p * 2), 2.4 + p * 3, 0.93, 0.96, 1, 0.55 * q, 0.8 + i); } glow.add(b.x, 1, b.z, 9 * q, 0.8, 0.95, 1, 0.6 * q); break;
+        case 'over': { const sd = Math.floor(b.t * 30); for (let i = 0; i < 7; i++) { const a = i * 0.9 + b.x; ribbon(jag(b.x, 1, b.z, b.x + Math.cos(a) * (3 + p * 3), 0.6, b.z + Math.sin(a) * (3 + p * 3), 5, 1.8, sd + i * 7), 1.1 * q, i % 2 ? [1, 0.6, 0.2] : [0.7, 0.6, 1], q, 0.6); } glow.add(b.x, 1, b.z, 12 * q, 1, 0.6, 0.6, 0.8 * q); break; }
+        case 'puff': for (let i = 0; i < 10; i++) smoke.add(b.x + Math.cos(i * 2.4) * p * 2.5, 1 + p * 2 * h1(i, 1), b.z + Math.sin(i * 2.4) * p * 2, 2.4, 0.75, 0.95, 0.92, 0.6 * q, 0.8 + i); break;
+        case 'cast': behind.add(b.x, 4, b.z - 3, 20 * q + 5, ...HUE[b.c], q); ribbon(Array.from({ length: 29 }, (_, i) => [b.x + Math.cos(i / 28 * 6.283) * (2 + p * 7), 0.1, b.z + Math.sin(i / 28 * 6.283) * (2 + p * 7)]), 2 * q, HUE[b.c], q); break;
         case 'bolt': {
           const w = (0.7 * q + 0.15) * (b.w || 1), s = Math.floor(b.t * 24);
           for (let i = 0; i + 1 < b.pts.length; i++) { const [x0, y0, z0] = b.pts[i], [x1, y1, z1] = b.pts[i + 1], P = jag(x0, y0, z0, x1, y1, z1, 6, 1.8, s + i * 5); ribbon(P, w * 1.9, [0.42, 0.34, 1], 0.55 * q); ribbon(P, w * 0.7, [0.85, 0.8, 1], q); glow.add(x1, y1, z1, 3.8 * q, 0.65, 0.5, 1, 0.8 * q); }
@@ -342,6 +460,11 @@ export async function createView(host) {
         const [a, b, c] = at(s, f + 0.02), rot = -Math.atan2(a - x, (z - c) * SIN + (b - y) * COS), C = s.col === 2 ? [1, 0.5, 0.12] : s.col ? [0.6, 1, 0.3] : [0.95, 0.95, 0.8];
         for (let i = 0; i < n; i++) { const [u, w, q] = at(s, Math.max(0, f - i * (s.rain ? 0.05 : 0.02))); glow.add(u, w, q, (s.col === 2 ? (s.rain ? 2 : 1.5) : 0.75) - i * 0.1, ...C, (s.col ? 0.6 : 0.28) - i * 0.04, s.col === 2 ? 0.8 + i : 0); }
         air.put(x, y, z, s.rain ? 2.8 : 2.1, ARROW, rot, 1, 0.5);
+      } else if (s.k === 'tinker') {
+        glow.add(x, y, z, 2.6, 1, 0.55, 0.2, 0.5); for (let i = 1; i < n; i++) { const [u, w, q] = at(s, Math.max(0, f - i * 0.035)); smoke.add(u, w, q, 1 + i * 0.25, 0.3, 0.27, 0.27, 0.4 - i * 0.05, 0.8 + i); }
+        air2(x, y, z, s.rain ? 3.2 : 1.5 + s.lv * 0.22, BALL, tt * 6);
+      } else if (s.k === 'druid') {
+        glow.add(x, y, z, 2.6 + s.lv * 0.2, 0.2, 0.95, 0.85, 0.8); glow.add(x, y, z, 1.1, 0.9, 1, 1, 1); for (let i = 1; i < n; i++) { const [u, w, q] = at(s, Math.max(0, f - i * 0.035)); glow.add(u + Math.sin(i * 2 + tt * 30) * 0.3, w, q, 1.5 - i * 0.2, 0.2, 0.9, 0.7, 0.7 - i * 0.09); }
       } else {
         const F = s.k === 'fire', big = 0.8 + s.lv * 0.16;
         glow.add(x, y, z, 3.8 * big, F ? 1 : 0.3, F ? 0.5 : 0.75, F ? 0.12 : 1, 0.75);
@@ -372,24 +495,29 @@ export async function createView(host) {
     seats.forEach((s, i) => {
       const q = S.squads.find((o) => o.cell === i), k = q ? 0.8 + q.lv * 0.12 : 1;
       s.spot.visible = !!q; s.empty.visible = !q; s.spot.scale.set(k, k, 1);
-      s.ult.visible = !!q?.leg && !S.over;
-      if (s.ult.visible) { const hot = q.ult >= 1 ? 1 : 0, z = hot ? 1.06 + Math.sin(t * 6) * 0.06 : 1; s.ult.scale.set(z, z, 1); s.ult.material.uniforms.p.value = hot ? 1 : q.ult; s.ult.material.uniforms.hot.value = hot * (0.75 + Math.sin(t * 6) * 0.25); }
+      s.ult.visible = !!q?.way && !S.over;
+      if (s.ult.visible) { const hot = S.ready(q) ? 1 : 0, z = hot ? 1.06 + Math.sin(t * 6) * 0.06 : 1; s.ult.scale.set(z, z, 1); s.ult.material.uniforms.p.value = hot ? 1 : Math.min(1, S.energy / BLOWS[S.form(q)].cost); s.ult.material.uniforms.hot.value = hot * (0.75 + Math.sin(t * 6) * 0.25); }
     });
+    let order = 0;
     for (const q of [...S.squads].sort((a, b) => a.z - b.z)) {
-      const k = q.kick, c = HUE[q.k], L = q.lv, beam = S.beams.find((b) => b.q === q && b.x1 !== null), f = beam || k > 0.78 ? 2 : k > 0.45 ? 3 : q.cd < 0.22 && !S.over ? 1 : 0;
+      const k = q.kick, c = HUE[q.k], L = q.lv, beam = S.beams.find((b) => b.q === q && b.x1 !== null), f = q.stun > 0 ? 3 : beam || k > 0.78 ? 2 : k > 0.45 ? 3 : q.cd < 0.22 && !S.over ? 1 : 0;
       const won = S.over === 'won' ? Math.abs(Math.sin(S.t * 5 + q.x)) * 1.3 : 0, jump = (q.pop > 0 ? Math.sin((1 - q.pop) * 3.14) * 1.6 : 0) + won;
       const size = SIZE[L - 1] * (1 + Math.sin(t * 2.2 + q.x) * 0.012 + q.pop * 0.18) * (k > 0.78 ? 1.03 : 1), hurt = S.t - S.hurtAt < 0.18 ? 0.35 : 0;
-      const lean = lost ? (q.x < 0 ? 1 : -1) * lost * 1.4 : beam ? clamp(beam.x1 * -0.006, -0.12, 0.12) : q.tx !== undefined ? clamp((q.tx - q.x) * -0.006, -0.1, 0.1) * Math.min(1, k * 2) : 0;
-      _c[0] = 1; _c[1] = 1 - hurt; _c[2] = 1 - hurt; _c[3] = q.pop > 0.6 ? (q.pop - 0.6) * 2 : 0;
-      own.put(q.x - (q.k === 'storm' && L > 3 ? 1 : 0), jump, q.z, size, heroR[q.k][L - 1][f], lean, 1, FOOT, _c);
+      const lean = lost ? (q.x < 0 ? 1 : -1) * lost * 1.4 : q.stun > 0 ? Math.sin(t * 7) * 0.09 : beam ? clamp(beam.x1 * -0.006, -0.12, 0.12) : q.tx !== undefined ? clamp((q.tx - q.x) * -0.006, -0.1, 0.1) * Math.min(1, k * 2) : 0;
+      const dim = q.stun > 0 ? 0.6 : 1, look = lookOf(q.k, L, q.way), O = own[order++];
+      _c[0] = dim; _c[1] = (1 - hurt) * dim; _c[2] = (1 - hurt) * dim; _c[3] = q.pop > 0.6 ? (q.pop - 0.6) * 2 : 0;
+      O.use(lookT(look)); O.put(q.x - (look === 'storm-a4' ? 1 : 0), jump, q.z, size, heroR[f], lean, 1, FOOT, _c);
+      if (q.stun > 0) stars(t, q.x, q.z, size * 0.85, 2.4);
       if (lost) continue;
       if (L > 1) behind.add(q.x, 1.2, q.z - 0.5, 5 + L * 2.2, ...c, 0.09 + L * 0.06);
-      const ready = q.leg && q.ult >= 1 && !S.over;
+      const ready = S.ready(q);
       if (ready) { behind.add(q.x, 4, q.z - 3, 17 + Math.sin(t * 6) * 2, 1, 0.8, 0.3, 0.55); for (let i = 0; i < 12; i++) { const p = (t * 0.9 + i / 12) % 1; front.add(q.x + Math.sin(i * 2.4) * 4, p * 10, q.z + Math.cos(i * 2.4) * 1.6, 0.75, 1, 0.9, 0.45, Math.sin(p * 3.14)); } }
       else if (L > 2) for (let i = 0; i < L * 5 - 8; i++) { const p = (t * 0.7 + h1(i, q.x)) % 1; front.add(q.x + Math.sin(i * 2.4) * (2 + L * 0.5), p * size * 0.6, q.z + Math.cos(i * 2.4) * 1.4, 0.55, ...c, 0.95 * Math.sin(p * 3.14)); }
       if (k > 0.3) { const [x, y, z] = tipOf(q); front.add(x, y, z, (2.4 + L * 1.3) * k, ...c, 0.75 * k); }
       if (q.rapid > 0) for (let i = 0; i < 10; i++) { const p = (t * 1.4 + i / 10) % 1; front.add(q.x + Math.sin(i * 2.4) * 2.6, p * 6, q.z + Math.cos(i * 2.4), 0.6, 0.55, 1, 0.25, 1 - p); }
       for (let i = 0; i < 4; i++) write('◆', q.x + (i - 1.5) * 1.15, -0.2 * UPY, q.z + 1.9, (i === L - 1 ? 1 + q.pop * 0.8 : 1) * 1.7, i < L ? (L > 3 ? [1, 0.85, 0.29] : [1, 0.91, 0.72]) : [0.23, 0.16, 0.14], 1);
+      // what his blow costs
+      if (q.way && !S.over) for (let i = 0, n = BLOWS[S.form(q)].cost; i < n; i++) write('◆', q.x + (i - (n - 1) / 2) * 1.5, 0, q.z + 3.9, 2, ready ? [0.45, 0.95, 1] : [0.2, 0.4, 0.47], 1);
     }
   }
   function barrelCards(t, dt) {
@@ -411,17 +539,27 @@ export async function createView(host) {
       glow.add(x, 5, z, 9, 1, 0.85, 0.45, 0.5);
       if (e > 0) for (let i = 0; i < 12; i++) { const [u, w, q] = at(Math.max(0, e - i * 0.025)); glow.add(u, w, q, 2.4 - i * 0.16, 1, 0.8, 0.35, 0.7 - i * 0.05); }
     }
-    for (const n of S.nums) { const p = clamp((n.t + dt) / n.life, 0, 1), h = Math.min(3, 1.5 + Math.sqrt(n.v) * 0.05) * (p < 0.15 ? 0.6 + p * 4 : 1.2 - p * 0.2) * 1.25, y = 2 + p * 3.2; write(String(Math.round(n.v)), n.x, y * UPY, n.z + y * UPZ, h, NUM[n.k] || NUM.archer, Math.min(1, (1 - p) * 2.5)); }
+    for (const n of S.nums) { const p = clamp((n.t + dt) / n.life, 0, 1), h = Math.min(2.5, 1.3 + Math.sqrt(n.v) * 0.04) * (p < 0.15 ? 0.6 + p * 4 : 1.2 - p * 0.2) * 1.25, y = 2 + p * 3.2; write(String(Math.round(n.v)), n.x, y * UPY, n.z + y * UPZ, h, NUM[n.k] || NUM.archer, Math.min(1, (1 - p) * 2.5)); }
   }
 
-  const parts = [low, foe, dec, ice, own, air, cards, text, smoke, glow, behind, front, scorch, rime];
+  const parts = [low, foe, dec, ice, ...own, loot, air, cards, text, smoke, glow, behind, front, scorch, rime];
   const project = (x, y, z) => { _v.set(x, y, z).project(cam); return [left + (_v.x + 1) / 2 * vw, (1 - _v.y) / 2 * vh]; };
   return {
     renderer,
     get left() { return left; },
     get width() { return vw; },
     set fine(v) { fine = v; },
-    setBattle(s) { S = s; scars = []; S.tip = tipOf; },
+    setBattle(s) {
+      S = s; scars = []; aim = null; S.tip = tipOf;
+      for (const n in heroT) if (!HEROES.some((k) => n === k + '-1')) { heroT[n].dispose(); delete heroT[n]; }
+      for (const o of own) o.use(blank);   // (a layer with a dropped picture would load it again, for nobody)
+    },
+    // the pictures that are about to be needed go to the graphics memory before they are: no hitch when they come
+    warm(list) { for (const n of list) if (heroI[n] && !heroT[n]) renderer.initTexture(lookT(n)); },
+    // {q, x, z}: whose blow is being aimed and where; null — nobody's
+    set aim(a) { aim = a; },
+    // a point of the ground under a finger
+    ground(x, y) { _v.set((x - left) / vw * 2 - 1, 1 - y / vh * 2, 0.5).unproject(cam).sub(cam.position); const k = -cam.position.y / _v.y; return { x: clamp(cam.position.x + _v.x * k, -W + 1, W - 1), z: clamp(cam.position.z + _v.z * k, -60, -8), low: cam.position.z + _v.z * k > FRONT + 1 }; },
     resize(w, h, pr) {
       vh = h; vw = Math.min(w, Math.round(h * MAX_ASPECT)); left = Math.round((w - vw) / 2);
       renderer.setPixelRatio(pr); renderer.setSize(vw, vh); renderer.domElement.style.left = left + 'px';
@@ -434,20 +572,22 @@ export async function createView(host) {
       for (const p of parts) p.begin();
       ri = 0;
       for (const [x, z, k, f] of DEC) dec.put(x, 0, z, f ? 3.6 : k < 2 ? 10.5 : 4.6, decR[k], Math.sin(t * 0.8 + x) * 0.012, 1, 0.07);
-      foes(t, alpha); fields(t); effects(t, dt); shots(dt); legends(t); heroes(t); barrelCards(t, dt);
+      foes(t, alpha); fields(t); things(t, dt); mark(performance.now() / 1000); effects(t, dt); shots(dt); legends(t); heroes(t); barrelCards(t, dt);
       for (const p of parts) p.end();
       rg.setDrawRange(0, ri); for (const k in ra) { ra[k].clearUpdateRanges(); ra[k].addUpdateRange(0, ri * ra[k].itemSize); ra[k].needsUpdate = true; }
       renderer.render(scene, cam);
     },
-    screenOf: (o) => { const h = o.bar ? 7 : 5; return project(o.x, h * UPY, o.z + h * UPZ); },
+    screenOf: (o) => { const h = o.flat ? 0 : o.bar ? 7 : 5; return project(o.x, h * UPY, o.z + h * UPZ); },
     // what is under a finger: a barrel with its card, a legend ready to strike, a big enemy
-    pick(x, y) {
+    // aiming: only the heroes count, the rest is ground
+    pick(x, y, aiming = false) {
       const hit = (o, w, h, pad) => { const [a, b] = project(o.x - w / 2, 0, o.z), [c, d] = project(o.x + w / 2, h * UPY, o.z + h * UPZ); return x > a - pad && x < c + pad && y < b + pad && y > d - pad; };
       let best = null, bd = 1e9;
-      for (const b of S.barrels) if (!b.done && hit(b, 6, 13.5, 16)) { const [cx2, cy] = project(b.x, 6 * UPY, b.z + 6 * UPZ), d = Math.hypot(cx2 - x, cy - y); if (d < bd) { bd = d; best = b; } }
+      if (!aiming) for (const b of S.barrels) if (!b.done && hit(b, 6, 13.5, 16)) { const [cx2, cy] = project(b.x, 6 * UPY, b.z + 6 * UPZ), d = Math.hypot(cx2 - x, cy - y); if (d < bd) { bd = d; best = b; } }
       if (best) return { barrel: best };
       for (const q of S.squads) if (hit(q, 6, SIZE[q.lv - 1] * 0.85, 6)) { const d = Math.abs(project(q.x, 0, q.z)[0] - x); if (d < bd) { bd = d; best = q; } }
-      if (best) return { hero: best };
+      if (best || aiming) return best && { hero: best };
+      for (const e of S.e) if (e.ward && !e.dead && e.z > -60 && hit(e, 4, 6, 14)) return { foe: e };
       for (const e of S.e) if (e.big && !e.dead && hit(e, e.r * 2, e.boss ? 14 : 7, 10)) return { foe: e };
       return null;
     },
