@@ -2,7 +2,7 @@
 import { W, LEN, DT, HERO, TOWER, KIND, STYLES, CARDS, ARSENAL, makeBattle, offer, radiusOf, BOTS } from './sim.js';
 import { STYLE, CARD, MOD, FOE } from './words.js';
 
-const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), A = '../public/art/';
+const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), A = '../art/';
 const cv = $('c'), x = cv.getContext('2d', { alpha: false }), TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + Math.random() * (b - a);
 const load = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = u; });
@@ -190,7 +190,7 @@ function tickFx(dt) {
 
 // ---- sounds
 let ctx = null; const buf = {}, at = {}; let mute = false; try { mute = localStorage.getItem('proto.mute') === '1'; } catch { /* no storage */ }
-function wake() { if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } for (const n of ['boom', 'twang', 'whoosh', 'glasshit1', 'glasshit2', 'glass1', 'won', 'fail', 'star', 'thud', 'stonehit', 'rumble', 'bong']) fetch(`../public/sfx/${n}.wav`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b, (d) => { buf[n] = d; }, () => {})).catch(() => {}); }
+function wake() { if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } for (const n of ['boom', 'twang', 'whoosh', 'glasshit1', 'glasshit2', 'glass1', 'won', 'fail', 'star', 'thud', 'stonehit', 'rumble', 'bong']) fetch(`../sfx/${n}.wav`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b, (d) => { buf[n] = d; }, () => {})).catch(() => {}); }
 function sound(n, vol, rate = 1, gap = 0.05) { if (!ctx || mute || !buf[n] || ctx.currentTime - (at[n] ?? -9) < gap) return; at[n] = ctx.currentTime; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[n]; s.playbackRate.value = rate * rnd(0.94, 1.06); g.gain.value = vol * 0.8; s.connect(g).connect(ctx.destination); s.start(); }
 addEventListener('pointerup', wake, { capture: true }); addEventListener('touchend', wake, { capture: true });
 
