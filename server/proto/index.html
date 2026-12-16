@@ -18,33 +18,35 @@
   .top button { pointer-events: auto; height: 40px; border-radius: 12px; background: #2b3350; box-shadow: 0 0 0 2.5px #10131d; font-size: 18px; font-weight: 900; }
   .bar { position: relative; height: 18px; border-radius: 9px; background: #10131d; box-shadow: 0 0 0 2.5px #10131d; overflow: hidden; }
   .bar i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(#ff8d76, #e04a36); }
-  .bar i.s { background: linear-gradient(#9be6ff, #3fa2e8); opacity: .9; height: 7px; }
   .bar b { position: absolute; inset: 0; font-size: 12px; line-height: 18px; text-align: center; text-shadow: 0 1px 2px #000; }
   .bars { display: grid; gap: 5px; align-content: center; }
   #time { height: 8px; } #time i { background: linear-gradient(#ffe08a, #f0b83c); }
   #boss { grid-column: 1 / -1; } #boss i { background: linear-gradient(#c79bff, #7d4bd6); }
-  #go { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: 190px; height: 66px; margin-left: -95px; border-radius: 22px; background: #2b3350; box-shadow: inset 0 3px 0 #4a5682, 0 0 0 3px #10131d, 0 6px 0 3px #10131d; font-weight: 900; font-size: 21px; overflow: hidden; color: #8793b8; touch-action: none; }
-  #go i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(#7fdcff, #2f8fe0); }
-  #go.on { color: #fff; } #go.hot i { background: linear-gradient(#ffd36b, #f0762c); } #go.over { animation: shake .09s infinite alternate; }
-  #go span { position: relative; text-shadow: 0 2px 3px rgba(0, 20, 60, .6); }
+  #acts { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; touch-action: none; }
+  #pow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 0 40px; }
+  #pow div { height: 12px; border-radius: 6px; background: #10131d; box-shadow: 0 0 0 2.5px #10131d; overflow: hidden; } #pow i { display: block; height: 100%; transform-origin: left; background: #7a8bc4; } #pow .full i { background: linear-gradient(#fff3b0, #ffb92e); } #pow.no { animation: shake .06s 5 alternate; }
+  .act { position: relative; height: 74px; border-radius: 18px; background: #2b3350; box-shadow: inset 0 3px 0 #4a5682, 0 0 0 3px #10131d, 0 5px 0 3px #10131d; touch-action: none; overflow: hidden; }
+  .act u { position: absolute; left: 50%; top: 3px; width: 50px; height: 50px; margin-left: -25px; } .act u canvas { position: static; width: 50px; height: 50px; }
+  .act span { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 13px; line-height: 15px; font-weight: 900; white-space: nowrap; } .act u, .act span { opacity: .5; }
+  .act.on { background: linear-gradient(#4f86d8, #2b57a8); box-shadow: inset 0 3px 0 #9cc6ff, 0 0 0 3px #10131d, 0 5px 0 3px #10131d; } .act.on u, .act.on span { opacity: 1; }
+  .act.held { transform: translateY(3px); background: linear-gradient(#ffd36b, #f0962c); } .act:disabled { background: #1f2538; box-shadow: 0 0 0 3px #10131d; }
+  .act.hitd i { position: absolute; inset: 0; background: #fff; animation: fade .35s both; } @keyframes fade { from { opacity: .9; } to { opacity: 0; } }
+  .scr.lock { pointer-events: none; }
+  .by { display: grid; gap: 6px; } .row { position: relative; display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; height: 38px; padding: 0 10px 0 6px; border-radius: 11px; background: #28304c; overflow: hidden; font-size: 15px; font-weight: 800; } .row canvas { position: relative; inset: auto; width: 34px; height: 34px; z-index: 1; } .row span, .row b { position: relative; z-index: 1; } .row i { position: absolute; left: 0; top: 0; bottom: 0; background: #3f6fb8; }
   @keyframes shake { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
   #word { position: absolute; left: 0; right: 0; top: 33%; text-align: center; font-weight: 900; font-size: 34px; line-height: 1.1; color: #ffe27a; -webkit-text-stroke: 7px #171b28; paint-order: stroke fill; pointer-events: none; opacity: 0; padding: 0 14px; }
   #word.go { animation: word 1.7s both; } #word.cold { color: #a9ecff; } #word.bad { color: #ff8a6e; }
   @keyframes word { 0% { opacity: 0; transform: scale(1.7); } 12%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-18px); } }
-  #hint { position: absolute; left: 12px; right: 12px; bottom: 31%; text-align: center; font-weight: 800; font-size: 19px; line-height: 1.25; -webkit-text-stroke: 5px #171b28; paint-order: stroke fill; pointer-events: none; }
+  #hint { position: absolute; left: 12px; right: 12px; bottom: 33%; text-align: center; font-weight: 800; font-size: 19px; line-height: 1.25; -webkit-text-stroke: 5px #171b28; paint-order: stroke fill; pointer-events: none; }
   #hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 60%, transparent 45%, rgba(200, 20, 10, .8)); }
   .scr { position: absolute; inset: 0; padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(env(safe-area-inset-bottom, 0px) + 18px); display: flex; flex-direction: column; gap: 10px; background: rgba(12, 16, 30, .84); overflow-y: auto; touch-action: pan-y; }
   .scr h1 { margin: 0; font-size: 27px; line-height: 1.1; text-align: center; color: #ffe27a; } .scr p { margin: 0; text-align: center; font-size: 15px; line-height: 1.35; color: #cdd6f0; }
-  .scr p.ask { color: #fff; font-weight: 800; font-size: 17px; padding: 12px; border-radius: 14px; background: #2f4470; }
   .fill { flex: 1; }
   .card { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: center; text-align: left; padding: 11px 12px; border-radius: 16px; background: #28304c; box-shadow: 0 0 0 2.5px #10131d, 0 5px 0 2px #10131d; width: 100%; }
   .card:active { transform: translateY(3px); } .card b { display: block; font-size: 18px; } .card small { display: block; font-size: 14px; line-height: 1.3; color: #c4cfee; margin-top: 2px; }
   .card em { display: block; font-style: normal; font-size: 12px; font-weight: 800; color: #7fdcff; text-transform: uppercase; letter-spacing: .04em; }
-  .card.leg { background: linear-gradient(120deg, #5a4320, #33294c); } .card.leg em { color: #ffcf5a; }
-  .card.sel { box-shadow: 0 0 0 3px #7fdcff, 0 5px 0 3px #10131d; background: #2f4470; }
   .ico { width: 58px; height: 58px; border-radius: 14px; background: #3b4670; display: grid; place-items: center; overflow: hidden; } .ico canvas { position: static; width: 54px; height: 54px; }
   .big { height: 58px; border-radius: 18px; background: #ffcf3a; color: #3a2000; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 #c98500; flex: none; } .big:disabled { opacity: .4; } .big.alt { background: #3b4670; color: #fff; box-shadow: 0 4px 0 #10131d; font-size: 17px; height: 50px; }
-  .have { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .have span { background: #3b4670; border-radius: 9px; padding: 4px 9px; font-size: 13px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -53,11 +55,11 @@
   <div id="hurt"></div>
   <div class="top" id="hud" hidden>
     <button id="stop">II</button>
-    <div class="bars"><div class="bar" id="wall"><i></i><i class="s"></i><b></b></div><div class="bar" id="time"><i></i></div></div>
+    <div class="bars"><div class="bar" id="wall"><i></i><b></b></div><div class="bar" id="time"><i></i></div></div>
     <div class="bar" id="boss" hidden><i></i><b></b></div>
   </div>
   <div id="word"></div><div id="hint"></div>
-  <button id="go" hidden><i></i><span></span></button>
+  <div id="acts" hidden><div id="pow"></div></div>
   <div class="scr" id="scr"></div>
 </div>
 <script type="module" src="game.js"></script>
