@@ -28,11 +28,11 @@ export const ARMS = {
 // from the hero through the point (r — half its width), a band across the field (w — half its length)
 export const BLOWS = {
   'archer-a': { cost: 1, shape: 'ring', r: 10 }, 'archer-b': { cost: 1, shape: 'lane', r: 2.6 },
-  'fire-a': { cost: 2, shape: 'lane', r: 8 }, 'fire-b': { cost: 2, shape: 'ring', r: 8.5 },
+  'fire-a': { cost: 2, shape: 'lane', r: 8 }, 'fire-b': { cost: 1, shape: 'ring', r: 8.5 },
   'frost-a': { cost: 1, shape: 'ring', r: 10 }, 'frost-b': { cost: 1, shape: 'band', r: 1.5, w: 11 },
   'storm-a': { cost: 2, shape: 'ring', r: 12 }, 'storm-b': { cost: 1, shape: 'ring', r: 7.5 },
   'druid-a': { cost: 1, shape: 'lane', r: 5.5 }, 'druid-b': { cost: 1, shape: 'ring', r: 7.5 },
-  'tinker-a': { cost: 2, shape: 'ring', r: 9 }, 'tinker-b': { cost: 1, shape: 'ring', r: 7 },
+  'tinker-a': { cost: 1, shape: 'ring', r: 9 }, 'tinker-b': { cost: 1, shape: 'ring', r: 7 },
 };
 // the druid's animals: how many, how strong
 export const PETS = {
@@ -65,7 +65,7 @@ export const GOALS = {
   'storm-a': { n: 2, of: 'big' },     // a troll, a shaman or the chief
   'storm-b': { n: 6, of: 'iron' },    // iron draws lightning
   'druid-a': { n: 22 },               // the pack's road
-  'druid-b': { n: 10, of: 'near' },    // right before the heroes
+  'druid-b': { n: 7, of: 'near' },    // right before the heroes
   'tinker-a': { n: 5, of: 'special' },// anybody but plain goblins
   'tinker-b': { n: 18, of: 'ahead' }, // nobody in the circle, many on their way to it
 };

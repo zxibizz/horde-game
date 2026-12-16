@@ -398,7 +398,7 @@ export function makeSim({ seed = 1, stage = 0, fight = 'goblins', guest = null, 
       r.t += dt;
       if (r.t < r.life) continue;
       if (r.k === 'bear') {
-        src = 'druid'; blast(r.x, r.z, r.r, 330 * r.pw, 1); near(r.x, r.z, r.r, (o) => { o.slow = 3; if (!o.big) o.daze = 2.2; }); shove(r.x, r.z, r.r, 10);
+        src = 'druid'; blast(r.x, r.z, r.r, 520 * r.pw, 1); near(r.x, r.z, r.r, (o) => { o.slow = 3; if (!o.big) o.daze = 2.2; }); shove(r.x, r.z, r.r, 10);
         for (const p of S.pets) if (p.kind === 'bear') { p.x = p.ox = r.x; p.z = p.oz = Math.max(-40, r.z); p.hp = p.max; p.rage = 6; p.dead = 0; }
         S.fx.push({ k: 'dust', t: 0, life: 1.1, x: r.x, z: r.z, r: 7 });
       } else {
@@ -563,7 +563,7 @@ export function makeSim({ seed = 1, stage = 0, fight = 'goblins', guest = null, 
       if (t && d <= reach + 0.3) {
         p.atk = 1; src = q.lv > 2 ? 'druid' : null;
         const hit = P.dps * g * k * (p.rage > 0 ? 2 : 1) * (q.main && T.horn && t === S.focus ? 1.7 : 1) * dt;
-        if (p.kind === 'bear') near(p.x, p.z - 1, 3.2, (o) => S.hurt(o, hit * (o.big ? 1.3 : 0.5), 1, 1)); else S.hurt(t, hit, 1, 1);
+        if (p.kind === 'bear') near(p.x, p.z - 1, 3.2, (o) => S.hurt(o, hit * (o.big ? 1.3 : 0.8), 1, 1)); else S.hurt(t, hit, 1, 1);
         src = null;
         if (Math.floor(p.ph / 3) !== Math.floor((p.ph - dt * 3) / 3)) t.hit = 1;
       }
