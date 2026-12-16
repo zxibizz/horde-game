@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" class="loading">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2b1d18">
+<meta name="description" content="">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Horde">
+<title>Horde</title>
+<link rel="manifest" href="manifest.webmanifest">
+<script>if (navigator.standalone === true) document.documentElement.classList.add('pwa');   // before the first paint: see kit/shell.js</script>
+<link rel="icon" href="icons/favicon-64.png" sizes="64x64">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="kit/ui.css">
+<style>
+  /* the game's colours and its own screens; the shell's rules are in kit/ui.css */
+  :root { --bg: #2b1d18; --glass: rgba(255, 246, 226, .97); --ink: #3a2a24; --cta: #ffcf3a; --cta-ink: #3a2000; --cta-edge: #c98500; --accent: #c8542e; --col: 100vw; --wood: #3a2a24; --line: #1d1311; }
+  #gl { position: absolute; left: 0; top: 0; touch-action: none; }
+  .hud .ib.solid, #home .bar .ib.solid:not(.upd), .step { background: var(--wood); color: #fff3dc; box-shadow: inset 0 2px 0 #6a5044, 0 0 0 2.5px var(--line), 0 4px 0 var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .hud .ib.solid { border-radius: 14px; }
+  /* the battle's own column on wide screens */
+  #hud, #over { left: 50%; right: auto; width: var(--col); transform: translateX(-50%); box-sizing: border-box; }
+  #hud { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px 10px; align-items: center; }
+  .plank { height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 14px; background: var(--wood); color: #fff3dc; font-weight: 800; font-size: 18px; box-shadow: inset 0 2px 0 #6a5044, 0 0 0 2.5px var(--line), 0 4px 0 var(--line); pointer-events: none; }
+  .plank svg { font-size: 24px; flex: none; }
+  #lifeBox svg { color: #f0604a; }
+  #lifeBox.low { animation: hd-low .5s infinite alternate; }
+  @keyframes hd-low { to { background: #8a2a20; } }
+  .tube { flex: 1; height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+  .tube i { display: block; height: 100%; transform-origin: left; background: linear-gradient(#b4dc70, #7fb53c); }
+  #lifeBox .tube i { background: linear-gradient(#ff8d76, #e04a36); }
+  .way { grid-column: 1 / -1; height: 10px; display: flex; align-items: center; gap: 6px; padding: 0 4px; pointer-events: none; }
+  .way .tube { height: 8px; box-shadow: 0 0 0 2px var(--line); }
+  .way .tube i { background: linear-gradient(#ffe08a, #f0b83c); }
+  .way svg { font-size: 22px; color: #fff3dc; filter: drop-shadow(0 0 2px #000) drop-shadow(0 1px 1px #000); }
+  #boss { grid-column: 1 / -1; height: 34px; font-size: 15px; }
+  #boss .tube i { background: linear-gradient(#c79bff, #7d4bd6); }
+  /* over the battle: nothing here takes a finger */
+  #over { position: fixed; top: 0; bottom: 0; pointer-events: none; overflow: hidden; }
+  :root.tall #over { position: absolute; }
+  #hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(190, 20, 10, .85)); }
+  .bigword { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; color: #ffe27a; -webkit-text-stroke: 7px #2a1712; paint-order: stroke fill; letter-spacing: -.01em; }
+  #combo { top: calc(var(--top) + 96px); font-size: 40px; opacity: 0; transition: opacity .25s; }
+  #over.chief #combo { top: calc(var(--top) + 142px); }
+  #shout { top: 42%; font-size: min(11vw, calc(var(--col) * .105)); opacity: 0; text-transform: uppercase; line-height: 1; padding: 0 12px; }
+  #shout.go { animation: hd-shout 2s both; }
+  @keyframes hd-shout { 0% { opacity: 0; transform: scale(1.8); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }
+  #shout.fire { color: #ff9d3a; } #shout.frost { color: #9be6ff; } #shout.storm { color: #cdbfff; } #shout.archer { color: #ffcf5a; } #shout.boss { color: #ff6a55; }
+  #hint { bottom: 33%; font-size: 24px; color: #fff; -webkit-text-stroke-width: 6px; }
+  #finger { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; color: #fff; }
+  #finger svg { position: absolute; left: -20px; top: 0; width: 66px; height: 66px; stroke: #2a1712; stroke-width: .9; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); animation: hd-tap .8s ease-in-out infinite; }
+  @keyframes hd-tap { 50% { transform: translateY(-10px) scale(.88); } }
+  /* home */
+  #home { background: linear-gradient(rgba(29, 19, 17, .55), rgba(29, 19, 17, .1) 30%, rgba(29, 19, 17, .2) 50%, rgba(29, 19, 17, .93) 74%); }
+  #home h1 { margin: 5vh 0 0; font-size: clamp(54px, 19vw, 110px); line-height: 1; font-weight: 900; color: #ffe27a; -webkit-text-stroke: 12px #2a1712; paint-order: stroke fill; filter: drop-shadow(0 6px 0 #2a1712); letter-spacing: -.02em; }
+  #home .tag { margin: 10px 0 0; font-weight: 700; font-size: 17px; text-align: center; text-shadow: 0 2px 4px #000; }
+  #home .low { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(420px, 100%); }
+  #leads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-self: stretch; }
+  .lead { border-radius: 16px; padding: 4px 2px 7px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; font-size: 13px; line-height: 1.05; color: #fff; min-width: 0; box-shadow: 0 0 0 2.5px var(--line), 0 4px 0 var(--line); opacity: .78; }
+  .lead img { width: 100%; max-width: 78px; aspect-ratio: 1; object-fit: contain; }
+  .lead span { text-shadow: 0 1px 2px rgba(0, 0, 0, .6); text-align: center; overflow-wrap: anywhere; }
+  .lead[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 4px #ffcf3a, 0 5px 0 4px #8a5a00; }
+  .archer { background: linear-gradient(#6ea336, #3f6b1f); } .fire { background: linear-gradient(#e8793a, #a33a1c); } .frost { background: linear-gradient(#4aa3e0, #2462a6); } .storm { background: linear-gradient(#7a6be0, #43359c); }
+  #shout.archer, #shout.fire, #shout.frost, #shout.storm { background: none; }
+  .stepper { display: flex; align-items: center; gap: 14px; font-weight: 900; font-size: 22px; text-shadow: 0 2px 3px #000; }
+  .step { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 28px; }
+  .step:disabled { opacity: .35; }
+  #home .cta { margin: 0 0 14px; }
+  .cta:disabled { opacity: .5; }
+  /* the end */
+  #end .word { font-size: 34px; line-height: 1.05; font-weight: 900; text-align: center; color: #a33a1c; }
+  #end.won .word { color: #4d8a1f; }
+  .team { display: flex; gap: 8px; justify-content: center; }
+  .mate { width: 64px; border-radius: 14px; padding: 3px 0 4px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 0 0 2px var(--line); }
+  .mate.leg { box-shadow: 0 0 0 3px #ffcf3a, 0 0 0 5px var(--line); }
+  .mate img { width: 56px; height: 56px; object-fit: contain; }
+  .mate i { font-style: normal; font-size: 12px; color: #ffe27a; line-height: 1; letter-spacing: -1px; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .bigbtn { align-self: stretch; height: 60px; border-radius: 20px; background: var(--cta); color: var(--cta-ink); font-size: 22px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 5px 0 var(--cta-edge); }
+  .bigbtn svg { font-size: 30px; }
+  .bigbtn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--cta-edge); }
+  @media (max-height: 640px) { #home h1 { margin-top: 0; font-size: 52px; } #home .tag { margin-top: 2px; } #home .low { gap: 9px; } #home .cta { width: 78px; height: 78px; font-size: 46px; margin-bottom: 8px; } .lead img { max-width: 52px; } }
+  @media (max-height: 400px) { #home .tag { display: none; } #home .low { flex-direction: row; width: 100%; } #leads { flex: 1; } #home .cta { margin: 0; flex: none; } .stepper { gap: 8px; font-size: 16px; } }
+</style>
+</head>
+<body>
+<div id="over" hidden>
+  <div id="hurt"></div>
+  <div id="combo" class="bigword num"></div>
+  <div id="shout" class="bigword"></div>
+  <div id="hint" class="bigword" hidden></div>
+</div>
+<div class="hud" id="hud" hidden>
+  <button class="ib solid" id="btnPause" data-t-aria="kit.pause"><svg><use href="#i-pause"/></svg></button>
+  <span class="plank" id="lifeBox" data-t-aria="life"><svg><use href="#i-heart"/></svg><span class="tube"><i id="life"></i></span></span>
+  <span class="plank num" data-t-aria="level"><svg><use href="#i-skull"/></svg><span id="hudLevel">1</span></span>
+  <span class="way"><span class="tube"><i id="road"></i></span><svg><use href="#i-skull"/></svg></span>
+  <span class="plank" id="boss" hidden><span data-t="boss">Chief</span><span class="tube"><i id="bossLife"></i></span></span>
+</div>
+<div id="finger" hidden><svg viewBox="0 0 24 24"><path d="M9 11.24V7.5a2.500 2.500 0 0 1 5 0v3.740c1.210-.81 2-2.180 2-3.740C16 5.010 13.990 3 11.500 3S7 5.010 7 7.500c0 1.560.79 2.930 2 3.740zm9.840 4.630-4.540-2.260c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.500-1.500-1.500S10 6.670 10 7.500v10.740l-3.430-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.130-.79.330l-.79.800 4.940 4.940c.27.270.65.440 1.060.440h6.790c.75 0 1.330-.55 1.440-1.280l.75-5.270c.01-.07.020-.14.020-.2 0-.62-.38-1.160-.91-1.380z"/></svg></div>
+
+<main id="home" class="screen" hidden>
+  <div class="bar">
+    <span></span>
+    <span class="tools">
+      <button class="ib solid upd" id="btnUpdate" data-t-aria="kit.update" hidden><svg><use href="#i-update"/></svg></button>
+      <button class="ib solid" id="btnLang" data-t-aria="lang.title"><svg><use href="#i-globe"/></svg></button>
+      <button class="ib solid" id="btnSet" data-t-aria="kit.settings"><svg><use href="#i-gear"/></svg></button>
+    </span>
+  </div>
+  <h1 data-t="app.name">Horde</h1>
+  <p class="tag" data-t="app.desc"></p>
+  <p class="tag" id="noGl" data-t="noGl" hidden></p>
+  <div class="low">
+    <div id="leads" role="group" data-t-aria="lead"></div>
+    <div class="stepper">
+      <button class="step" id="btnLess" data-t-aria="prev"><svg><use href="#i-left"/></svg></button>
+      <span class="num" id="level"></span>
+      <button class="step" id="btnMore" data-t-aria="next"><svg><use href="#i-right"/></svg></button>
+    </div>
+    <button class="cta" id="btnPlay" data-t-aria="kit.play"><svg><use href="#i-play"/></svg></button>
+  </div>
+</main>
+
+<section id="pause" class="screen tint" hidden>
+  <div class="card" role="dialog" aria-modal="true">
+    <button class="cta" id="btnResume" data-t-aria="kit.resume"><svg><use href="#i-play"/></svg></button>
+    <div class="acts">
+      <button class="ob" id="btnHome" data-t-aria="kit.home"><svg><use href="#i-home"/></svg></button>
+      <button class="ob" id="btnAgain" data-t-aria="kit.startOver"><svg><use href="#i-again"/></svg></button>
+      <button class="ob" id="btnPauseSet" data-t-aria="kit.settings"><svg><use href="#i-gear"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section id="end" class="screen tint" hidden>
+  <div class="card" role="dialog" aria-modal="true">
+    <div class="word" id="endWord"></div>
+    <div class="team" id="endTeam"></div>
+    <div class="stats">
+      <span class="chip num"><svg><use href="#i-skull"/></svg><span id="endKills">0</span></span>
+      <span class="chip num"><svg><use href="#i-time"/></svg><span id="endTime">0:00</span></span>
+      <span class="chip num"><svg><use href="#i-bolt"/></svg><span id="endCombo">0</span></span>
+    </div>
+    <button class="bigbtn" id="btnNext"><svg><use href="#i-play"/></svg><span id="btnNextWord"></span></button>
+    <button class="ob" id="btnEndHome" data-t-aria="kit.home"><svg><use href="#i-home"/></svg></button>
+  </div>
+</section>
+<script type="module" src="client.js"></script>
+</body>
+</html>

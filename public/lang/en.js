@@ -1,0 +1,26 @@
+// English: the reference for the game's words and the fallback for every other language.
+// The shell's words (pause, settings, language…) come from kit/lang/. Every language has exactly these keys.
+export default {
+  "app.name": "Horde",
+  "app.desc": "Four heroes against the horde",
+  "level": "Level",
+  "life": "Squad's life",
+  "lead": "First hero",
+  "prev": "Previous level",
+  "next": "Next level",
+  "won": "Victory!",
+  "lost": "The horde broke through",
+  "again": "Again",
+  "boss": "Chief",
+  "hint.barrel": "Tap a barrel",
+  "hint.hero": "Tap the hero!",
+  "hero.archer": "Archer",
+  "hero.fire": "Fire",
+  "hero.frost": "Frost",
+  "hero.storm": "Storm",
+  "blow.archer": "Rain of fire",
+  "blow.fire": "Dragon beam",
+  "blow.frost": "Ice vortex",
+  "blow.storm": "Thunder fist",
+  "noGl": "This device cannot draw the battle (WebGL is off)",
+};
