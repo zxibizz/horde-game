@@ -1,6 +1,6 @@
 // Prototype: the picture, the fingers and the screens over sim.js. Canvas 2D, the old game's drawings.
 import { W, LEN, DT, HERO, TOWER, KIND, STYLES, CARDS, ARSENAL, makeBattle, offer, radiusOf, BOTS } from './sim.js';
-import { STYLE, CARD, MOD, FOE } from './words.js';
+import { STYLE, CARD, MOD, FOE, T } from './ru.js';
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), A = '../art/';
 const cv = $('c'), x = cv.getContext('2d', { alpha: false }), TAU = Math.PI * 2;
@@ -72,7 +72,7 @@ const EV = {
   dead(e) { if (e.src === 'shatter' || e.src === 'chain' || e.src === 'mirror' || e.src === 'echo') { chips(e.x, e.y + 14, 4, 190); } else spray(e.x, e.y + 14, 3, e.k === 'bomber' ? FIRE : PALE, 80, 8); if (e.k === 'troll') { sound('boom', 0.5, 0.6); shake = Math.max(shake, 5); } },
   ice(e) { sound('glasshit1', 0.35, 0.8); spray(e.x, e.y, 10, PALE, 110, 10); for (let i = 0; i < 6; i++) puff(e.x + rnd(-e.w / 2, e.w / 2), e.y, PALE, { vy: 60, r: 14, life: 0.4 }); },
   move(e) { EV.ice({ ...e, w: 130 }); for (let i = 0; i < 12; i++) { const q = i / 12; puff(lerp(e.x0, e.x, q), lerp(e.y0, e.y, q), ICE, { r: 15, life: 0.25 + q * 0.2 }); } },
-  catch(e) { sound('glasshit2', 0.13, 1.5, 0.07); puff(e.x, e.y + 12, ICE, { r: 26, life: 0.3 }); if (e.k === 'bomber') word('Бомба во льду!', 'bad'); },
+  catch(e) { sound('glasshit2', 0.13, 1.5, 0.07); puff(e.x, e.y + 12, ICE, { r: 26, life: 0.3 }); if (e.k === 'bomber') word(T.bombIn, 'bad'); },
   shatter(e) {
     const q = e.mirror || e.echo; ring(e.x, e.y, e.r, q ? ICE : PALE, 0.5, 5 + e.r / 14); ring(e.x, e.y, e.r * 0.7, ICE, 0.35, 12); puff(e.x, e.y + 10, PALE, { r: e.r * 1.25, life: 0.22 });
     chips(e.x, e.y + 8, 8 + Math.min(26, e.n * 3), 150 + e.r * 2); spray(e.x, e.y, 10, ICE, e.r * 2.4, 13);
@@ -80,11 +80,11 @@ const EV = {
     sound('glass1', 0.35 + Math.min(0.5, e.n * 0.06), 1.15 - Math.min(0.5, e.n * 0.04)); if (e.n > 3) sound('boom', 0.2 + e.n * 0.03, 0.8); if (e.n > 7) sound('rumble', 0.6, 0.9);
     shake = Math.max(shake, Math.min(13, 2 + e.n)); if (e.n >= 6) { stop = 0.07; navigator.vibrate?.(25); }
   },
-  tally(e) { if (e.n >= 5) word(`×${e.n}${e.n >= 12 ? ' — вдребезги!' : ''}`, 'cold'); },
+  tally(e) { if (e.n >= 5) word(T.tally(e.n), 'cold'); },
   crack(e) { ring(e.x, e.y, e.r, ICE, 0.3, 5); chips(e.x, e.y + 8, 3, 150); sound('glasshit1', 0.25, 1.1, 0.06); },
-  burst(e) { word('Переполнилась! Все на свободе', 'bad!'); sound('fail', 0.4, 1.2); chips(e.x, e.y, 12, 160); },
+  burst(e) { word(T.burst, 'bad!'); sound('fail', 0.4, 1.2); chips(e.x, e.y, 12, 160); },
   melt(e) { spray(e.x, e.y, 8, ICE, 60, 12); },
-  smash(e) { word('Вождь разбил лёд', 'bad!'); chips(e.x, e.y, 22, 260); shake = 9; sound('boom', 0.6, 0.7); },
+  smash(e) { word(T.smash, 'bad!'); chips(e.x, e.y, 22, 260); shake = 9; sound('boom', 0.6, 0.7); },
   wave(e) { for (let i = 0; i < 3; i++) R.push({ wave: 1, x: e.x, y: e.y, w: e.w * 1.6, t: -i * 0.1, life: 0.7, col: ICE }); sound('whoosh', 0.5, 0.6); },
   ray(e) { R.push({ ray: 1, ...e, rw: e.w, t: 0, life: 0.4, col: ICE }); sound('whoosh', 0.5, 0.8); sound('stonehit', 0.4, 0.7); shake = Math.max(shake, 6); },
   cannon(e) { modAt[e.i] = 0; sound('boom', 0.35, 1.3); R.push({ shell: 1, x0: e.x0, x: e.x, y: e.y, t: 0, life: 0.7, col: FIRE }); },
@@ -94,12 +94,12 @@ const EV = {
   hail(e) { chips(e.x, e.y + 6, 3, 110); puff(e.x, e.y + 8, PALE, { r: 24, life: 0.2 }); sound('glasshit2', 0.2, 1.3, 0.1); },
   froze(e) { ring(e.x, e.y, 30, PALE, 0.3); sound('glasshit1', 0.3, 1); },
   pylon(e) { ring(e.x, e.y, 34, ICE, 0.4); }, split(e) { puff(e.x, e.y, PALE, { r: 22, life: 0.2 }); },
-  giant() { word('Ледяной великан!', 'cold'); sound('rumble', 0.7, 0.7); }, thud(e) { spray(e.x, e.y, 5, PALE, 130, 10); sound('thud', 0.4, 0.8, 0.1); shake = Math.max(shake, 3); },
+  giant() { word(T.giant, 'cold'); sound('rumble', 0.7, 0.7); }, thud(e) { spray(e.x, e.y, 5, PALE, 130, 10); sound('thud', 0.4, 0.8, 0.1); shake = Math.max(shake, 3); },
   bite(e) { puff(e.x, e.y + 14, PALE, { r: 15, life: 0.14 }); sound('stonehit', 0.07, 2.2, 0.12); },
-  guard(e) { chips(e.x, 12, 10, 160); sound('glass1', 0.4, 1.2); }, bomb(e) { puff(e.x, 10, FIRE, { r: 80, life: 0.35 }); spray(e.x, 12, 18, FIRE, 220, 18); ring(e.x, 10, 70, FIRE); shake = 13; sound('boom', 0.8, 0.7); word('Подрывник дошёл!', 'bad'); },
-  hurt(e) { red = Math.min(1, red + e.d * 0.06 + 0.02); sound('thud', 0.25, 0.9, 0.4); }, shield() { R.length < 40 && Math.random() < 0.12 && ring(rnd(40, 350), 6, 26, ICE, 0.25, 4); }, shieldoff() { word('Щит упал', 'bad'); sound('glass1', 0.5, 0.7); },
+  guard(e) { chips(e.x, 12, 10, 160); sound('glass1', 0.4, 1.2); }, bomb(e) { puff(e.x, 10, FIRE, { r: 80, life: 0.35 }); spray(e.x, 12, 18, FIRE, 220, 18); ring(e.x, 10, 70, FIRE); shake = 13; sound('boom', 0.8, 0.7); word(T.bomb, 'bad'); },
+  hurt(e) { red = Math.min(1, red + e.d * 0.06 + 0.02); sound('thud', 0.25, 0.9, 0.4); }, shield() { R.length < 40 && Math.random() < 0.12 && ring(rnd(40, 350), 6, 26, ICE, 0.25, 4); }, shieldoff() { word(T.shieldOff, 'bad'); sound('glass1', 0.5, 0.7); },
   rampart() { for (let i = 0; i < 7; i++) chips(30 + i * 55, 20, 4, 150); R.push({ wave: 1, x: 195, y: 0, w: 420, t: 0, life: 0.6, col: PALE }); sound('glass1', 0.6, 0.7); },
-  boss() { word('Вождь идёт!', 'bad!'); sound('bong', 0.9, 0.4); shake = 10; }, call() { word('Вождь зовёт орду', 'bad!'); sound('bong', 0.7, 0.5); }, bossdead(e) { for (let i = 0; i < 5; i++) ring(e.x, e.y, 60 + i * 50, i % 2 ? ICE : PALE, 0.5 + i * 0.12, 12); chips(e.x, e.y, 40, 420); shake = 20; },
+  boss() { word(T.boss, 'bad!'); sound('bong', 0.9, 0.4); shake = 10; }, call() { word(T.call, 'bad!'); sound('bong', 0.7, 0.5); }, bossdead(e) { for (let i = 0; i < 5; i++) ring(e.x, e.y, 60 + i * 50, i % 2 ? ICE : PALE, 0.5 + i * 0.12, 12); chips(e.x, e.y, 40, 420); shake = 20; },
   seen(e) { if (FOE[e.k] && !told.has(e.k)) { told.add(e.k); tip(FOE[e.k], 4.2); } }, dry() { sound('stonehit', 0.15, 0.6); },
   card() { sound('star', 0.5, 1); setTimeout(() => cardScreen(false), 60); }, won() { sound('won', 0.8, 1); }, lost() { sound('fail', 0.7, 0.7); },
 };
@@ -196,35 +196,34 @@ addEventListener('pointerup', wake, { capture: true }); addEventListener('touche
 
 // ---- the run and the screens
 let S = null, run = { style: 'frost', cards: [], stage: 0, mods: [null, null], seed: 1 }, paused = false, bot = BOTS[Q.get('bot')] || null;
-const PLACE = ['Луг', 'Болото', 'Пепелище'];
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 function pick(ico, name, text, label, cls) { const b = el('button', 'card ' + (cls || '')), i = el('div', 'ico'), [c, g] = cnv(108); icon(g, ico, 6, 6, 96); i.append(c); const d = el('div'); if (label) d.append(el('em', '', label)); d.append(el('b', '', name), el('small', '', text)); b.append(i, d); return b; }
 function screen(title, text) { const s = $('scr'); s.replaceChildren(); s.hidden = false; s.scrollTop = 0; s.append(el('div', 'fill'), el('h1', '', title)); if (text) s.append(el('p', '', text)); return s; }
 const big = (t, f, cls) => { const b = el('button', 'big ' + (cls || ''), t); b.onclick = f; return b; };
 const hide = () => { $('scr').hidden = true; };
 const have = () => { const h = el('div', 'have'); h.append(el('span', '', STYLE[run.style][0])); for (const c of run.cards) h.append(el('span', '', CARD[c][0])); return h; };
-function styleScreen() { S = null; hud(false); const s = screen('Маг льда на стене', 'Прототип. Три стены по минуте. Выбери, каким будет маг в этом походе.'); for (const k of STYLES) { const [n, t, i] = STYLE[k], b = pick(i, n, t); b.onclick = () => { run = { style: k, cards: [], stage: 0, mods: [null, null], seed: Math.floor(Math.random() * 1e6) }; wallScreen(); }; s.append(b); } s.append(el('div', 'fill')); }
+function styleScreen() { S = null; hud(false); const s = screen(T.title, T.about); for (const k of STYLES) { const [n, t, i] = STYLE[k], b = pick(i, n, t); b.onclick = () => { run = { style: k, cards: [], stage: 0, mods: [null, null], seed: Math.floor(Math.random() * 1e6) }; wallScreen(); }; s.append(b); } s.append(el('div', 'fill')); }
 function wallScreen() {
-  S = null; hud(false); const s = screen(`Стена ${run.stage + 1} из 3 — ${PLACE[run.stage]}`, 'Башни у каждой стены свои. Поставь две: первая встанет слева, вторая справа.'); let sel = [];
-  const go = big('В бой', () => { run.mods = sel.slice(); run.at = run.cards.slice(); fight(); }); go.disabled = true;
-  const B = ARSENAL[run.stage].map((m) => { const [n, t, i] = MOD[m], b = pick(i, n, t, ' '); b.onclick = () => { sel = sel.includes(m) ? sel.filter((q) => q !== m) : [...sel.slice(-1), m]; B.forEach(([q, c]) => { c.classList.toggle('sel', sel.includes(q)); c.querySelector('em').textContent = sel.indexOf(q) < 0 ? ' ' : sel.indexOf(q) ? 'справа' : 'слева'; }); go.disabled = sel.length < 2; }; return [m, b]; });
+  S = null; hud(false); const s = screen(T.wallOf(run.stage), T.towers); let sel = [];
+  const go = big(T.fight, () => { run.mods = sel.slice(); run.at = run.cards.slice(); fight(); }); go.disabled = true;
+  const B = ARSENAL[run.stage].map((m) => { const [n, t, i] = MOD[m], b = pick(i, n, t, ' '); b.onclick = () => { sel = sel.includes(m) ? sel.filter((q) => q !== m) : [...sel.slice(-1), m]; B.forEach(([q, c]) => { c.classList.toggle('sel', sel.includes(q)); c.querySelector('em').textContent = sel.indexOf(q) < 0 ? ' ' : sel.indexOf(q) ? T.right : T.left; }); go.disabled = sel.length < 2; }; return [m, b]; });
   s.append(...B.map((b) => b[1]), go); if (run.cards.length) s.append(have()); s.append(el('div', 'fill'));
 }
 function cardScreen(after) {
-  const leg = after && run.stage === 1, s = screen(leg ? 'Легенда' : after ? 'Стена выстояла!' : 'Новая сила', after ? 'Карта останется с магом до конца похода.' : ''), list = offer(run.cards, run.style, Math.random, leg);
-  for (const c of list) { const [n, t, i] = CARD[c], b = pick(i, n, t, leg ? 'легенда' : CARDS[c] ? STYLE[run.style][0] : '', leg ? 'leg' : ''); b.onclick = () => { if (b.done) return; b.done = 1; sound('star', 0.5, 1.2); run.cards.push(c); if (after) { run.stage++; wallScreen(); } else { hide(); S.resume(); last = performance.now(); acc = 0; } }; s.append(b); }
+  const leg = after && run.stage === 1, s = screen(leg ? T.legend : after ? T.stood : T.power, after ? T.stays : ''), list = offer(run.cards, run.style, Math.random, leg);
+  for (const c of list) { const [n, t, i] = CARD[c], b = pick(i, n, t, leg ? T.legTag : CARDS[c] ? STYLE[run.style][0] : '', leg ? 'leg' : ''); b.onclick = () => { if (b.done) return; b.done = 1; sound('star', 0.5, 1.2); run.cards.push(c); if (after) { run.stage++; wallScreen(); } else { hide(); S.resume(); last = performance.now(); acc = 0; } }; s.append(b); }
   s.append(have(), el('div', 'fill'));
 }
-function fight() { hide(); S = makeBattle({ stage: run.stage, style: run.style, cards: run.cards, mods: run.mods, seed: run.seed }); P = []; N = []; R = []; red = 0; shake = 0; modAt = [9, 9]; ended = 0; paused = false; acc = 0; last = performance.now(); hud(true); if (!learned) tip('Коснись поля — поперёк орды вырастет льдина', 99); else tip('', 0); window.S = S; }
+function fight() { hide(); S = makeBattle({ stage: run.stage, style: run.style, cards: run.cards, mods: run.mods, seed: run.seed }); P = []; N = []; R = []; red = 0; shake = 0; modAt = [9, 9]; ended = 0; paused = false; acc = 0; last = performance.now(); hud(true); fit(); if (!learned) tip(T.touch, 99); else tip('', 0); window.S = S; }
 function hud(on) { $('hud').hidden = $('go').hidden = !on; if (!on) { $('hint').textContent = ''; $('boss').hidden = true; $('hurt').style.opacity = 0; } }
 function endScreen(won) {
-  hud(false); const st = S.stat, what = { goblin: 'гоблины', armor: 'латники', runner: 'всадники', bat: 'летуны', bomber: 'подрывники', shaman: 'шаманы', troll: 'тролли', boss: 'вождь' }, top = Object.entries(st.lost).sort((a, b) => b[1] - a[1])[0];
-  const by = { shot: 'выстрелы мага', shatter: 'расколы', storm: 'метель', hail: 'град', ray: 'луч', wolf: 'волки', cannon: 'пушка', ballista: 'баллиста', beam: 'луч пилона', mirror: 'зеркало', echo: 'эхо', chain: 'трещина', giant: 'великан', ball: 'снежный ком', fall: 'ледопад', arc: 'дуга', trap: 'капкан', guard: 'снеговики', bomb: 'бомбы' }, sum = Object.values(st.by).reduce((a, b) => a + b, 0) || 1;
-  const s = screen(won ? 'Победа!' : `Стена ${run.stage + 1} пала`, `Расколов ${st.shat}, лучший улов ${st.best}, переполнений ${st.burst}.${top ? ` Больше всего навредили ${what[top[0]]}.` : ''}`);
-  s.append(el('p', '', 'Урон: ' + Object.entries(st.by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${by[k] || k} ${Math.round(v / sum * 100)} %`).join(', ')), have());
-  if (!won) s.append(big('Ещё раз эту стену', () => { run.cards = run.at.slice(); run.seed++; wallScreen(); })); s.append(big(won ? 'Другой стиль' : 'Новый поход', styleScreen, won ? '' : 'alt'), el('div', 'fill'));
+  hud(false); const st = S.stat, what = T.who, top = Object.entries(st.lost).sort((a, b) => b[1] - a[1])[0];
+  const by = T.by, sum = Object.values(st.by).reduce((a, b) => a + b, 0) || 1;
+  const s = screen(won ? T.won : T.fell(run.stage), T.sum(st, top && what[top[0]]));
+  s.append(el('p', '', T.damage + Object.entries(st.by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${by[k] || k} ${Math.round(v / sum * 100)} %`).join(', ')), have());
+  if (!won) s.append(big(T.again, () => { run.cards = run.at.slice(); run.seed++; wallScreen(); })); s.append(big(won ? T.other : T.fresh, styleScreen, won ? '' : 'alt'), el('div', 'fill'));
 }
-$('stop').onclick = () => { if (!S || S.over || S.pause) return; paused = true; const s = screen('Пауза'); s.append(have(), big('Дальше', () => { hide(); paused = false; last = performance.now(); }), big(mute ? 'Включить звук' : 'Выключить звук', (e) => { mute = !mute; try { localStorage.setItem('proto.mute', mute ? '1' : '0'); } catch { /* */ } e.target.textContent = mute ? 'Включить звук' : 'Выключить звук'; }, 'alt'), big('Новый поход', styleScreen, 'alt'), el('div', 'fill')); };
+$('stop').onclick = () => { if (!S || S.over || S.pause) return; paused = true; const s = screen(T.pause); s.append(have(), big(T.on, () => { hide(); paused = false; last = performance.now(); }), big(mute ? T.soundOn : T.soundOff, (e) => { mute = !mute; try { localStorage.setItem('proto.mute', mute ? '1' : '0'); } catch { /* */ } e.target.textContent = mute ? T.soundOn : T.soundOff; }, 'alt'), big(T.fresh, styleScreen, 'alt'), el('div', 'fill')); };
 
 // ---- fingers
 let learned = false; try { learned = localStorage.getItem('proto.learned') === '1'; } catch { /* */ }
@@ -233,9 +232,9 @@ cv.addEventListener('pointerdown', (e) => {
   if (!S || S.over || S.pause || paused) return; const r = cv.getBoundingClientRect(), X = (e.clientX - r.left) / r.width * W, Y = (wallY - (e.clientY - r.top) / r.height * H) / ky; if (Y < -14) return;
   const on = S.ices.find((c) => Math.abs(X - c.x) < c.w / 2 + 4 && Y > c.y - 20 && Y < c.y + 34);
   if (on) { if (on.age > 0.3) blow(on); return; }
-  if (S.place(X, Y)) { if (!learned && !step2) { step2 = true; tip('Враги примерзают и копятся. Жми «Раскол» или саму льдину!', 99); } } else puff(X, Y, ICE, { r: 18, life: 0.2 });
+  if (S.place(X, Y)) { if (!learned && !step2) { step2 = true; tip(T.gather, 99); } } else puff(X, Y, ICE, { r: 18, life: 0.2 });
 });
-function blow(c) { if (S.shatter(c) && !learned && S.stat.best >= 1) { learned = true; try { localStorage.setItem('proto.learned', '1'); } catch { /* */ } tip('Больше улов — сильнее взрыв. Но переполнится — лопнет впустую', 5); } }
+function blow(c) { if (S.shatter(c) && !learned && S.stat.best >= 1) { learned = true; try { localStorage.setItem('proto.learned', '1'); } catch { /* */ } tip(T.more, 5); } }
 $('go').addEventListener('pointerdown', (e) => { e.preventDefault(); if (S && !S.over && !S.pause && !paused) blow(null); });
 
 // ---- the loop
@@ -249,14 +248,14 @@ function frame(now) {
     if (stop > 0) stop -= dt; else if (!S.over && !S.pause) { acc += dt * speed; while (acc >= DT) { acc -= DT; for (const e of S.e) { e.lx = e.x; e.ly = e.y; } for (const b of S.beasts) { b.lx = b.x; b.ly = b.y; } if (bot && ++bt % 8 === 0) bot(S); S.step(); if (S.over || S.pause) { acc = 0; break; } } } a = S.over || S.pause ? 1 : acc / DT;
     for (const e of S.ev) EV[e.type]?.(e); S.ev.length = 0; tickFx(dt);
     if (tipT > 0 && (tipT -= dt) <= 0) $('hint').textContent = '';
-    set(wi[0], 'tr', `scaleX(${(S.wall / 100).toFixed(3)})`); set(wi[1], 'tr', `scaleX(${S.shieldMax ? (S.shield / S.shieldMax).toFixed(3) : 0})`); set(wi[2], 'text', `Стена ${Math.ceil(S.wall)}`); set(ti, 'tr', `scaleX(${S.progress().toFixed(3)})`);
+    set(wi[0], 'tr', `scaleX(${(S.wall / 100).toFixed(3)})`); set(wi[1], 'tr', `scaleX(${S.shieldMax ? (S.shield / S.shieldMax).toFixed(3) : 0})`); set(wi[2], 'text', T.wall(Math.ceil(S.wall))); set(ti, 'tr', `scaleX(${S.progress().toFixed(3)})`);
     $('boss').hidden = !S.boss; if (S.boss) set(bi, 'tr', `scaleX(${Math.max(0, S.boss.hp / S.boss.max).toFixed(3)})`);
-    const c = S.ices.slice().sort((p, q) => q.load / q.cap - p.load / p.cap)[0], f = c ? Math.min(1, c.load / c.cap) : 0; set(go, 'cls', c ? `on${f > 0.75 ? ' hot over' : c.life < 2.2 && f ? ' over' : ''}` : ''); set(gi, 'tr', `scaleX(${c ? f.toFixed(3) : clamp(1 - S.cold / 2, 0, 1).toFixed(3) * 0})`); set(gs, 'text', c ? (c.load ? `РАСКОЛ ${S.ices.reduce((q, i) => q + i.n, 0)}` : 'РАСКОЛ') : S.cold > 0 ? `Лёд через ${Math.ceil(S.cold)}` : 'Поставь лёд');
+    const c = S.ices.slice().sort((p, q) => q.load / q.cap - p.load / p.cap)[0], f = c ? Math.min(1, c.load / c.cap) : 0; set(go, 'cls', c ? `on${f > 0.75 ? ' hot over' : c.life < 2.2 && f ? ' over' : ''}` : ''); set(gi, 'tr', `scaleX(${c ? f.toFixed(3) : clamp(1 - S.cold / 2, 0, 1).toFixed(3) * 0})`); set(gs, 'text', c ? (c.load ? T.goN(S.ices.reduce((q, i) => q + i.n, 0)) : T.go) : S.cold > 0 ? T.cold(Math.ceil(S.cold)) : T.put);
     $('hurt').style.opacity = red.toFixed(2);
     if (S.over) { ended += dt; if (ended > 1.5) { const w = S.over === 'won'; ended = -1e9; if (w && run.stage < 2) { hud(false); cardScreen(true); } else endScreen(w); } }
   }
   draw(a, clock, dt);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.over && !S.pause && !paused) $('stop').click(); });
-$('hint').textContent = 'Загрузка…';
-pictures().then(() => { prepare(); fit(); $('hint').textContent = ''; if (Q.get('style')) { run = { style: Q.get('style'), cards: (Q.get('cards') || '').split(',').filter(Boolean), stage: +Q.get('stage') || 0, mods: (Q.get('mods') || 'cannon,beam').split(','), seed: +Q.get('seed') || 1, at: [] }; fight(); } else styleScreen(); window.ready = 1; requestAnimationFrame(frame); }).catch((e) => { $('hint').textContent = 'Не загрузилось: ' + e.message; });
+document.title = T.page; $('boss').querySelector('b').textContent = T.chief; $('hint').textContent = T.load;
+pictures().then(() => { prepare(); fit(); $('hint').textContent = ''; if (Q.get('style')) { run = { style: Q.get('style'), cards: (Q.get('cards') || '').split(',').filter(Boolean), stage: +Q.get('stage') || 0, mods: (Q.get('mods') || 'cannon,beam').split(','), seed: +Q.get('seed') || 1, at: [] }; fight(); } else styleScreen(); window.ready = 1; requestAnimationFrame(frame); }).catch((e) => { $('hint').textContent = T.fail + e.message; });

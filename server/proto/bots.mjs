@@ -1,4 +1,4 @@
-// node proto/bots.mjs <runs> [bots]: how far each player gets with each style
+// node server/proto/bots.mjs <runs> [bots]: how far each player gets with each style
 import { makeBattle, offer, BOTS, STYLES, ARSENAL, CARDS, rng, DT } from './sim.js';
 const N = +process.argv[2] || 10, who = (process.argv[3] || 'dumb,wait,good').split(',');
 for (const bot of who) for (const style of STYLES) {

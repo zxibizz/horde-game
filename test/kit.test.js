@@ -140,8 +140,8 @@ test('i18n: a manifest for every language, the same as the English one but for i
   }
 });
 
-test('i18n: Cyrillic lives only in the Russian dictionaries and manifest — code, comments and docs are English (the prototype aside)', () => {
-  const skip = /(^|\/)(node_modules|\.git|proto)(\/|$)|\/ru\.js$|manifest\.ru\.webmanifest$/;
+test('i18n: Cyrillic lives only in the Russian dictionaries and manifest — code, comments and docs are English', () => {
+  const skip = /(^|\/)(node_modules|\.git)(\/|$)|\/ru\.js$|manifest\.ru\.webmanifest$/;
   const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })
     .flatMap((e) => { const rel = d ? `${d}/${e.name}` : e.name; return skip.test(rel) ? [] : e.isDirectory() ? walk(rel) : [rel]; });
   for (const f of walk('')) {

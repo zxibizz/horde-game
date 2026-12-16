@@ -257,6 +257,7 @@ export function makeBattle({ stage = 0, style = 'frost', cards = [], mods = [nul
           if (has('fall') && ++S.fallN % 5 === 0) { const b = A.filter((o) => !o.dead && o.y < LEN).sort((p, q) => q.hp - p.hp)[0]; if (b) { const { x, y } = b; ev('fall', { x, y }); later(0.55, () => { ev('blast', { x, y, r: 48, ice: 1 }); around(x, y, 48, (o) => { hurt(o, 95 * P(), 'fall', { num: 1 }); if (!KIND[o.k].boss) o.stun = 1; }); }); } }
         }
       }
+      if (!S.ices.includes(c)) continue; // the chief has just broken it
       if (c.load > c.cap) { S.stat.burst++; ev('burst', { x: c.x, y: c.y, w: c.w }); if (has('melt')) wave2(c.x, c.y, c.w); freeAll(c, 1.6); S.ices.splice(S.ices.indexOf(c), 1); S.cold = 2; } else if (c.life <= 0) { S.stat.melted++; ev('melt', { x: c.x, y: c.y, w: c.w }); if (has('melt')) wave2(c.x, c.y, c.w); freeAll(c, 0.8); S.ices.splice(S.ices.indexOf(c), 1); S.cold = 1.6; S.lastX = c.x; }
     }
     for (const q of S.traps) { q.t -= dt; for (const e of A) if (q.n > 0 && free(e) && !KIND[e.k].air && !KIND[e.k].boss && e.stun <= 0 && hyp(e.x - q.x, e.y - q.y) < e.r + 26) { q.n--; e.stun = 3; hurt(e, 45 * P(), 'trap', { num: 1 }); ev('froze', { x: e.x, y: e.y }); } }
