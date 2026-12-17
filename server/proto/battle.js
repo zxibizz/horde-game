@@ -4,7 +4,7 @@
 export const W = 390, LEN = 600, DT = 1 / 30, HERO = 194, TOWER = [37, 348], PASS = [97, 139, 250, 292], WAVES = 12;
 export const KIND = {
   goblin: { hp: 60, v: 40, r: 13, dps: 2 },
-  armor: { hp: 190, v: 31, r: 15, dps: 4 },
+  armor: { hp: 190, v: 36, r: 15, dps: 4 },
   runner: { hp: 105, v: 72, r: 15, dps: 4 },
   bat: { hp: 75, v: 52, r: 13, dps: 3, air: 1 },
   bomber: { hp: 120, v: 44, r: 14, dps: 0, bomb: 14 },
@@ -31,7 +31,7 @@ export const LEVELS = [
 ];
 export const WAYS = { cannon: ['twin2', 'napalm'], ballista: ['three', 'ramrod'], fire: ['spread', 'far'], storm: ['jumps', 'daze'], tar: ['pool', 'boil'], frost: ['shatter', 'deep'] };
 // the waves: second, how many of whom, where (left, centre, right). g goblin, f bat, v rider, b bomber, a armour, s shaman, t troll, K chief
-const WHO = { g: 'goblin', f: 'bat', v: 'runner', b: 'bomber', a: 'armor', s: 'shaman', t: 'troll' }, HOW = { goblin: 'block', bat: 'heap', runner: 'lane', bomber: 'lane', armor: 'row', shaman: 'heap', troll: 'heap' };
+const WHO = { g: 'goblin', f: 'bat', v: 'runner', b: 'bomber', a: 'armor', s: 'shaman', t: 'troll' };
 const SCORE = {
   fire: [
     '0 14g c; 8 12g l; 15 16g r', '0 18g l; 8 5v r; 14 22g c', '0 8a c; 7 18g r; 15 6v l; 17 14g c', '0 24g c; 1 1s c; 10 12a c; 17 18g l',
@@ -50,14 +50,33 @@ const SCORE = {
   ],
 };
 // how hard: the horde's health at the start by level, how it grows from wave to wave, how many more of them; how far the wall shoots
-export const HARD = { hp: [0.95, 0.98, 0.7], up: [0.295, 0.275, 0.235], up2: 0.02, many: 1.7 }, FAR = 390;
-// the pace: groups come this much sooner than written, at a run till the wall can reach them; the next one does not wait for the last of those before it
-export const PACE = { time: 0.8, run: 215, runT: 1.05, left: 0.45, gap: 1.8, last: 5 };
+export const HARD = { hp: [1.33, 1.17, 1.1], up: [0.35, 0.312, 0.25], up2: 0.02, many: 1 }, FAR = 360;
+// the pace: a squad to every beat, whatever has become of those before it, and all at an even slow step; the first three of a wave trot in
+export const PACE = { beat: 2.15, quick: 0.04, step: 0.8, run: 160, lead: [1.75, 1.3, 0.85], left: 4, gap: 0.9, tail: 4 };
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
-const parse = (s, chief) => s.split('; ').map((g) => { const [t, n, w] = g.split(' '), c = n.slice(-1); return c === 'K' ? { t: +t, k: chief, n: 1, w, how: 'heap' } : { t: +t * PACE.time, k: WHO[c], n: ((m) => (m > 3 ? Math.round(m * HARD.many) : m))(parseInt(n, 10)), w, how: HOW[WHO[c]] }; });
-// waves end with a block of goblins more, the later ones with two, now left, now right, now in the middle
-export const waveOf = (level, n) => { const l = parse(SCORE[LEVELS[level].id][n - 1], LEVELS[level].chief); for (let i = n < 3 ? 2 : n < 5 || n === WAVES ? 1 : 0; i < 2; i++) l.push({ t: l[l.length - 1].t + PACE.last, k: 'goblin', n: 14 + n * 2, w: 'lrc'[(n + i) % 3], how: 'block' }); return l; };
+const parse = (s, chief) => s.split('; ').map((g) => { const [t, n, w] = g.split(' '), c = n.slice(-1); return { t: +t, k: c === 'K' ? chief : WHO[c], n: parseInt(n, 10), w }; });
+// a wave is a file of small squads: four abreast, in one rank at first, in two from the fifth wave, in three from the ninth
+export const ranks = (n) => (n < 5 ? 1 : n < 9 ? 2 : 3);
+const SQUAD = { goblin: (n) => 4 * ranks(n), armor: (n) => (n < 7 ? 4 : 8), bat: (n) => (n < 5 ? 5 : 7), runner: () => 4, bomber: () => 3 };
+const SQUADS = (n) => 10 + Math.floor(n * HARD.many / 2);
+export const waveOf = (level, n) => {
+  const all = []; let t = 0, i = n;
+  for (const g of parse(SCORE[LEVELS[level].id][n - 1], LEVELS[level].chief)) {
+    const size = SQUAD[g.k]?.(n) || 1, m = size > 1 ? Math.max(1, Math.round(g.n / size)) : g.n;
+    for (let j = 0; j < m; j++) all.push({ at: g.t + j * 2.5, k: g.k, n: size, w: g.w });
+  }
+  const end = all[all.length - 1].at; for (let j = 0, m = SQUADS(n) - all.length; j < m; j++) all.push({ at: end * (j + 1) / m + 1, k: 'goblin', n: SQUAD.goblin(n), w: 'c' });   // goblins fill it up to its measure
+  all.sort((a, b) => a.at - b.at);
+  let trot = 0, last = null;
+  return all.map((g, j) => { // left, right, middle in turn; every third beat brings two at once, side by side
+    const chief = KIND[g.k].boss, twin = n > 2 && j > 3 && j % 4 === 3, lead = chief ? 0 : PACE.lead[trot++] || 0, near = all.slice(0, j).some((q) => KIND[q.k].boss) && j < 7;   // at first the chief has the middle to himself
+    if (j && !twin) t += lead ? PACE.gap : PACE.beat * (1 - PACE.quick * (n - 1) / 2);
+    const w = chief ? 'c' : near ? 'lr'[i++ % 2] : 'lrcrlc'[i++ % 6], q = { ...g, t, w, lead, dx: 0 };
+    if (twin && (w === 'c') !== (last.w === 'c')) for (const [a, b] of [[q, last], [last, q]]) a.dx = (a.w === 'l' || b.w === 'r' ? -1 : 1) * 12;   // next to one another they move apart
+    return last = q;
+  });
+};
 
 export function makeBattle({ level = 0, seed = 1 } = {}) {
   const R = rng(seed * 7919 + 3), Lv = LEVELS[level];
@@ -67,7 +86,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     stat: { best: 0, n: 0, lost: {}, by: {}, blow: 0, used: {}, all: 0 } };
   let id = 1, later = [], queue = [], gate = 0, calm = 0;
   const seen = {}, ev = (type, o = {}) => S.ev.push({ type, ...o }), at = (t, f) => later.push({ at: S.t + t, f });
-  const tough = () => HARD.hp[level] * Math.min(1, 0.7 + 0.1 * (S.wave - 1)) * (1 + HARD.up[level] * (S.wave - 1) + HARD.up2 * (S.wave - 1) ** 2), might = () => 0.86 * Math.max(1, tough() / HARD.hp[level]) ** 0.78;    // the horde hardens; the blows follow it, not all the way
+  const tough = () => HARD.hp[level] * Math.min(1, 0.65 + 0.07 * (S.wave - 1)) * (1 + HARD.up[level] * (S.wave - 1) + HARD.up2 * (S.wave - 1) ** 2), might = () => 0.86 * Math.max(1, tough() / HARD.hp[level]) ** 0.78;    // the horde hardens; the blows follow it, not all the way
   const pw = (q) => 1.1 + 0.48 * (q.lv - 1), has = (q, w) => q.ways.includes(w), spec = (w) => S.pass.spec.includes(w), form = (s, f) => !!S.skill[s]?.form.includes(f);
   S.cap = () => (S.wave < 4 ? 3 : S.wave < 8 ? 4 : 5) + (S.hero.legend === 'zeal' ? 1 : 0);
   const each = (f) => { for (const e of S.e) if (!e.dead) f(e); };
@@ -91,18 +110,11 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     }
   }
   function group(g) {
-    const cx = { l: 92, c: 195, r: 298 }[g.w], top = LEN + 20, from = S.e.length;
-    if (g.how === 'row') block(g.k, g.n, 195, Math.min(9, g.n), 40, 36, top);
-    else if (g.how === 'block') {
-      if (g.w === 'c' && g.n >= 30) { const a = Math.ceil(g.n / 2), l = R() < 0.5; block(g.k, a, l ? 92 : 298, 5, 29, 30, top); block(g.k, g.n - a, l ? 298 : 92, 5, 29, 30, top + 62); }
-      else block(g.k, g.n, cx, g.n < 14 ? 6 : g.n >= 30 || R() < 0.5 ? 7 : 5, 29, 30, top);
-    } else for (let i = 0; i < g.n; i++) {
-      if (g.how === 'lane') spawn(g.k, cx + (i % 2 ? 17 : -17), top + (i >> 1) * 30);
-      else if (KIND[g.k].big && !KIND[g.k].boss) spawn(g.k, g.n > 1 ? W * (i + 0.5) / g.n : cx, top + 20);
-      else if (g.k === 'shaman') spawn(g.k, g.n > 1 ? W * (i + 0.5) / g.n : cx, top + 60);
-      else { const a = i * 2.4, d = 17 * Math.sqrt(i); spawn(g.k, cx + Math.cos(a) * d, top + 40 + Math.sin(a) * d); }
-    }
-    for (const e of S.e.slice(from)) e.run = PACE.runT;
+    const cx = { l: 88, c: 195, r: 302 }[g.w] + g.dx, top = LEN + 16, from = S.e.length;
+    if (g.k === 'goblin' || g.k === 'armor') block(g.k, g.n, cx, 4, g.k === 'armor' ? 33 : 29, 31, top);
+    else if (g.k === 'runner') block(g.k, g.n, cx, 2, 36, 34, top); else if (g.k === 'bomber') block(g.k, g.n, cx, 3, 36, 30, top);
+    else for (let i = 0; i < g.n; i++) { const a = i * 2.4, d = 17 * Math.sqrt(i); spawn(g.k, cx + Math.cos(a) * d, top + 10 + Math.sin(a) * d); }
+    if (g.lead) for (const e of S.e.slice(from)) e.run = g.lead;
   }
 
   // ---- damage. src is who did it, act — by a blow
@@ -139,7 +151,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
   // ---- whom to shoot: the nearest, bombers first; nobody who is already as good as dead from the arrows in the air
   const aim = (x, far, f = () => 0) => { let b = null, bq = 1e9; each((e) => { if (e.y > far || e.due >= e.hp) return; const q = e.y + Math.abs(e.x - x) * 0.35 - (e.k === 'bomber' ? 130 : 0) + f(e); if (q < bq) { bq = q; b = e; } }); return b; };
   const thick = (far, r, f = () => true) => { let b = null, bq = 0; each((e) => { if (e.y > far || !f(e)) return; const n = count(e.x, e.y, r) * (1.25 - 0.5 * e.y / LEN); if (n > bq) { bq = n; b = e; } }); return b; };
-  const speed = (e) => (e.stun > 0 || e.y < 16 ? 0 : KIND[e.k].v * (e.slow > 0 ? 0.6 : 1));
+  const speed = (e) => (e.stun > 0 || e.y < 16 ? 0 : KIND[e.k].v * (e.mv || 0));
   const shoot = (x, y, to, o) => {
     const v = o.v, lead = speed(to) * hyp(to.x - x, to.y - y) / v, a = Math.atan2(to.y - lead - y, to.x - x) + (o.turn || 0);
     if (!o.turn) { to.due += o.d; o.to = to; }
@@ -271,7 +283,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     frost(x, y, m, o) { ev('blizzard', { x, y, r: 94 }); for (let i = 0; i < 5; i++) at(i * 0.4, () => around(x, y, 94, (e) => { hurt(e, 17 * m, 'frost', o); if (i === 1) freeze(e, 2.6); else e.slow = Math.max(e.slow, 1.5); })); },
   };
   S.strike = (s, x, y) => {
-    if (gate > 0 && x !== undefined && S.seals > 0) { at(gate + 0.01, () => S.strike(s, x, y)); return true; }   // aimed right after another: it waits its turn
+    if (gate > 0 && x !== undefined && S.seals > 0) { const n = S.wave; at(gate + 0.01, () => { if (S.wave === n) S.strike(s, x, y); }); return true; }   // aimed right after another: it waits its turn, but not past the card
     if (!S.ready(s)) { if (S.kindOf(s) && !S.over && !S.pause && S.seals <= 0) ev('dry'); return false; }
     if (x === undefined) { const p = S.spot(s); if (!p || !S.e.some((e) => !e.dead && e.y < LEN - 10)) { ev('nobody'); return false; } ({ x, y } = p); }
     x = clamp(x, 10, W - 10); y = clamp(y, 24, LEN - 20);
@@ -352,7 +364,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     else { const q = S.tower[c.seat]; if (c.new) S.tower[c.seat] = { k: c.k, lv: 1.3, ways: [], cd: 0.5, n: 0 }; else { q.lv += c.more ? 1.5 : 0.7; if (c.way) q.ways.push(c.way); } }
     ev('picked', { seat: c.seat }); nextWave();
   };
-  function nextWave() { S.wave++; S.wt = 0; S.seals = S.cap(); S.zones = []; S.shots = []; later = []; S.rage = 0; queue = waveOf(level, S.wave); S.total = queue.reduce((a, g) => a + g.n, 0); S.born = 0; S.came = 0; S.cameT = -PACE.gap; ev('wave', { n: S.wave }); }
+  function nextWave() { S.wave++; S.wt = 0; S.seals = S.cap(); queue = waveOf(level, S.wave); S.total = queue.reduce((a, g) => a + g.n, 0); each(() => S.total++); S.cameT = 0; ev('wave', { n: S.wave }); }
   S.progress = () => { let left = queue.reduce((a, g) => a + g.n, 0); each((e) => { if (e.age < 9 || e.y < LEN) left += 1; }); return 1 - Math.min(1, left / Math.max(1, S.total)); };
   nextWave();
 
@@ -362,8 +374,9 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     S.heroAtk = Math.max(0, S.heroAtk - dt * 4); for (const l of [S.towerAtk, S.passAtk]) for (let i = 0; i < l.length; i++) l[i] = Math.max(0, l[i] - dt * 4); if (S.rage > 0) S.rage -= dt;
     const due = later.filter((l) => l.at <= S.t); later = later.filter((l) => l.at > S.t); for (const l of due) if (!S.over) l.f();
     let alive = S.e.reduce((a, e) => a + (e.dead ? 0 : 1), 0);
-    while (queue.length && (queue[0].t <= S.wt || alive <= PACE.left * S.came && S.wt > S.cameT + (S.boss && !S.boss.dead ? 5 : PACE.gap))) { const g = queue.shift(); if (g.t > S.wt) { const d = g.t - S.wt; for (const q of queue) q.t -= d; } group(g); alive += g.n; S.came = alive; S.cameT = S.wt; }   // few left: the next come at once
-    if (!queue.length && alive === 0 && !S.e.length) { S.seals = 0; if (S.wave >= WAVES) { S.over = 'won'; ev('won'); return; } S.wall = Math.min(100, S.wall + 8); S.offer = makeOffer(); S.pause = 'card'; ev('card'); return; }
+    while (queue.length && (queue[0].t <= S.wt || alive <= PACE.left && S.wt > S.cameT + PACE.gap)) { const g = queue.shift(), d = g.t - S.wt; if (d > 0) for (const q of queue) q.t -= d; group(g); alive += g.n; S.cameT = S.wt; }   // few left: the next come at once
+    // the last few of a wave do not hold up the card: they are still on the field when the next ones come
+    if (!queue.length && S.wt > S.cameT + 1 && (S.wave >= WAVES ? !S.e.length : alive <= PACE.tail && !S.e.some((e) => !e.dead && KIND[e.k].big))) { S.seals = 0; if (S.wave >= WAVES) { S.over = 'won'; ev('won'); return; } S.wall = Math.min(100, S.wall + 8); S.offer = makeOffer(); S.pause = 'card'; ev('card'); return; }
     for (const e of S.e) { e.ward = 0; e.due = Math.max(0, e.due); }
     for (const s of S.e) if (s.k === 'shaman' && !s.dead && !(s.stun > 0)) around(s.x, s.y, 90, (e) => { if (e !== s && e.k !== 'shaman') e.ward = 1; });
     zones(dt);
@@ -377,13 +390,13 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
       if (e.stun > 0) { e.stun -= dt; if (e.stun <= 0) e.cold = 0; continue; }
       const go = K.boss ? chief(e, dt) : 1;
       const drag = (e.slow > 0 ? 0.6 : 1) * (e.tar > 0 ? 0.65 : 1) * (e.held > S.t ? (K.big ? 0.6 : 0.15) : 1);
-      let v = K.v * go * drag * (last && !K.big ? 1.7 : 1);
-      if (e.run > 0 && !K.boss) { e.run -= dt; v = PACE.run * drag; } else if (e.y > LEN && e.file === undefined) v = Math.max(v, 62);
+      let v = K.v * (K.boss ? 1 : PACE.step) * go * drag * (last && !K.big ? 1.7 : 1);
+      if (e.run > 0 && !K.boss) { e.run -= dt; v = PACE.run * drag; }
       if (e.file !== undefined && !e.kx && !e.ky && !(e.held > S.t)) e.x += clamp(e.file - e.x, -22 * dt, 22 * dt);
       if (K.air) e.x += Math.sin(S.t * 2 + e.ph) * 26 * dt;
       if (e.y > (K.boss ? 46 : K.big ? 24 : 12)) { e.y -= v * dt; e.mv = v / K.v; e.ph += dt * 7 * Math.min(3, e.mv) * Math.sqrt(K.v / 33); e.atk = 0; continue; }
       if (K.bomb) { strikeWall(K.bomb, e.k); e.dead = 0.001; ev('bomb', { x: e.x, y: e.y }); continue; }
-      e.atk += dt; strikeWall(K.dps * dt * 0.42, e.k);
+      e.atk += dt; strikeWall(K.dps * dt * 0.32, e.k);
     }
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { // they do not stand in one another
       const a = A[i], b = A[j], m = (a.r + b.r) * 0.8, dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > m || Math.abs(dy) > m) continue;
