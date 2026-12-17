@@ -12,7 +12,7 @@ export const KIND = {
   troll: { hp: 1500, v: 23, r: 30, dps: 10, big: 1 },
   boss: { hp: 15000, v: 13, r: 46, dps: 24, big: 1, boss: 1 },
   ram: { hp: 14500, v: 9, r: 50, dps: 24, big: 1, boss: 1 },
-  witch: { hp: 13500, v: 13, r: 42, dps: 24, big: 1, boss: 1 },
+  witch: { hp: 12000, v: 13, r: 42, dps: 24, big: 1, boss: 1 },
 };
 // what a blow covers: a ring round the point, a band across the field, a lane through the point, or everybody
 export const BLOW = {
@@ -39,7 +39,7 @@ const SCORE = {
     '0 2t c; 4 2s c; 11 30g l; 19 16a c', '0 34g c; 8 8b l; 9 8b r; 17 34g c', '0 18a c; 2 2s c; 10 3t c; 18 36g r; 23 14v l', '0 1K c; 6 24g l; 15 24g r; 24 16a c; 33 30g c; 42 10b l',
   ],
   archer: [
-    '0 12g c; 7 8f l; 14 16g r', '0 6v r; 6 18g l; 14 12f c', '0 20g c; 8 4b l; 12 4b r; 17 16g c', '0 8a c; 1 1s c; 9 16f r; 16 9v l',
+    '0 12g c; 7 8f l; 14 16g r', '0 5v r; 6 18g l; 14 9f c', '0 20g c; 8 4b l; 12 4b r; 17 16g c', '0 8a c; 1 1s c; 9 10f r; 17 7v l',
     '0 1t c; 3 16g l; 11 14f r; 17 16g c', '0 12v l; 6 24g c; 13 7b r; 19 16f l', '0 12a c; 1 2s c; 10 26g r; 18 12v l', '0 22f c; 7 1t l; 8 1t r; 17 26g c',
     '0 14v r; 6 14v l; 13 10b c; 19 28g c', '0 16a c; 2 2s c; 9 24f c; 17 30g l', '0 2t c; 4 16v r; 11 2s c; 12 34g c; 20 14b l', '0 1K c; 7 20f l; 15 16v r; 24 12a c; 25 2s c; 35 28g c; 43 18f r',
   ],
@@ -50,7 +50,7 @@ const SCORE = {
   ],
 };
 // how hard: the horde's health at the start by level, how it grows from wave to wave, how many more of them; how far the wall shoots
-export const HARD = { hp: [1.12, 1.1, 1.05], up: 0.15, up2: 0.02, many: 1.5 }, FAR = 450;
+export const HARD = { hp: [1.12, 1.08, 0.98], up: [0.185, 0.18, 0.17], up2: 0.02, many: 1.5 }, FAR = 450;
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
 const parse = (s, chief) => s.split('; ').map((g) => { const [t, n, w] = g.split(' '), c = n.slice(-1); return c === 'K' ? { t: +t, k: chief, n: 1, w, how: 'heap' } : { t: +t, k: WHO[c], n: ((m) => (m > 3 ? Math.round(m * HARD.many) : m))(parseInt(n, 10)), w, how: HOW[WHO[c]] }; });
@@ -64,7 +64,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     stat: { best: 0, n: 0, lost: {}, by: {}, blow: 0, used: {}, all: 0 } };
   let id = 1, later = [], queue = [], gate = 0, calm = 0;
   const seen = {}, ev = (type, o = {}) => S.ev.push({ type, ...o }), at = (t, f) => later.push({ at: S.t + t, f });
-  const tough = () => HARD.hp[level] * (1 + HARD.up * (S.wave - 1) + HARD.up2 * (S.wave - 1) ** 2), might = () => 0.86 * (tough() / HARD.hp[level]) ** 0.85;    // the horde hardens; the blows follow it, not all the way
+  const tough = () => HARD.hp[level] * (1 + HARD.up[level] * (S.wave - 1) + HARD.up2 * (S.wave - 1) ** 2), might = () => 0.86 * (tough() / HARD.hp[level]) ** 0.85;    // the horde hardens; the blows follow it, not all the way
   const pw = (q) => 1.1 + 0.48 * (q.lv - 1), has = (q, w) => q.ways.includes(w), spec = (w) => S.pass.spec.includes(w), form = (s, f) => !!S.skill[s]?.form.includes(f);
   S.cap = () => (S.wave < 4 ? 3 : S.wave < 8 ? 4 : 5) + (S.hero.legend === 'zeal' ? 1 : 0);
   const each = (f) => { for (const e of S.e) if (!e.dead) f(e); };
@@ -229,7 +229,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     return b;
   };
   const CAST = {
-    fwall(x, y, m, o) { const two = form('h1', 'twowalls'); for (let i = 0; i <= (two ? 1 : 0); i++) S.zones.push({ k: 'fwall', y: Math.min(LEN - 40, y + i * 105), h: 24, t: 6, dps: 34 * m, src: 'hero', tally: o.tally }); ev('fwall', { y }); },
+    fwall(x, y, m, o) { const two = form('h1', 'twowalls'); for (let i = 0; i <= (two ? 1 : 0); i++) S.zones.push({ k: 'fwall', y: Math.min(LEN - 40, y + i * 105), h: 24, t: 6, dps: 29 * m, src: 'hero', tally: o.tally }); ev('fwall', { y }); },
     meteor(x, y, m, o) {
       const rock = form('h2', 'rock'), em = form('h2', 'embers'), n = 8;
       for (let i = 0; i < n; i++) { const last = rock && i === n - 1, a = i * 2.4 + 1, d = last ? 0 : 22 + 12 * Math.sqrt(i) * 1.6, tx = clamp(x + Math.cos(a) * d, 8, W - 8), ty = Math.max(12, y + Math.sin(a) * d * 0.85), t = i * 0.27 + (last ? 0.25 : 0); at(t, () => ev('meteor', { x: tx, y: ty, big: last })); at(t + 0.55, () => boom(tx, ty, last ? 84 : 46, (last ? 95 : 42) * m, 'hero', { ...o, big: last, hotter: 1, push: last ? 22 : 7, light: 2.5, dps: 15 * m, pool: em ? 30 : 0, poolT: 3.5 })); }
@@ -260,7 +260,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     if (x === undefined) { const p = S.spot(s); if (!p || !S.e.some((e) => !e.dead && e.y < LEN - 10)) { ev('nobody'); return false; } ({ x, y } = p); }
     x = clamp(x, 10, W - 10); y = clamp(y, 24, LEN - 20);
     const k = S.kindOf(s), q = s === 'wall' ? S.pass : s[0] === 'h' ? S.hero : S.tower[s], m = might() * (1 + 0.22 * (q.lv - 1)) * (s[0] === 'h' && S.hero.legend === 'zeal' ? 1.3 : 1), T = { n: 0 };
-    S.seals--; gate = 0.4; S.stat.n++; S.stat.used[k] = (S.stat.used[k] || 0) + 1; S.lastBlow = s; ev('blow', { k, s, x, y });
+    S.seals--; gate = 0.4; S.stat.n++; S.stat.used[k] = (S.stat.used[k] || 0) + 1; S.lastBlow = s; S.lastT = S.t; ev('blow', { k, s, x, y });
     CAST[k](x, y, m, { act: 1, tally: T }, s);
     at(6.6, () => { S.stat.best = Math.max(S.stat.best, T.n); }); let told = 0; for (const t of [1.6, 3, 4.5, 6.4]) at(t, () => { if (T.n > 9 && T.n > told * 1.4) { told = T.n; ev('tally', { n: T.n }); } });
     return true;
@@ -411,6 +411,6 @@ export const PLAYERS = {
   good(S) {
     if (take(S) || S.seals < 1) return; let b = null, bv = 0;
     for (const s of SLOTS) if (S.ready(s)) { const p = S.spot(s); if (!p) continue; const v = S.value(s, p.x, p.y) * (p.y > 430 ? 0.6 : 1) * (S.lastBlow === s ? 0.6 : 1); if (v > bv) { bv = v; b = [s, p.x, p.y]; } }
-    const low = S.e.filter((e) => !e.dead && e.y < 90).length, want = 8 + S.wave * 0.9; if (b && (bv >= want || low > 5)) S.strike(...b);
+    const left = S.progress() > 0.7 ? 0.5 : 1, low = S.e.filter((e) => !e.dead && e.y < 90).length, want = (8 + S.wave * 0.9) * left; if (b && (low > 5 || bv >= want && !(S.t - S.lastT < 2.2))) S.strike(...b);
   },
 };

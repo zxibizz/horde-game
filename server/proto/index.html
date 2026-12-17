@@ -20,17 +20,18 @@
   .bar i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(#ff8d76, #e04a36); }
   .bar b { position: absolute; inset: 0; font-size: 12px; line-height: 18px; text-align: center; text-shadow: 0 1px 2px #000; }
   .bars { display: grid; gap: 5px; align-content: center; }
-  #time { height: 8px; } #time i { background: linear-gradient(#ffe08a, #f0b83c); }
+  #time { height: 16px; } #time i { background: linear-gradient(#e0a83a, #b87a18); } #time b { line-height: 16px; font-size: 11px; }
   #boss { grid-column: 1 / -1; } #boss i { background: linear-gradient(#c79bff, #7d4bd6); }
-  #acts { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; touch-action: none; }
-  #pow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 0 40px; }
-  #pow div { height: 12px; border-radius: 6px; background: #10131d; box-shadow: 0 0 0 2.5px #10131d; overflow: hidden; } #pow i { display: block; height: 100%; transform-origin: left; background: #7a8bc4; } #pow .full i { background: linear-gradient(#fff3b0, #ffb92e); } #pow.no { animation: shake .06s 5 alternate; }
-  .act { position: relative; height: 74px; border-radius: 18px; background: #2b3350; box-shadow: inset 0 3px 0 #4a5682, 0 0 0 3px #10131d, 0 5px 0 3px #10131d; touch-action: none; overflow: hidden; }
-  .act u { position: absolute; left: 50%; top: 3px; width: 50px; height: 50px; margin-left: -25px; } .act u canvas { position: static; width: 50px; height: 50px; }
-  .act span { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 13px; line-height: 15px; font-weight: 900; white-space: nowrap; } .act u, .act span { opacity: .5; }
+  #acts { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px 6px; touch-action: none; }
+  #pow { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; height: 20px; align-items: center; }
+  #pow i { width: 18px; height: 18px; border-radius: 50%; background: #10131d; box-shadow: 0 0 0 2.5px #10131d, inset 0 0 0 3px #3a4468; } #pow i.full { background: radial-gradient(circle at 35% 30%, #fff6c8, #ffbe32 55%, #d98a10); box-shadow: 0 0 0 2.5px #10131d, 0 0 10px 2px rgba(255, 190, 50, .6); } #pow.no { animation: shake .06s 5 alternate; }
+  .act { position: relative; height: 72px; border-radius: 15px; background: #2b3350; box-shadow: inset 0 3px 0 #4a5682, 0 0 0 3px #10131d, 0 5px 0 3px #10131d; touch-action: none; overflow: hidden; }
+  .act u { position: absolute; left: 50%; top: 4px; width: 46px; height: 46px; margin-left: -23px; } .act u canvas { position: static; width: 46px; height: 46px; display: block; }
+  .act span { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 12px; line-height: 14px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; } .act u, .act span { opacity: .5; }
   .act.on { background: linear-gradient(#4f86d8, #2b57a8); box-shadow: inset 0 3px 0 #9cc6ff, 0 0 0 3px #10131d, 0 5px 0 3px #10131d; } .act.on u, .act.on span { opacity: 1; }
-  .act.held { transform: translateY(3px); background: linear-gradient(#ffd36b, #f0962c); } .act:disabled { background: #1f2538; box-shadow: 0 0 0 3px #10131d; }
+  .act.held { transform: translateY(3px); background: linear-gradient(#ffd36b, #f0962c); } .act:disabled span { bottom: 28px; font-size: 10px; color: #8b96bd; opacity: 1; letter-spacing: -.04em; } .act:disabled { background: #1f2538; box-shadow: 0 0 0 3px #10131d; }
   .act.hitd i { position: absolute; inset: 0; background: #fff; animation: fade .35s both; } @keyframes fade { from { opacity: .9; } to { opacity: 0; } }
+  @media (max-width: 350px) { #acts { left: 6px; right: 6px; column-gap: 4px; } .act span { font-size: 10.5px; } .act u { width: 40px; height: 40px; margin-left: -20px; top: 7px; } .act u canvas { width: 40px; height: 40px; } }
   .scr.lock { pointer-events: none; }
   .by { display: grid; gap: 6px; } .row { position: relative; display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; height: 38px; padding: 0 10px 0 6px; border-radius: 11px; background: #28304c; overflow: hidden; font-size: 15px; font-weight: 800; } .row canvas { position: relative; inset: auto; width: 34px; height: 34px; z-index: 1; } .row span, .row b { position: relative; z-index: 1; } .row i { position: absolute; left: 0; top: 0; bottom: 0; background: #3f6fb8; }
   @keyframes shake { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
@@ -40,10 +41,11 @@
   #hint { position: absolute; left: 12px; right: 12px; bottom: 33%; text-align: center; font-weight: 800; font-size: 19px; line-height: 1.25; -webkit-text-stroke: 5px #171b28; paint-order: stroke fill; pointer-events: none; }
   #hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 60%, transparent 45%, rgba(200, 20, 10, .8)); }
   .scr { position: absolute; inset: 0; padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(env(safe-area-inset-bottom, 0px) + 18px); display: flex; flex-direction: column; gap: 10px; background: rgba(12, 16, 30, .84); overflow-y: auto; touch-action: pan-y; }
-  .scr h1 { margin: 0; font-size: 27px; line-height: 1.1; text-align: center; color: #ffe27a; } .scr p { margin: 0; text-align: center; font-size: 15px; line-height: 1.35; color: #cdd6f0; }
+  .scr h1 { margin: 0; font-size: 27px; line-height: 1.1; text-align: center; color: #ffe27a; } .scr p.held { color: #8be28b; font-weight: 800; } .scr p { margin: 0; text-align: center; font-size: 15px; line-height: 1.35; color: #cdd6f0; }
   .fill { flex: 1; }
   .card { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: center; text-align: left; padding: 11px 12px; border-radius: 16px; background: #28304c; box-shadow: 0 0 0 2.5px #10131d, 0 5px 0 2px #10131d; width: 100%; }
   .card:active { transform: translateY(3px); } .card b { display: block; font-size: 18px; } .card small { display: block; font-size: 14px; line-height: 1.3; color: #c4cfee; margin-top: 2px; }
+    .card.level { grid-template-columns: 92px 1fr; } .card.level .ico { width: 92px; height: 92px; } .card.level .ico canvas { width: 92px; height: 92px; } .card i { font-style: normal; color: #8be28b; font-size: 13px; font-weight: 800; }
   .card em { display: block; font-style: normal; font-size: 12px; font-weight: 800; color: #7fdcff; text-transform: uppercase; letter-spacing: .04em; }
   .ico { width: 58px; height: 58px; border-radius: 14px; background: #3b4670; display: grid; place-items: center; overflow: hidden; } .ico canvas { position: static; width: 54px; height: 54px; }
   .big { height: 58px; border-radius: 18px; background: #ffcf3a; color: #3a2000; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 #c98500; flex: none; } .big:disabled { opacity: .4; } .big.alt { background: #3b4670; color: #fff; box-shadow: 0 4px 0 #10131d; font-size: 17px; height: 50px; }
@@ -55,7 +57,7 @@
   <div id="hurt"></div>
   <div class="top" id="hud" hidden>
     <button id="stop">II</button>
-    <div class="bars"><div class="bar" id="wall"><i></i><b></b></div><div class="bar" id="time"><i></i></div></div>
+    <div class="bars"><div class="bar" id="wall"><i></i><b></b></div><div class="bar" id="time"><i></i><b></b></div></div>
     <div class="bar" id="boss" hidden><i></i><b></b></div>
   </div>
   <div id="word"></div><div id="hint"></div>
