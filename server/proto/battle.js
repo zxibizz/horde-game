@@ -50,7 +50,7 @@ const SCORE = {
   ],
 };
 // how hard: the horde's health at the start by level, how it grows from wave to wave, how many more of them; how far the wall shoots
-export const HARD = { hp: [1.12, 1.08, 0.98], up: [0.185, 0.18, 0.17], up2: 0.02, many: 1.5 }, FAR = 450;
+export const HARD = { hp: [1.12, 1.14, 0.98], up: [0.185, 0.18, 0.17], up2: 0.02, many: 1.5 }, FAR = 450;
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
 const parse = (s, chief) => s.split('; ').map((g) => { const [t, n, w] = g.split(' '), c = n.slice(-1); return c === 'K' ? { t: +t, k: chief, n: 1, w, how: 'heap' } : { t: +t, k: WHO[c], n: ((m) => (m > 3 ? Math.round(m * HARD.many) : m))(parseInt(n, 10)), w, how: HOW[WHO[c]] }; });
@@ -102,7 +102,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     e.sum = (e.sum || 0) + d; e.sumAct ||= o.act; if (!(e.sumT > 0)) e.sumT = 0.35; e.sumSrc = src;
     if (e.hp > 0) return;
     e.dead = 0.001; S.kills++; ev('dead', { x: e.x, y: e.y, k: e.k, src, act: o.act });
-    if (o.tally) o.tally.n++;
+    if (o.tally) S.stat.best = Math.max(S.stat.best, ++o.tally.n);
     if (KIND[e.k].boss) ev('bossdead', { x: e.x, y: e.y });
     const { x, y } = e, f = S.hero;
     if (e.cold && e.stun > 0 && (S.tower.left.k === 'frost' && has(S.tower.left, 'shatter') || S.tower.right.k === 'frost' && has(S.tower.right, 'shatter'))) at(0.06, () => { ev('crack', { x, y, r: 52 }); around(x, y, 52, (p) => hurt(p, 26 * might(), 'frost')); });
@@ -209,7 +209,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     S.passAtk[i] = 1; ev('shot'); p.n[i]++;
     bow(x, 34, b, 17 * pw(p), tip(p.n[i])); if (spec('twin')) { const c = aim(x, FAR, (e) => (e === b ? 300 : 0)); if (c) at(0.1, () => { if (!c.dead) bow(x, 34, c, 14 * pw(p), tip(1)); }); } return 0.95;
   }
-  const tip = (n) => ({ flame: spec('flame'), rime: spec('rime') ? (n % 4 === 0 ? 2 : 1) : 0, spark: spec('spark'), ...(spec('heavy') ? { heavy: 1, light: 0, shove: 5, ram: 1.6, k: 'bolt' } : {}) });
+  const tip = (n) => ({ flame: spec('flame'), rime: spec('rime') ? (n % 4 === 0 ? 2 : 1) : 0, spark: spec('spark'), ...(spec('heavy') ? { heavy: 1, light: 0, shove: 5, ram: 1.5, k: 'bolt' } : {}) });
 
   // ---- the blows: each is a thing that happens on the field for some seconds, not a flash
   S.kindOf = (s) => (s === 'wall' ? (S.pass.open ? 'volley' : null) : s[0] === 'h' ? S.skill[s]?.k : S.tower[s].k === 'archer' ? null : S.tower[s].k) || null;
@@ -256,13 +256,14 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     frost(x, y, m, o) { ev('blizzard', { x, y, r: 94 }); for (let i = 0; i < 5; i++) at(i * 0.4, () => around(x, y, 94, (e) => { hurt(e, 17 * m, 'frost', o); if (i === 1) freeze(e, 2.6); else e.slow = Math.max(e.slow, 1.5); })); },
   };
   S.strike = (s, x, y) => {
+    if (gate > 0 && x !== undefined && S.seals > 0) { at(gate + 0.01, () => S.strike(s, x, y)); return true; }   // aimed right after another: it waits its turn
     if (!S.ready(s)) { if (S.kindOf(s) && !S.over && !S.pause && S.seals <= 0) ev('dry'); return false; }
     if (x === undefined) { const p = S.spot(s); if (!p || !S.e.some((e) => !e.dead && e.y < LEN - 10)) { ev('nobody'); return false; } ({ x, y } = p); }
     x = clamp(x, 10, W - 10); y = clamp(y, 24, LEN - 20);
     const k = S.kindOf(s), q = s === 'wall' ? S.pass : s[0] === 'h' ? S.hero : S.tower[s], m = might() * (1 + 0.22 * (q.lv - 1)) * (s[0] === 'h' && S.hero.legend === 'zeal' ? 1.3 : 1), T = { n: 0 };
     S.seals--; gate = 0.4; S.stat.n++; S.stat.used[k] = (S.stat.used[k] || 0) + 1; S.lastBlow = s; S.lastT = S.t; ev('blow', { k, s, x, y });
     CAST[k](x, y, m, { act: 1, tally: T }, s);
-    at(6.6, () => { S.stat.best = Math.max(S.stat.best, T.n); }); let told = 0; for (const t of [1.6, 3, 4.5, 6.4]) at(t, () => { if (T.n > 9 && T.n > told * 1.4) { told = T.n; ev('tally', { n: T.n }); } });
+    let told = 0; for (const t of [1.6, 3, 4.5, 6.4]) at(t, () => { if (T.n > 9 && T.n > told * 1.4) { told = T.n; ev('tally', { n: T.n }); } });
     return true;
   };
 
@@ -325,7 +326,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
   function makeOffer() {
     const n = S.picks + 1, tw = (seat) => Lv.towers.map((k) => ({ seat, k, new: 1 })), sk = (s, i) => Lv.forms[Lv.skills[i]].map((f) => ({ seat: 'hero', skill: s, k: Lv.skills[i], form: f, new: 1 }));
     if (n === 1) return tw('left'); if (n === 2) return sk('h2', 1); if (n === 3) return Lv.wall.map((w) => ({ seat: 'wall', spec: w, new: 1 }));
-    if (n === 4) return ['a', 'b'].map((p) => ({ seat: 'hero', path: p })); if (n === 5) return tw('right'); if (n === 6) return sk('h3', 2);
+    if (n === 4) return ['a', 'b'].map((p) => ({ seat: 'hero', path: p })); if (n === 5) return tw('right').filter((c) => c.k !== S.tower.left.k); if (n === 6) return sk('h3', 2);
     if (n === 8) return ['might', 'zeal'].map((l) => ({ seat: 'hero', legend: l }));
     const o = rest(), out = []; for (const s of mix(Object.keys(o))) { const c = mix(o[s])[0] || { seat: s, more: 1, k: s === 'hero' ? S.hero.k : s === 'wall' ? 'volley' : S.tower[s].k }; if (out.length < 3) out.push(c); } return out;
   }
@@ -345,8 +346,8 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     if (S.over || S.pause) return; const dt = DT; S.t += dt; S.wt += dt; gate -= dt;
     S.heroAtk = Math.max(0, S.heroAtk - dt * 4); for (const l of [S.towerAtk, S.passAtk]) for (let i = 0; i < l.length; i++) l[i] = Math.max(0, l[i] - dt * 4); if (S.rage > 0) S.rage -= dt;
     const due = later.filter((l) => l.at <= S.t); later = later.filter((l) => l.at > S.t); for (const l of due) if (!S.over) l.f();
-    const alive = S.e.reduce((a, e) => a + (e.dead ? 0 : 1), 0);
-    while (queue.length && (queue[0].t <= S.wt || (alive === 0 && S.wt > 2))) { const g = queue.shift(); if (g.t > S.wt) { const d = g.t - S.wt; for (const q of queue) q.t -= d; } group(g); }   // nobody left: the next come at once
+    let alive = S.e.reduce((a, e) => a + (e.dead ? 0 : 1), 0);
+    while (queue.length && (queue[0].t <= S.wt || (alive === 0 && S.wt > 2))) { const g = queue.shift(); if (g.t > S.wt) { const d = g.t - S.wt; for (const q of queue) q.t -= d; } group(g); alive += g.n; }   // nobody left: the next come at once
     if (!queue.length && alive === 0 && !S.e.length) { S.seals = 0; if (S.wave >= WAVES) { S.over = 'won'; ev('won'); return; } S.wall = Math.min(100, S.wall + 8); S.offer = makeOffer(); S.pause = 'card'; ev('card'); return; }
     for (const e of S.e) { e.ward = 0; e.due = Math.max(0, e.due); }
     for (const s of S.e) if (s.k === 'shaman' && !s.dead && !(s.stun > 0)) around(s.x, s.y, 90, (e) => { if (e !== s && e.k !== 'shaman') e.ward = 1; });

@@ -125,6 +125,7 @@ const EV = {
   bomb(e) { puff(e.x, 10, FIRE, { r: 80, life: 0.35 }); spray(e.x, 12, 18, FIRE, 220, 18); ring(e.x, 10, 70, FIRE); jolt(5); sound('boom', 0.8, 0.7); word(T.bomb, 'bad'); },
   hurt(e) { red = min(1, red + e.d * 0.06 + 0.02); sound('thud', 0.25, 0.9, 0.4); },
   boss() { word(`${LEVEL[LEVELS[S.level].id].chief}!`, 'bad!'); sound('bong', 0.9, 0.4); jolt(4); }, bossdead(e) { for (let i = 0; i < 5; i++) ring(e.x, e.y, 60 + i * 50, i % 2 ? GOLD : hue(), 0.5 + i * 0.12, 12); spray(e.x, e.y, 40, GOLD, 380, 18, 0.9); jolt(6); sound('boom', 0.9, 0.5); },
+  rain() { sound('whoosh', 0.35, 0.7); },
   seen(e) { if (FOE[e.k] && !told.has(e.k)) { told.add(e.k); tip(FOE[e.k], 3); } },
   wave(e) { if (e.n > 1 && e.n < WAVES) word(T.waveWord(e.n), '!'); },
   card() { drop(); if (!bot) { sound('star', 0.5, 1); cardScreen(); } }, picked(e) { for (const X of e.seat === 'wall' ? PASS : [seatAt(e.seat)]) { ring(X, -18, 60, GOLD, 0.5, 8); spray(X, -14, 10, GOLD, 170, 10); } },
@@ -293,21 +294,21 @@ $('stop').onclick = () => { if (!live()) return; drop(); paused = true; screen(T
 // ---- fingers: a tap on a button strikes the thickest of the horde; pulled onto the field, it is aimed by hand
 const BTN = {}, AFTER = { left: 1, h2: 2, wall: 3, right: 5, h3: 6 };
 for (const s of SLOTS) { const b = el('button', 'act'); b.append(el('i'), el('u'), el('span')); $('acts').append(b); BTN[s] = b; b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(s, e); }); }
-function slots() { for (const s of SLOTS) { const k = S.kindOf(s), b = BTN[s]; b.disabled = !k; if (b._k === k && b.children[2].textContent) continue; b._k = k; b.children[1].replaceChildren(...(k ? [art(BLOWS[k].ico)] : [])); b.children[2].textContent = k ? BLOWS[k].btn : T.after(AFTER[s]); } }
+function slots() { for (const s of SLOTS) { const k = S.kindOf(s), b = BTN[s]; b.disabled = !k; if (b._k === k && b.children[2].textContent) continue; b._k = k; b.children[1].replaceChildren(...(k ? [art(BLOWS[k].ico)] : [])); b.children[2].textContent = k ? BLOWS[k].btn : T.from(AFTER[s] + 1); } }
 const at2 = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (wallY - (e.clientY - r.top) / r.height * H) / ky]; };
 const live = () => S && !S.over && !S.pause && !paused;
 function press(s, e) { if (!live() || aim || !S.kindOf(s)) return; if (S.seals <= 0) { S.strike(s); return; } aim = { s, id: e.pointerId, cx: e.clientX, cy: e.clientY, t: 0 }; BTN[s].classList.add('held'); }
 function drop() { if (aim) BTN[aim.s].classList.remove('held'); aim = null; }
 addEventListener('pointermove', (e) => { if (!aim || aim.id !== e.pointerId) return; const [X, Y] = at2(e); if (Y > 8) { aim.x = X; aim.y = Y + 34; aim.out = 1; } else aim.x = aim.y = undefined; });   // a little above the finger, so it is seen
 addEventListener('pointerup', (e) => { if (!aim || aim.id !== e.pointerId) return; const q = aim; drop(); if (!live()) return; if (q.y !== undefined) S.strike(q.s, q.x, q.y); else if (!q.out && Math.hypot(e.clientX - q.cx, e.clientY - q.cy) < 45) S.strike(q.s); });
-addEventListener('pointercancel', (e) => { if (aim?.id === e.pointerId) drop(); });
+addEventListener('pointercancel', (e) => { if (aim?.id === e.pointerId) drop(); }); addEventListener('blur', drop);
 
 // ---- the loop
 let last = 0, acc = 0, clock = 0, ended = 0, bt = 0;
 const set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; if (k === 'text') e.textContent = v; else e.style.transform = v; } };
 const wi = $('wall').children, ti = $('time').children, bi = $('boss').children[0], pips = Array.from({ length: 6 }, () => { const i = el('i'); $('pow').append(i); return i; });
 function frame(now) {
-  requestAnimationFrame(frame); let dt = min(0.05, (now - last) / 1000 || 0); last = now; clock += dt; let a = 1;
+  requestAnimationFrame(frame); let dt = max(0, min(0.05, (now - last) / 1000 || 0)); last = now; clock += dt; let a = 1;
   if (S && !paused) {
     if (!S.over && !S.pause) pace(dt); if (S.over) drop(); if (aim) aim.t += dt; if (aim && aim.t > 0.15) dt *= 0.25;
     if (!S.over) { if (bot && S.pause) { bot(S); slots(); } if (!S.pause) { acc += dt * (+Q.get('speed') || 1); while (acc >= DT) { acc -= DT; for (const e of S.e) { e.lx = e.x; e.ly = e.y; } if (bot && ++bt % 8 === 0) bot(S); S.step(); if (S.over || S.pause) { acc = 0; break; } } } a = S.over || S.pause ? 1 : acc / DT; }
