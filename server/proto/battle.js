@@ -20,16 +20,16 @@ export const BLOW = {
   rain: { shape: 'ring', r: 90 }, rage: { shape: 'all' }, lance: { shape: 'lane', w: 34 },
   orb: { shape: 'ring', r: 84 }, magnet: { shape: 'ring', r: 122 }, burst: { shape: 'all' },
   volley: { shape: 'all' }, cannon: { shape: 'ring', r: 98 }, ballista: { shape: 'lane', w: 34 }, fire: { shape: 'band', h: 34 },
-  storm: { shape: 'ring', r: 120 }, tar: { shape: 'ring', r: 92 }, frost: { shape: 'ring', r: 94 },
+  storm: { shape: 'ring', r: 120 }, tar: { shape: 'ring', r: 92 }, frost: { shape: 'ring', r: 94 }, pylon: { shape: 'ring', r: 64 },
 };
 export const SLOTS = ['left', 'h1', 'h2', 'h3', 'wall', 'right'];   // as the buttons stand
 // the two ways of each hero are a and b, as in the drawings; each later blow comes in one of two forms
 export const LEVELS = [
-  { id: 'fire', hero: 'fire', place: 0, chief: 'boss', skills: ['fwall', 'meteor', 'twister'], forms: { fwall: ['twowalls'], meteor: ['embers', 'rock'], twister: ['pair', 'eater'] }, towers: ['tar', 'cannon', 'ballista'], wall: ['flame', 'heavy', 'twin'] },
+  { id: 'fire', hero: 'fire', place: 0, chief: 'boss', skills: ['fwall', 'meteor', 'twister'], forms: { fwall: ['twowalls'], meteor: ['embers', 'rock'], twister: ['pair', 'eater'] }, towers: ['pylon', 'tar', 'ballista'], wall: ['flame', 'heavy', 'twin'] },
   { id: 'archer', hero: 'archer', place: 1, chief: 'ram', skills: ['rain', 'rage', 'lance'], forms: { rain: ['downpour'], rage: ['through', 'breath'], lance: ['fan', 'plough'] }, towers: ['fire', 'frost', 'ballista'], wall: ['flame', 'rime', 'heavy'] },
   { id: 'storm', hero: 'storm', place: 2, chief: 'witch', skills: ['orb', 'magnet', 'burst'], forms: { orb: ['twoorbs'], magnet: ['clap', 'cage'], burst: ['pass', 'echo'] }, towers: ['storm', 'frost', 'cannon'], wall: ['spark', 'rime', 'heavy'] },
 ];
-export const WAYS = { cannon: ['twin2', 'napalm'], ballista: ['three', 'ramrod'], fire: ['spread', 'far'], storm: ['jumps', 'daze'], tar: ['pool', 'boil'], frost: ['shatter', 'deep'] };
+export const WAYS = { cannon: ['twin2', 'napalm'], ballista: ['three', 'ramrod'], fire: ['spread', 'far'], storm: ['jumps', 'daze'], tar: ['pool', 'boil'], frost: ['shatter', 'deep'], pylon: ['prism', 'melt'] };
 // the waves: second, how many of whom, where (left, centre, right). g goblin, f bat, v rider, b bomber, a armour, s shaman, t troll, K chief
 const WHO = { g: 'goblin', f: 'bat', v: 'runner', b: 'bomber', a: 'armor', s: 'shaman', t: 'troll' };
 const SCORE = {
@@ -50,7 +50,7 @@ const SCORE = {
   ],
 };
 // how hard: the horde's health at the start by level, how it grows from wave to wave, how many more of them; how far the wall shoots
-export const HARD = { hp: [1.33, 1.17, 1.1], up: [0.35, 0.312, 0.25], up2: 0.02, many: 1 }, FAR = 360;
+export const HARD = { hp: [1.33, 1.17, 1.1], up: [0.42, 0.312, 0.25], up2: 0.02, many: 1 }, FAR = 360;
 // the pace: a squad to every beat, whatever has become of those before it, and all at an even slow step; the first three of a wave trot in
 export const PACE = { beat: 2.15, quick: 0.04, step: 0.8, run: 160, lead: [1.75, 1.3, 0.85], left: 4, gap: 0.9, tail: 4 };
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -151,13 +151,15 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
   // ---- whom to shoot: the nearest, bombers first; nobody who is already as good as dead from the arrows in the air
   const aim = (x, far, f = () => 0) => { let b = null, bq = 1e9; each((e) => { if (e.y > far || e.due >= e.hp) return; const q = e.y + Math.abs(e.x - x) * 0.35 - (e.k === 'bomber' ? 130 : 0) + f(e); if (q < bq) { bq = q; b = e; } }); return b; };
   const thick = (far, r, f = () => true) => { let b = null, bq = 0; each((e) => { if (e.y > far || !f(e)) return; const n = count(e.x, e.y, r) * (1.25 - 0.5 * e.y / LEN); if (n > bq) { bq = n; b = e; } }); return b; };
+  const flaming = (x, y, r) => { let n = 0; around(x, y, r, (e) => { if (e.burn > 0) n += weight(e); }); return n; };
+  const blaze = (far, r, f = () => true) => { let b = null, bq = 0; each((e) => { if (e.y > far || !(e.burn > 0) || !f(e)) return; const n = flaming(e.x, e.y, r); if (n > bq) { bq = n; b = e; } }); return b; };
   const speed = (e) => (e.stun > 0 || e.y < 16 ? 0 : KIND[e.k].v * (e.mv || 0));
   const shoot = (x, y, to, o) => {
     const v = o.v, lead = speed(to) * hyp(to.x - x, to.y - y) / v, a = Math.atan2(to.y - lead - y, to.x - x) + (o.turn || 0);
     if (!o.turn) { to.due += o.d; o.to = to; }
     S.shots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, t: 1.6, hit: new Set(), pierce: 0, ...o });
   };
-  const boom = (x, y, r, d, src, o = {}) => { ev('blast', { x, y, r, src, big: o.big }); around(x, y, r, (e, q) => { if (o.ground && !ground(e)) return; hurt(e, d * (1 - 0.3 * q / r) * (o.hotter && e.burn > 0 ? 1.5 : 1), src, o); if (o.light) light(e, o.light, o.dps, src, o); if (o.push) push(e, o.push, (e.x - x) * 0.2); }); if (o.pool) S.zones.push({ k: 'pool', x, y, r: o.pool, t: o.poolT || 3, dps: o.dps, src, act: o.act, tally: o.tally }); };
+  const boom = (x, y, r, d, src, o = {}) => { ev('blast', { x, y, r, src, big: o.big }); around(x, y, r, (e, q) => { if (o.ground && !ground(e)) return; hurt(e, d * (1 - 0.3 * q / r) * (o.hotter && e.burn > 0 ? 1.7 : 1), src, o); if (o.light) light(e, o.light, o.dps, src, o); if (o.push) push(e, o.push, (e.x - x) * 0.2); }); if (o.pool) S.zones.push({ k: 'pool', x, y, r: o.pool, t: o.poolT || 3, dps: o.dps, src, act: o.act, tally: o.tally }); };
   function chain(x, y, b, n, d, src, o = {}) { // lightning: from one to the next, each once
     const pts = [[x, y]], got = new Set(); let gap = o.gap || 84;
     while (b && got.size < n) {
@@ -231,6 +233,12 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
       const b = thick(FAR, 46); if (!b) return 0.2; S.towerAtk[i] = 1; q.n++; shoot(x, 70, b, { k: 'ice', v: 460, d: 30 * pw(q), splash: 46, chill: 2, freeze: q.n % (has(q, 'deep') ? 2 : 3) === 0 ? (has(q, 'deep') ? 1.9 : 1.3) : 0, src: 'frost' }); return 1.15;
     },
   };
+  // the pylon: its beam goes where the most of them burn; the more burn there, the thicker it is
+  MACHINE.pylon = (q, x, i) => {
+    const b = blaze(FAR + 20, 50) || aim(x, FAR); if (!b) return 0.2; S.towerAtk[i] = 1;
+    const go = (e) => S.zones.push({ k: 'beam', x0: x, y0: 74, x: e.x, y: e.y, to: e, r: 48, t: e.burn > 0 ? 0.85 : 0.3, d: 15 * pw(q), n: 0, melt: has(q, 'melt'), src: 'pylon' });
+    go(b); ev('beam', { i }); if (has(q, 'prism')) { const c = blaze(FAR + 20, 50, (e) => hyp(e.x - b.x, e.y - b.y) > 95); if (c) go(c); } return 1.5;
+  };
   function passage(i) {
     const p = S.pass, x = PASS[i], b = aim(x, FAR, (e) => (KIND[e.k].air ? -70 : 0) + (spec('flame') && e.burn > 0.5 ? 40 : 0)); if (!b) return 0.12;
     S.passAtk[i] = 1; ev('shot'); p.n[i]++;
@@ -249,19 +257,32 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     else if (B.shape === 'band') each((e) => { if (e.y > y - B.h && e.y < y + B.h + 60) f(e); });
     else { const [x0, y0] = from(s), a = Math.atan2(Math.max(20, y - y0), x - x0), c = Math.cos(a), n = Math.sin(a); each((e) => { const dx = e.x - x0, dy = e.y - y0; if (dx * c + dy * n > 0 && Math.abs(-dx * n + dy * c) < B.w + e.r * 0.5) f(e); }); }
   };
-  S.value = (s, x, y) => { let v = 0; const k = S.kindOf(s), burst = k === 'burst'; hits(s, x, y, (e) => { if (e.y < LEN - 10) v += burst ? e.load * 0.35 : weight(e) * (k === 'cannon' || k === 'tar' ? +ground(e) : 1); }); return v * (BLOW[k].shape === 'all' && !burst ? 0.45 : 1); };
+  // how well a blow goes with what is on the field already: a tap looks for it too
+  const suits = (k, x, y) => {
+    if (S.hero.k !== 'fire') return 1; const T = S.zones.filter((z) => z.k === 'twister' && z.t > 1.5);
+    if (k === 'twister') { let f = spec('flame') ? 0.25 : 0; for (const z of S.zones) if (z.t > 1 && (z.k === 'fwall' && Math.abs(z.y - y) < 90 || (z.k === 'pool' && z.act || z.k === 'tar') && hyp(z.x - x, z.y - y) < 90)) f += 0.6; return (T.length ? 0.4 : 0.55) + Math.min(0.9, f); }
+    if (k === 'fwall') return T.some((z) => Math.abs(z.y - y) < 60 && z.fu < 0.7) ? 1.5 : 1; if (k === 'pylon') return T.some((z) => hyp(z.x - x, z.y - y) < 120 && z.fu > 0.3) ? 1.6 : 1; return 1;
+  };
+  S.value = (s, x, y) => { let v = 0; const k = S.kindOf(s), burst = k === 'burst', hot = S.hero.k !== 'fire' ? 0 : k === 'pylon' ? 2 : k === 'meteor' ? 1 : 0; hits(s, x, y, (e) => { if (e.y < LEN - 10) v += burst ? e.load * 0.35 : weight(e) * (k === 'cannon' || k === 'tar' ? +ground(e) : 1) * (hot ? (e.burn > 0 ? 1.35 : hot > 1 ? 0.4 : 0.8) : 1); }); return v * suits(k, x, y) * (BLOW[k].shape === 'all' && !burst ? 0.45 : 1); };
+  S.prime = () => { // whose moment has come: one button at the most, and it says so
+    if (S.hero.k !== 'fire' || S.over || S.pause || S.seals <= 0) return null; const slot = (k) => SLOTS.find((s) => S.kindOf(s) === k), T = S.zones.find((z) => z.k === 'twister' && z.t > 2), tw = slot('twister'), py = slot('pylon'), me = slot('meteor');
+    if (T && T.fu < 0.5) return 'h1'; if (T && py && !S.zones.some((z) => z.k === 'beam' && z.act)) return py;
+    if (tw && !T && S.zones.some((z) => z.t > 2.5 && (z.k === 'fwall' || (z.k === 'pool' || z.k === 'tar') && z.act)) && S.e.filter((e) => !e.dead && e.y < FAR + 40).length > 7) return tw;
+    for (const s of [me, py]) if (s) { const r = BLOW[S.kindOf(s)].r, b = blaze(FAR + 40, r); if (b && flaming(b.x, b.y, r) >= 9) return s; } return null;
+  };
   S.spot = (s) => { // where the one who strikes would aim himself: the thickest of it, the nearer the better
     let b = null, bq = 0; const k = S.kindOf(s), B = BLOW[k]; if (B.shape === 'all') return { x: HERO, y: 260 };
     each((e) => { if (e.y > FAR + 40) return; const y = B.shape === 'band' ? Math.max(44, e.y - 44) : Math.max(30, e.y), v = S.value(s, e.x, y) * (1.15 - 0.4 * e.y / LEN); if (v > bq) { bq = v; b = { x: e.x, y }; } });
     return b;
   };
   const CAST = {
-    fwall(x, y, m, o) { const two = form('h1', 'twowalls'); for (let i = 0; i <= (two ? 1 : 0); i++) S.zones.push({ k: 'fwall', y: Math.min(LEN - 40, y + i * 105), h: 24, t: 6, dps: 29 * m, src: 'hero', tally: o.tally }); ev('fwall', { y }); },
+    fwall(x, y, m, o) { const two = form('h1', 'twowalls'); for (let i = 0; i <= (two ? 1 : 0); i++) S.zones.push({ k: 'fwall', y: Math.min(LEN - 40, y + i * 105), h: 24, t: 5, dps: (two ? 9 : 15) * m, src: 'hero', tally: o.tally }); ev('fwall', { y }); },
     meteor(x, y, m, o) {
       const rock = form('h2', 'rock'), em = form('h2', 'embers'), n = 8;
-      for (let i = 0; i < n; i++) { const last = rock && i === n - 1, a = i * 2.4 + 1, d = last ? 0 : 22 + 12 * Math.sqrt(i) * 1.6, tx = clamp(x + Math.cos(a) * d, 8, W - 8), ty = Math.max(12, y + Math.sin(a) * d * 0.85), t = i * 0.27 + (last ? 0.25 : 0); at(t, () => ev('meteor', { x: tx, y: ty, big: last })); at(t + 0.55, () => boom(tx, ty, last ? 84 : 46, (last ? 95 : 42) * m, 'hero', { ...o, big: last, hotter: 1, push: last ? 22 : 7, light: 2.5, dps: 15 * m, pool: em ? 30 : 0, poolT: 3.5 })); }
+      for (let i = 0; i < n; i++) { const last = rock && i === n - 1, a = i * 2.4 + 1, d = last ? 0 : 22 + 12 * Math.sqrt(i) * 1.6, t = i * 0.27 + (last ? 0.25 : 0); let tx = clamp(x + Math.cos(a) * d, 8, W - 8), ty = Math.max(12, y + Math.sin(a) * d * 0.85); at(t, () => { const l = []; around(x, y, 130, (e) => { if (e.burn > 0 && e.y < LEN) l.push(e); }); if (l.length && (last || i % 4)) { const e = last ? l.reduce((p, c) => (c.max > p.max ? c : p)) : l[Math.floor(R() * l.length)]; tx = e.x; ty = Math.max(12, e.y - speed(e) * 0.5); } ev('meteor', { x: tx, y: ty, big: last }); }); at(t + 0.55, () => boom(tx, ty, last ? 84 : 46, (last ? 95 : 38) * m, 'hero', { ...o, big: last, hotter: 1, push: last ? 22 : 7, light: 2.5, dps: 15 * m, pool: em ? 30 : 0, poolT: 3.5 })); }
     },
-    twister(x, y, m, o) { const two = form('h3', 'pair'); for (let i = 0; i <= (two ? 1 : 0); i++) S.zones.push({ k: 'twister', x: clamp(x + (two ? (i ? 60 : -60) : 0), 30, W - 30), y: Math.max(40, y - 60), r: two ? 44 : 52, t: 6.5, d: 11 * m, dps: 16 * m, eat: form('h3', 'eater'), ph: i * 3, src: 'hero', tally: o.tally }); ev('twister', { x, y }); },
+    // born empty: it only whirls and holds. What it does comes from what it has swallowed. One at a time: called again, it comes over with half of its fire
+    twister(x, y, m, o) { const old = S.zones.filter((z) => z.k === 'twister'), fu = old.length ? old[0].fu * 0.5 : 0, two = form('h3', 'pair'); S.zones = S.zones.filter((z) => z.k !== 'twister'); for (let i = 0; i <= (two ? 1 : 0); i++) S.zones.push({ k: 'twister', x: clamp(x + (two ? (i ? 60 : -60) : 0), 30, W - 30), y: Math.max(40, y - 60), r0: two ? 42 : 52, r: two ? 42 : 52, t: 6.5, age: 0, fu, goo: 0, m, two, eat: form('h3', 'eater'), ph: i * 3, src: 'hero', tally: o.tally }); ev('twister', { x, y }); },
     rain(x, y, m, o) { const big = form('h1', 'downpour'); S.zones.push({ k: 'rain', x, y, r: BLOW.rain.r * (big ? 1.25 : 1), t: big ? 5 : 3.6, d: 23 * m, src: 'hero', tally: o.tally }); ev('rain', { x, y }); },
     rage() { S.rage = form('h2', 'breath') ? 9 : 6.5; ev('rage'); },
     lance(x, y, m, o) { const a0 = Math.atan2(Math.max(20, y - 30), x - HERO); for (const t of form('h3', 'fan') ? [-0.3, 0, 0.3] : [0]) S.zones.push({ k: 'lance', x: HERO, y: 30, a: a0 + t, v: 330, w: BLOW.lance.w, d: (form('h3', 'fan') ? 62 : 84) * m, plough: form('h3', 'plough'), hit: new Set(), held: [], t: 2.4, src: 'hero', tally: o.tally }); ev('lance', {}); },
@@ -280,6 +301,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     fire(x, y, m, o) { S.zones.push({ k: 'fwall', y, h: 24, t: 5, dps: 34 * m, src: 'fire', tally: o.tally }); ev('fwall', { y }); },
     storm(x, y, m, o, s) { const q = S.tower[s]; for (let i = 0; i < 14; i++) at(i * 0.14, () => { const l = []; around(x, y, BLOW.storm.r, (e) => l.push(e)); const e = l[Math.floor(R() * l.length)], px = e ? e.x : x + (R() - 0.5) * 160, py = e ? e.y : y + (R() - 0.5) * 120; ev('sky', { x: px, y: py }); around(px, py, 36, (p) => { hurt(p, 38 * m, 'storm', o); charge(p); if (has(q, 'daze')) stun(p, 0.8); }); }); },
     tar(x, y, m, o, s) { ev('pot', { x0: from(s)[0], x, y, big: 1 }); at(0.65, () => { ev('splat', { x, y, r: 92 }); S.zones.push({ k: 'tar', x, y, r: 92, t: 6, d: 13 * m, src: 'tar', act: 1, tally: o.tally }); }); },
+    pylon(x, y, m, o, s) { const q = S.tower[s], i = s === 'left' ? 0 : 1; S.zones.push({ k: 'beam', x0: TOWER[i], y0: 74, x, y, r: 58, t: 4, d: 10 * m, n: 0, melt: has(q, 'melt'), act: 1, src: 'pylon', tally: o.tally }); ev('beam', { i, act: 1 }); },
     frost(x, y, m, o) { ev('blizzard', { x, y, r: 94 }); for (let i = 0; i < 5; i++) at(i * 0.4, () => around(x, y, 94, (e) => { hurt(e, 17 * m, 'frost', o); if (i === 1) freeze(e, 2.6); else e.slow = Math.max(e.slow, 1.5); })); },
   };
   S.strike = (s, x, y) => {
@@ -299,7 +321,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     for (const z of S.zones) {
       z.t -= dt; z.tick = (z.tick || 0) - dt; const o = { act: 1, tally: z.tally, soft: 1 };
       if (z.k === 'fwall') {
-        for (const s of S.shots) if (!s.lit && s.k !== 'ball' && s.k !== 'bird' && s.k !== 'ice' && s.y > z.y) { s.lit = 1; s.d *= 1.3; ev('lit', { x: s.x, y: s.y }); }   // the arrows catch fire on the way
+        for (const s of S.shots) if (!s.lit && s.k !== 'ball' && s.k !== 'bird' && s.k !== 'ice' && s.y > z.y) { s.lit = 1; s.d0 ??= s.d; s.d *= 1.3; ev('lit', { x: s.x, y: s.y }); }   // the arrows catch fire on the way
         if (z.tick <= 0) { z.tick = 0.25; each((e) => { if (Math.abs(e.y - z.y) < z.h + e.r * 0.4) { hurt(e, z.dps * 0.25, z.src, o); light(e, 2.6, z.dps * 0.6, z.src, { act: 1, tally: z.tally }); e.slow = Math.max(e.slow, 0.6); } }); }
       } else if (z.k === 'pool') { if (z.tick <= 0) { z.tick = 0.3; around(z.x, z.y, z.r, (e) => { if (ground(e)) light(e, 1.4, z.dps, z.src, { act: z.act, tally: z.tally }); }); }
       } else if (z.k === 'tar') {
@@ -309,8 +331,11 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
       } else if (z.k === 'twister') {
         z.ph += dt; if (!(z.seek > 0)) { z.seek = 0.6; const b = thick(LEN - 60, 60, (e) => hyp(e.x - z.x, e.y - z.y) < 260); if (b) { z.tx = b.x; z.ty = b.y; } } z.seek -= dt;
         const dx = (z.tx ?? z.x) - z.x, dy = (z.ty ?? z.y) - z.y, d = hyp(dx, dy) || 1, v = Math.min(d, 85 * dt); z.x += dx / d * v + Math.sin(z.ph * 5) * 22 * dt; z.y += dy / d * v;
-        around(z.x, z.y, z.r * 1.5, (e, g) => { if (KIND[e.k].big) return; const a = Math.atan2(e.y - z.y, e.x - z.x) + 1.9, p = 95 * dt; e.x += Math.cos(a) * p; e.y = Math.max(14, e.y + Math.sin(a) * p * 0.8); e.held = S.t + 0.15; e.spin = g < z.r ? 0.3 : 0; });
-        if (z.tick <= 0) { z.tick = 0.2; const was = z.tally.n; around(z.x, z.y, z.r, (e) => { hurt(e, z.d * (KIND[e.k].big ? 1.8 : 1), 'hero', o); light(e, 2.2, z.dps, 'hero', { act: 1, tally: z.tally, spread: 0 }); }); if (z.eat) { const n = z.tally.n - was; z.r = Math.min(88, z.r + n * 2.2); z.d *= 1 + n * 0.02; z.t = Math.min(6.5, z.t + n * 0.06); } }
+        around(z.x, z.y, z.r * 1.5, (e, g) => { if (KIND[e.k].big) return; const a = Math.atan2(e.y - z.y, e.x - z.x) + 1.9, p = 95 * dt; e.x += Math.cos(a) * p; e.y = Math.max(14, e.y + Math.sin(a) * p * 0.8); e.held = S.t + 0.15; e.grip = z.fu > 0.3 || z.goo > 0 ? 0.15 : 0.4; e.spin = g < z.r ? 0.3 : 0; });
+        swallow(z, dt);
+        if (z.tick <= 0) { z.tick = 0.2; const p = z.fu, d = (1.5 + 10.5 * p) * z.m * (z.two ? 0.75 : 1); around(z.x, z.y, z.r, (e) => { hurt(e, d * (KIND[e.k].big ? 1.3 : 1), 'hero', o); if (z.goo > 0 && ground(e)) e.tar = Math.max(e.tar, 1.2); if (p > 0.15) light(e, 2.2, 18 * p * z.m, 'hero', { act: 1, tally: z.tally, spread: 0 }); }); }
+      } else if (z.k === 'beam') {
+        ray(z, dt, { act: z.act, tally: z.tally, soft: 1 });
       } else if (z.k === 'lance') {
         const c = Math.cos(z.a), n = Math.sin(z.a); z.x += c * z.v * dt; z.y += n * z.v * dt; if (z.y > LEN + 30 || z.x < -30 || z.x > W + 30) z.t = 0;
         around(z.x, z.y, z.w, (e) => { if (z.hit.has(e)) return; z.hit.add(e); hurt(e, z.d * (KIND[e.k].big ? 2.2 : 1), 'hero', { act: 1, tally: z.tally }); ev('hit', { x: e.x, y: e.y }); if (z.plough && !KIND[e.k].big && z.held.length < 14) z.held.push(e); else push(e, 26, (e.x - z.x) * 0.4); });
@@ -325,6 +350,35 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
       }
     }
     S.zones = S.zones.filter((z) => z.t > 0);
+  }
+
+  // fire on the ground, tar and burning arrows go into the twister; the arrows come out again on all sides
+  const GAIN = { fwall: 0.5, pool: 0.3, own: 0.1, arrow: 0.03 }, ALONE = 0.28;   // what comes by itself, without a blow, kindles it to this and no further
+  function swallow(z, dt) {
+    const full = z.eat ? 1.5 : 1, k = (z.eat ? 1.7 : 1) * (z.two ? 0.7 : 1), was = z.fu, warm = (d) => { if (z.fu < ALONE) z.fu = Math.min(ALONE, z.fu + d); }; z.warm = warm; z.age += dt; z.goo -= dt; let g = 0;
+    for (const f of S.zones) {
+      if (f.k === 'fwall' && Math.abs(f.y - z.y) < z.r + f.h) g += GAIN.fwall; else if (f.k === 'pool' && hyp(f.x - z.x, f.y - z.y) < z.r + f.r * 0.5) { if (f.act) g += GAIN.pool; else warm(GAIN.own * k * dt); }
+      else if (f.k === 'tar' && hyp(f.x - z.x, f.y - z.y) < z.r + f.r * 0.5) z.goo = 2;
+    }
+    z.fu += Math.min(g, 0.7) * k * dt; let pot = 0; around(z.x, z.y, z.r, (e) => { if (e.tar > 1.3) pot++; }); if (pot > 2) z.goo = 2;
+    for (const s of S.shots) {
+      if (s.fed || s.src !== 'pass' && s.src !== 'guard' || hyp(s.x - z.x, s.y - z.y) > z.r) continue; s.fed = 1; const hot = s.lit || s.flame; if (!hot && z.fu < 0.3) continue;
+      if (s.lit || s.act) z.fu += GAIN.arrow * k; else if (hot) warm(GAIN.arrow * k); s.t = 0; z.spun = (z.spun || 0) + 1; const d = s.d * 1.4, bolt = s.k === 'bolt';
+      at(0.25 + R() * 0.35, () => { z.spun--; if (z.t <= 0 || !S.zones.includes(z)) return; const l = []; around(z.x, z.y, 190, (e, q) => { if (q > z.r * 0.6) l.push(e); }); for (let i = 0; i < 2; i++) { const e = l[Math.floor(R() * l.length)], a = R() * 6.28, b = e || { x: z.x + Math.cos(a) * 100, y: z.y + Math.sin(a) * 100, k: 'goblin', stun: 1, due: 0 }; shoot(z.x, z.y, b, { k: bolt ? 'bolt' : 'arrow', v: 520, d, pierce: 1, lit: 1, fed: 1, flung: 1, light: bolt ? 0 : 1, heavy: bolt, src: 'pass' }); } });
+    }
+    z.fu = Math.min(full, z.fu); if (z.fu > was && z.eat && z.age < 9) z.t = Math.min(6.5, z.t + (z.fu - was) * 2.5);
+    if (was < 0.5 && z.fu >= 0.5 && !z.hot) { z.hot = 1; ev('kindled', { x: z.x, y: z.y, r: z.r }); }
+    z.r = z.r0 + (z.eat ? 24 : 14) * z.fu;
+  }
+  function ray(z, dt, o) { // the beam: follows those who burn; a twister in its way breaks it into six
+    const whirl = S.zones.filter((w) => w.k === 'twister'), L = hyp(z.x - z.x0, z.y - z.y0) || 1, c = (z.x - z.x0) / L, n = (z.y - z.y0) / L;
+    const off = (p) => { const dx = p.x - z.x0, dy = p.y - z.y0, f = dx * c + dy * n; return f < 0 || f > L + 30 ? 1e9 : Math.abs(-dx * n + dy * c); };
+    if (z.act) { const w = whirl.find((q) => hyp(q.x - z.x, q.y - z.y) < 170); if (w) z.to = w; else if (!z.to || z.to.k === 'twister' || z.to.dead || !((z.look = (z.look || 0) - dt) > 0)) { z.look = 0.5; z.to = blaze(LEN, 50, (e) => hyp(e.x - z.x, e.y - z.y) < 150) || null; } }
+    if (z.to && !z.to.dead) { const dx = z.to.x - z.x, dy = z.to.y - z.y, d = hyp(dx, dy) || 1, v = Math.min(d, 190 * dt); z.x += dx / d * v; z.y += dy / d * v; }
+    if (z.tick > 0) return; z.tick = 0.2; const l = []; z.n = 0; around(z.x, z.y, z.r, (e) => { l.push(e); if (e.burn > 0) z.n += weight(e); }); const k = z.d * (1 + 0.12 * Math.min(8, z.n)), hit = (e, q) => { hurt(e, k * q * (e.burn > 0 ? 1 : 0.45) * (z.melt && (KIND[e.k].big || e.k === 'armor') ? 2 : 1), 'pylon', o); if (e.burn > 0) e.burn = Math.max(e.burn, 1.2); };
+    if (!z.act && !z.n) { const e = z.to; if (e && !e.dead) hurt(e, z.d * 1.6, 'pylon', o); z.tick = 9; return; }
+    for (const e of l) hit(e, 1); each((e) => { if (e.burn > 0 && !l.includes(e) && off(e) < 8 + e.r * 0.5) hit(e, 0.5); });
+    z.rays = null; const w = whirl.find((q) => off(q) < q.r); if (w) { if (z.act) w.fu += 0.04; else w.warm?.(0.02); const s = S.e.filter((e) => !e.dead && e.y < LEN && hyp(e.x - w.x, e.y - w.y) < 200 && hyp(e.x - w.x, e.y - w.y) > w.r * 0.6).sort((a, b) => (b.burn > 0) - (a.burn > 0) || hyp(a.x - w.x, a.y - w.y) - hyp(b.x - w.x, b.y - w.y)).slice(0, 6); z.rays = s.map((e) => { light(e, 1.6, 8 * pw(S.hero), 'pylon', { act: z.act }); hit(e, 0.8); return [w.x, w.y, e]; }); }
   }
 
   // ---- the chiefs: one habit each
@@ -389,7 +443,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
       if (e.kx || e.ky) { e.x += e.kx * dt; e.y = clamp(e.y + e.ky * dt, 12, LEN + 60); const q = Math.exp(-6 * dt); e.kx *= q; e.ky *= q; if (Math.abs(e.kx) + Math.abs(e.ky) < 1) e.kx = e.ky = 0; }
       if (e.stun > 0) { e.stun -= dt; if (e.stun <= 0) e.cold = 0; continue; }
       const go = K.boss ? chief(e, dt) : 1;
-      const drag = (e.slow > 0 ? 0.6 : 1) * (e.tar > 0 ? 0.65 : 1) * (e.held > S.t ? (K.big ? 0.6 : 0.15) : 1);
+      const drag = (e.slow > 0 ? 0.6 : 1) * (e.tar > 0 ? 0.65 : 1) * (e.held > S.t ? (K.big ? 0.6 : e.spin > 0 && e.grip || 0.15) : 1);
       let v = K.v * (K.boss ? 1 : PACE.step) * go * drag * (last && !K.big ? 1.7 : 1);
       if (e.run > 0 && !K.boss) { e.run -= dt; v = PACE.run * drag; }
       if (e.file !== undefined && !e.kx && !e.ky && !(e.held > S.t)) e.x += clamp(e.file - e.x, -22 * dt, 22 * dt);
@@ -409,8 +463,10 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     for (const [s, i] of [['left', 0], ['right', 1]]) { const q = S.tower[s]; if ((q.cd -= quick(q.k)) <= 0) q.cd = MACHINE[q.k](q, TOWER[i], i); }
     for (let i = 0; i < 4; i++) if ((S.pass.cd[i] -= quick('archer')) <= 0) S.pass.cd[i] = passage(i);
     for (const s of S.shots) {
+      if (s.t <= 0) continue;   // the twister has it
       if (s.home && s.to && !s.to.dead) { const a = Math.atan2(s.to.y - s.y, s.to.x - s.x); let d = a - s.a; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; s.a += clamp(d, -5 * dt, 5 * dt); const v = hyp(s.vx, s.vy); s.vx = Math.cos(s.a) * v; s.vy = Math.sin(s.a) * v; }
       s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt; if (s.x < -10 || s.x > W + 10 || s.y > LEN + 20 || s.y < -10) { s.t = 0; continue; }
+      if (s.lit && s.src === 'ballista' && !s.turn) { s.way = (s.way ?? 60) - hyp(s.vx, s.vy) * dt; if (s.way <= 0) { s.way = 60; S.zones.push({ k: 'pool', x: s.x, y: s.y, r: 24, t: 2.4, dps: 12 * pw(S.hero), src: 'ballista' }); } }
       const L = hyp(s.vx, s.vy) * dt, ux = Math.cos(s.a), uy = Math.sin(s.a);
       for (const e of A) {
         if (e.dead || s.hit.has(e)) continue; const dx = e.x - s.x, dy = e.y - s.y, q = dx * ux + dy * uy; if (q > e.r || q < -L - e.r || Math.abs(-dx * uy + dy * ux) > e.r * (s.fat || 1) + 3) continue;
@@ -424,11 +480,11 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
   };
   function land(s, e) {
     const o = { light: s.light, act: s.act, tally: s.tally }, d = s.d * (KIND[e.k].big && s.ram ? s.ram : 1);
-    if (s.to === e) { e.due -= s.d; s.to = null; }
+    if (s.to === e) { e.due -= s.d0 ?? s.d; s.to = null; }
     if (s.splash) { const ice = s.k === 'ice'; ev(ice ? 'chill' : 'puff', { x: e.x, y: e.y, r: s.splash }); around(e.x, e.y, s.splash, (p, g) => { hurt(p, d * (p === e ? 1 : 0.6), s.src, o); if (ice) { p.slow = Math.max(p.slow, s.chill); if (s.freeze) freeze(p, s.freeze); } else light(p, 2.6, 11 * pw(S.hero), 'hero', { spread: S.hero.path === 'a' }); }); return; }
     hurt(e, d, s.src, o); ev('hit', { x: e.x, y: e.y, heavy: s.heavy });
     if (s.lit) light(e, 2.6, 15 * might(), 'hero', { act: 1 }); if (s.flame) light(e, 2.2, 10 * pw(S.pass), s.src);
-    if (s.rime) { e.slow = Math.max(e.slow, 1.4); if (s.rime > 1) freeze(e, 0.9); } if (s.shove) push(e, s.shove);
+    if (s.rime) { e.slow = Math.max(e.slow, 1.4); if (s.rime > 1) freeze(e, 0.9); } if (s.shove) push(e, s.shove * (e.burn > 0 && s.src === 'pass' && S.hero.k === 'fire' ? 2.2 : 1));
     if (s.spark) { charge(e); let c = null, cq = 80; each((p) => { const g = hyp(p.x - e.x, p.y - e.y); if (p !== e && g < cq) { cq = g; c = p; } }); if (c) { ev('bolt', { pts: [[e.x, e.y + 14], [c.x, c.y + 14]], src: 'pass', thin: 1 }); hurt(c, s.d * 0.55, s.src, o); charge(c); } }
   }
   return S;
@@ -440,8 +496,8 @@ export const PLAYERS = {
   none(S) { take(S); },
   spam(S) { if (take(S) || S.seals < 1) return; const l = SLOTS.filter((s) => S.kindOf(s)); S.strike(l[S.stat.n % l.length]); },
   good(S) {
-    if (take(S) || S.seals < 1) return; let b = null, bv = 0;
-    for (const s of SLOTS) if (S.ready(s)) { const p = S.spot(s); if (!p) continue; const v = S.value(s, p.x, p.y) * (S.lastBlow === s ? 0.6 : 1); if (v > bv) { bv = v; b = [s, p.x, p.y]; } }
+    if (take(S) || S.seals < 1) return; let b = null, bv = 0; const lit = S.prime();
+    for (const s of SLOTS) if (S.ready(s)) { const p = S.spot(s); if (!p) continue; const v = S.value(s, p.x, p.y) * (S.lastBlow === s ? 0.6 : 1) * (lit === s ? 1.8 : 1) * (S.kindOf(s) === 'twister' ? 1.5 : 1); if (v > bv) { bv = v; b = [s, p.x, p.y]; } }
     const left = S.progress() > 0.7 ? 0.5 : 1, low = S.e.filter((e) => !e.dead && e.y < 90).length, want = (8 + S.wave * 0.9) * left; if (b && (low > 5 || bv >= want && !(S.t - S.lastT < 2.2))) S.strike(...b);
   },
 };

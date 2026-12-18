@@ -1,6 +1,6 @@
 // Prototype: the picture, the fingers and the screens over battle.js. Canvas 2D, the old game's drawings.
 import { W, LEN, DT, HERO, TOWER, PASS, WAVES, KIND, SLOTS, BLOW, LEVELS, makeBattle, PLAYERS } from './battle.js';
-import { LEVEL, BLOWS, FORM, WAY, SPEC, PATH, LEGEND, FOE, T } from './ru.js';
+import { LEVEL, BLOWS, FORM, WAY, SPEC, PATH, LEGEND, LINK, FOE, T } from './ru.js';
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), A = '../art/';
 const cv = $('c'), x = cv.getContext('2d', { alpha: false }), TAU = Math.PI * 2, { sin, cos, min, max, floor, random } = Math;
@@ -26,7 +26,7 @@ const glows = {};
 function glowOf(col) { if (glows[col]) return glows[col]; const [c, g] = cnv(64), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, `rgba(${col},1)`); r.addColorStop(0.35, `rgba(${col},.45)`); r.addColorStop(1, `rgba(${col},0)`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return glows[col] = c; }
 const ICE = '90,190,255', PALE = '200,240,255', FIRE = '255,140,40', GOLD = '255,215,110', VOLT = '150,170,255', GREEN = '120,255,110', TAR = '60,36,20', SMOKE = '70,60,60';
 const HUE = { fire: FIRE, archer: GOLD, storm: VOLT }, hue = () => HUE[S?.hero.k] || GOLD;
-const FROM = { cannon: FIRE, fire: FIRE, tar: FIRE, storm: GOLD, frost: ICE, ballista: GOLD, pass: GOLD, guard: GOLD }, from = (s) => (s === 'hero' ? hue() : FROM[s] || GOLD);
+const BEAM = '255,95,70', FROM = { pylon: BEAM, cannon: FIRE, fire: FIRE, tar: FIRE, storm: GOLD, frost: ICE, ballista: GOLD, pass: GOLD, guard: GOLD }, from = (s) => (s === 'hero' ? hue() : FROM[s] || GOLD);
 const spikes = [], sparks = [];
 function makeSpikes() { // faceted crystals, drawn once; and the charge on an enemy, one to six
   for (let n = 0; n < 5; n++) {
@@ -47,6 +47,11 @@ function makeSpikes() { // faceted crystals, drawn once; and the charge on an en
 const OWN = {
   meteor(g) { for (const [w, col] of [[14, '#1a1420'], [0, '#ff6a1a']]) { g.beginPath(); g.moveTo(16, 48); g.quadraticCurveTo(36, 30, 50, 4); g.quadraticCurveTo(54, 20, 62, 22); g.quadraticCurveTo(78, 12, 95, 5); g.quadraticCurveTo(86, 26, 80, 38); g.quadraticCurveTo(88, 46, 96, 50); g.quadraticCurveTo(70, 66, 54, 86); g.closePath(); if (w) { g.lineWidth = w; g.strokeStyle = col; g.stroke(); } g.fillStyle = col; g.fill(); } g.fillStyle = '#ffc53d'; g.beginPath(); g.moveTo(26, 46); g.quadraticCurveTo(50, 36, 72, 22); g.quadraticCurveTo(64, 50, 54, 74); g.closePath(); g.fill(); blob(g, 35, 66, 26, '#8a4b35', '#1a1420'); blob(g, 27, 58, 7, '#5f2f22'); blob(g, 45, 71, 6, '#5f2f22'); blob(g, 29, 78, 4.5, '#5f2f22'); blob(g, 42, 54, 4, '#ffb13d'); },
   twister(g) { for (const [grow, col] of [[5, '#1a1420'], [0, '']]) for (let i = 0; i < 5; i++) { g.fillStyle = col || ['#ff6a1a', '#ff8c26', '#ffa935', '#ffc650', '#ffe68a'][i]; g.beginPath(); g.ellipse(50 + sin(i * 1.5) * 6, 18 + i * 16, 40 - i * 7.4 + grow, 11 - i * 1.1 + grow, -0.1, 0, TAU); g.fill(); } g.lineWidth = 3; g.strokeStyle = 'rgba(120,30,0,.55)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(50 + sin(i * 1.5) * 6, 18 + i * 16, 30 - i * 6, 6, -0.1, 0.2, 2.7); g.stroke(); } },
+  pylon(g) { // a red crystal in a stone claw
+    const poly = (p, col, w) => { g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); if (w) { g.lineWidth = w; g.strokeStyle = '#1a1420'; g.stroke(); } g.fillStyle = col; g.fill(); };
+    poly([[20, 96], [30, 66], [70, 66], [80, 96]], '#6d7690', 9); poly([[20, 96], [30, 66], [46, 66], [40, 96]], '#939db8'); poly([[26, 70], [18, 42], [30, 48], [38, 68]], '#808aa6', 7); poly([[74, 70], [82, 42], [70, 48], [62, 68]], '#5a627a', 7);
+    poly([[50, 3], [70, 28], [62, 62], [38, 62], [30, 28]], '#ff5a3c', 9); poly([[50, 3], [52, 32], [38, 62], [30, 28]], '#ff8f5c'); poly([[50, 3], [52, 32], [70, 28]], '#ffd0a0'); poly([[52, 32], [62, 62], [38, 62]], '#e03a2c'); blob(g, 45, 24, 5, '#fff4dc');
+  },
   rain(g) { for (const [X, Y] of [[24, 12], [52, 2], [78, 18]]) dart(g, X, Y, X - 6, Y + 70, 1); },
   lance(g) { dart(g, 14, 90, 88, 12, 1.9); },
   orb(g) { g.drawImage(glowOf(VOLT), 0, 0, 100, 100); blob(g, 50, 50, 24, '#8fa0ff', '#1a1a3c'); blob(g, 46, 45, 12, '#f2f4ff'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, p = [25, 33, 36, 46].map((r, j) => [50 + cos(a + (j % 2 ? 0.22 : -0.1)) * r, 50 + sin(a + (j % 2 ? 0.22 : -0.1)) * r]); for (const [w, c] of [[9, '#1a1a3c'], [4, '#ffe66b']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); p.forEach((q, j) => (j ? g.lineTo(...q) : g.moveTo(...q))); g.stroke(); } } },
@@ -103,6 +108,8 @@ const EV = {
   cannon(e) { modAt[e.i] = 0; sound('boom', 0.24, 1.4, 0.08); add({ k: 'shell', x0: e.x0, x: e.x, y: e.y, life: e.quick ? 0.4 : 0.6 }); },
   pot(e) { modAt[e.x0 < HERO ? 0 : 1] = 0; sound('whoosh', 0.2, 0.7, 0.1); add({ k: 'shell', pot: e.big ? 46 : 26, x0: e.x0, x: e.x, y: e.y, life: 0.65 }); }, splat(e) { add({ k: 'blot', x: e.x, y: e.y, r: e.r, life: 0.9 }); for (let i = 0; i < 8; i++) puff(e.x + rnd(-0.6, 0.6) * e.r, e.y + rnd(-0.5, 0.5) * e.r, TAR, { dark: 1, vy: 60, g: 260, r: rnd(6, 13), life: 0.5 }); sound('thud', 0.25, 0.6, 0.1); },
   ballista(e) { modAt[e.i] = 0; sound('twang', 0.3, 0.7); },
+  beam(e) { modAt[e.i] = 0; sound('stonehit', e.act ? 0.4 : 0.1, 2.3, 0.1); if (e.act) sound('bong', 0.4, 1.9); puff(TOWER[e.i], 18, BEAM, { r: e.act ? 70 : 34, life: 0.25 }); },
+  kindled(e) { ring(e.x, e.y, e.r * 2, FIRE, 0.5, 12); puff(e.x, e.y + 40, FIRE, { r: e.r * 2.2, life: 0.4 }); spray(e.x, e.y + 20, 16, GOLD, 240, 12); sound('boom', 0.5, 0.8); sound('whoosh', 0.6, 0.6); },
   flame(e) { modAt[e.x < HERO ? 0 : 1] = 0; const n = e.far > 300 ? 5 : 4; for (let i = 0; i < n; i++) { const a = e.a + rnd(-0.13, 0.13), v = e.far * rnd(1.5, 2.2); puff(e.x, 34, random() < 0.3 ? GOLD : FIRE, { vx: cos(a) * v, vy: sin(a) * v, r: rnd(13, 24), life: rnd(0.3, 0.46) }); } sound('whoosh', 0.1, 0.6, 0.3); },
   bolt(e) { if (e.src === 'storm') modAt[e.pts[0][0] < HERO ? 0 : 1] = 0; const c = from(e.src); add({ k: 'zap', pts: e.pts, life: e.thin ? 0.13 : 0.2, col: c, n: random() * 99, w: e.thin ? 0.6 : 1 }); if (!e.thin) { for (const p of e.pts.slice(1)) puff(p[0], p[1], c, { r: 18, life: 0.18 }); sound('stonehit', 0.13, 2.1, 0.1); } },
   sky(e) { const c = e.big ? VOLT : GOLD; add({ k: 'zap', pts: [[e.x + rnd(-30, 30), LEN + 60], [e.x, e.y]], life: 0.24, col: c, n: random() * 99, w: e.big ? 2 : 1.5 }); ring(e.x, e.y, e.big ? 46 : 34, c, 0.3, 6); puff(e.x, e.y + 8, c, { r: e.big ? 56 : 40, life: 0.2 }); sound('boom', 0.24, 1.7, 0.07); sound('stonehit', 0.2, 1.6, 0.07); },
@@ -171,8 +178,20 @@ function lying(z, t) {
 }
 function standing(z, t) {
   const X = z.x, Y = sy(z.y || 0);
-  if (z.k === 'fwall') { const q = min(1, z.t, (6 - z.t) * 4 + 0.3); x.globalAlpha = 0.8 * q; x.drawImage(glowOf(FIRE), -60, Y - z.h * 2, W + 120, z.h * 4); x.globalAlpha = 0.95; for (let i = 0; i < 26; i++) flame((i + 0.5) * W / 26 + sin(i * 7) * 5, sy(z.y + sin(i * 5.3) * z.h * 0.7) + 6, 34, (40 + (i * 13) % 22) * q, t + i * 0.37); x.globalAlpha = 1; }
-  if (z.k === 'twister') { const q = min(1, z.t * 2); lit(FIRE, X, Y, z.r * 1.5, 0.75 * q); for (let i = 0; i < 10; i++) { const u = i / 9, r = z.r * (0.2 + 0.85 * u), Xi = X + sin(t * 7 + i * 0.6) * 7 * u, Yi = Y - u * z.r * 2.3; x.globalAlpha = q * 0.5; x.fillStyle = '#5a1d08'; x.beginPath(); x.ellipse(Xi, Yi, r + 3, r * 0.32 + 3, 0, 0, TAU); x.fill(); x.globalAlpha = (0.85 - u * 0.25) * q; x.fillStyle = ['#fff0a8', '#ffd04a', '#ff9a2a', '#ff6a1a'][min(3, floor(u * 4))]; x.beginPath(); x.ellipse(Xi, Yi, r, r * 0.32, 0, 0, TAU); x.fill(); x.globalAlpha = 0.9 * q; x.strokeStyle = i % 2 ? '#ffe08a' : '#ff7a1f'; x.lineWidth = 4; const a = t * 11 + i * 1.3; x.beginPath(); x.ellipse(Xi, Yi, r, r * 0.32, 0, a, a + 2.2); x.stroke(); } x.globalAlpha = 1; if (random() < 0.5) puff(z.x + rnd(-1, 1) * z.r, z.y + rnd(0, z.r * 2), random() < 0.5 ? GOLD : FIRE, { vx: rnd(-90, 90), vy: 70, r: 7, life: 0.5 }); }
+  if (z.k === 'fwall') { const q = min(1, z.t, (5 - z.t) * 4 + 0.3); x.globalAlpha = 0.8 * q; x.drawImage(glowOf(FIRE), -60, Y - z.h * 2, W + 120, z.h * 4); x.globalAlpha = 0.95; for (let i = 0; i < 26; i++) flame((i + 0.5) * W / 26 + sin(i * 7) * 5, sy(z.y + sin(i * 5.3) * z.h * 0.7) + 6, 34, (40 + (i * 13) % 22) * q, t + i * 0.37); x.globalAlpha = 1; }
+  if (z.k === 'twister') { // dust while it is empty, flame by flame as it swallows; the caught arrows go round in it
+    const q = min(1, z.t * 2), f = min(1, z.fu), w = min(1, f * 1.6), mixed = (a, c) => `rgb(${a.map((v, i) => floor(lerp(v, c[i], w)))})`;
+    if (z.goo > 0) { x.globalAlpha = 0.6 * q; x.fillStyle = '#2b1a10'; x.beginPath(); x.ellipse(X, Y, z.r * 1.15, z.r * 0.6, 0, 0, TAU); x.fill(); x.globalAlpha = 1; }
+    lit(f > 0.08 ? FIRE : '215,200,165', X, Y, z.r * (1.1 + 0.6 * f), (0.25 + 0.6 * f) * q);
+    for (let i = 0; i < 10; i++) {
+      const u = i / 9, r = z.r * (0.2 + 0.85 * u), Xi = X + sin(t * 7 + i * 0.6) * 7 * u, Yi = Y - u * z.r * 2.3, c = min(3, floor(u * 4)), a = t * 11 + i * 1.3;
+      x.globalAlpha = q * (0.3 + 0.2 * w); x.fillStyle = mixed([70, 62, 50], [90, 29, 8]); x.beginPath(); x.ellipse(Xi, Yi, r + 3, r * 0.32 + 3, 0, 0, TAU); x.fill();
+      x.globalAlpha = (0.5 + 0.35 * w - u * 0.25) * q; x.fillStyle = mixed([[238, 230, 208], [214, 202, 172], [184, 170, 140], [150, 138, 114]][c], [[255, 240, 168], [255, 208, 74], [255, 154, 42], [255, 106, 26]][c]); x.beginPath(); x.ellipse(Xi, Yi, r, r * 0.32, 0, 0, TAU); x.fill();
+      x.globalAlpha = 0.9 * q; x.strokeStyle = z.goo > 0 && i % 3 === 1 ? '#3a2416' : mixed(i % 2 ? [250, 245, 228] : [160, 146, 118], i % 2 ? [255, 224, 138] : [255, 122, 31]); x.lineWidth = 4; x.beginPath(); x.ellipse(Xi, Yi, r, r * 0.32, 0, a, a + 2.2); x.stroke();
+    }
+    x.globalAlpha = q; for (let i = 0; i < min(8, z.spun || 0); i++) { const u = 0.3 + (i * 0.23) % 0.65, r = z.r * (0.3 + 0.85 * u), a = t * 13 + i * 2.1, Xi = X + cos(a) * r, Yi = Y - u * z.r * 2.3 + sin(a) * r * 0.32, tx = -sin(a), ty = cos(a) * 0.32; x.lineCap = 'round'; for (const [w1, c1] of [[7, '#1a1420'], [4, '#ffe08a']]) { x.lineWidth = w1; x.strokeStyle = c1; x.beginPath(); x.moveTo(Xi - tx * 12, Yi - ty * 12); x.lineTo(Xi + tx * 12, Yi + ty * 12); x.stroke(); } lit(FIRE, Xi + tx * 12, Yi + ty * 12, 13, q); }
+    x.globalAlpha = 1; if (random() < 0.2 + 0.5 * f) puff(z.x + rnd(-1, 1) * z.r, z.y + rnd(0, z.r * 2), f < 0.1 ? '200,188,160' : random() < 0.5 ? GOLD : FIRE, { vx: rnd(-90, 90), vy: 70, r: 7, life: 0.5 });
+  }
   if (z.k === 'orb') { const y = Y - 20; add2(() => { lit(VOLT, X, y, 74 + sin(t * 20) * 5, 0.9); lit(PALE, X, y, 30); for (let i = 0; i < 4; i++) { const a = t * 3 + i * 1.57 + z.ph; bolt([[X, y], [X + cos(a) * 46, y + sin(a) * 40]], VOLT, 0.7, 0.9, t * 12 + i); } }); blob(x, X, y, 11, '#f4f2ff'); }
   if (z.k === 'lance') { const c = cos(z.a), n = -sin(z.a); add2(() => { for (const [w, l, o] of [[z.w * 1.7, 190, 0.22], [z.w * 0.8, 150, 0.4], [9, 110, 0.9]]) { x.lineCap = 'round'; x.lineWidth = w; x.strokeStyle = `rgba(255,205,90,${o})`; x.beginPath(); x.moveTo(X - c * l, Y - n * l); x.lineTo(X, Y); x.stroke(); } }); dart(x, X - c * 96, Y - n * 96, X + c * 34, Y + n * 34, 2); }
 }
@@ -183,7 +202,7 @@ function tower(s, i, t) {
   if (q.lv > 2.4) add2(() => lit(from(q.k), X, Y - 22, 40 + q.lv * 4, 0.45));
   if (q.k === 'cannon' || q.k === 'ballista') { const f = q.k === 'cannon' ? (at < 0.16 ? 2 : at < 0.5 ? 3 : 0) : at < 0.12 ? 2 : at < 0.8 ? 3 : 1, o = q.k === 'cannon' ? 0 : 512; x.drawImage(I.m, o + (f & 1) * 256, (f >> 1) * 256, 256, 256, X - Z / 2, Y - Z * 0.83 + recoil, Z, Z); return; }
   const z = Z * 0.74; icon(x, BLOWS[q.k].ico, X - z / 2, Y - z * 0.9 + recoil * 0.5, z);
-  if (q.k === 'fire') { const h = at < 0.2; flame(X - 9, Y - z * 0.5, 24, h ? 44 : 30, t); flame(X + 8, Y - z * 0.5, 26, h ? 50 : 34, t + 1.3); } else if (at < 0.2) add2(() => lit(from(q.k), X, Y - z * 0.5, 44));
+  if (q.k === 'fire') { const h = at < 0.2; flame(X - 9, Y - z * 0.5, 24, h ? 44 : 30, t); flame(X + 8, Y - z * 0.5, 26, h ? 50 : 34, t + 1.3); } else if (at < 0.2) add2(() => lit(from(q.k), X, Y - z * 0.5, 44)); if (q.k === 'pylon') add2(() => lit(BEAM, X, Y - z * 0.62, 24 + sin(t * 5 + i) * 4 + (at < 0.9 ? 16 : 0), 0.8));
 }
 const man = (im, X, Y, Z, hit) => x.drawImage(im, hit ? 384 : 0, 0, 384, 384, X - Z / 2, Y - Z * 0.93 + (hit ? 2 : 0), Z, Z);
 function bolt(p, col, w, o, n) { // a jagged line on the screen, new at every look
@@ -213,6 +232,12 @@ const LIGHT = { // R, those that shine
   ray(r, q) { const c = cos(r.a), n = sin(r.a), f = q * 1500, o = 1 - q; for (const [w, al, l] of [[r.w * 2, 0.25, 420], [r.w, 0.5, 340], [8, 1, 220]]) { x.strokeStyle = `rgba(255,${w < 10 ? '250,220' : '190,80'},${al * o})`; x.lineWidth = w; x.beginPath(); x.moveTo(r.x0 + c * max(0, f - l), sy(40 + n * max(0, f - l))); x.lineTo(r.x0 + c * f, sy(40 + n * f)); x.stroke(); } },
   ring(r, q) { const k = 1 - (1 - q) ** 3; x.globalAlpha = 1 - q; x.strokeStyle = `rgb(${r.col})`; x.lineWidth = r.w * (1 - q) + 1; x.beginPath(); x.ellipse(r.x, sy(r.y), r.r * k, r.r * k * ky, 0, 0, TAU); x.stroke(); x.globalAlpha = 1; },
 };
+function beam(z, t) { // thin when one burns there, as thick as an arm when a dozen do
+  const q = min(1, z.t * 6, z.act ? (4 - z.t) * 8 + 0.2 : 1), X0 = z.x0, Y0 = wallY - 20, X = z.x, Y = sy(z.y) - 12, w = (z.act ? 5 : 3) + min(10, z.n) * (z.act ? 1.1 : 0.75) + sin(t * 40) * 0.8;
+  const line = (ax, ay, bx, by, k) => { x.lineCap = 'round'; for (const [m, col, o] of [[4, '255,60,30', 0.28], [2.1, '255,66,36', 0.85], [0.9, '255,238,214', 1]]) { x.lineWidth = w * m * k; x.strokeStyle = `rgba(${col},${o * q})`; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); } };
+  line(X0, Y0, X, Y, 1); lit(BEAM, X0, Y0, 26 + w * 2, q); lit(BEAM, X, Y, z.r * (z.n ? 1.25 : 0.5), 0.75 * q); lit('255,240,210', X, Y, 10 + w * 1.6, q); if (z.n) ell(X, Y + 12, z.r * (0.8 + 0.08 * sin(t * 18)), 3, '#ffb08a', 0.7 * q);
+  if (z.rays) for (const [ax, ay, e] of z.rays) if (!e.dead) line(ax, sy(ay) - 34, e.x, sy(e.y) - 14, 0.55); if (z.n && random() < 0.6) puff(z.x + rnd(-0.5, 0.5) * z.r, z.y + 6, random() < 0.5 ? GOLD : BEAM, { vx: rnd(-70, 70), vy: rnd(60, 170), g: 200, r: 7, life: 0.4 });
+}
 const TINT = { ball: FIRE, bird: FIRE, ice: ICE };
 function shot(s, a, t) {
   const X = s.x - s.vx * DT * (1 - a), Y = sy(s.y - s.vy * DT * (1 - a)) - 14, ux = cos(s.a), uy = -sin(s.a), hot = s.lit || s.flame, col = TINT[s.k] || (hot ? FIRE : s.rime ? ICE : s.spark ? VOLT : GOLD);
@@ -239,6 +264,7 @@ function draw(a, t, dt) {
   tower('left', 0, t); tower('right', 1, t);
   const hot = S.heroAtk > 0.45, Z = 104 + (S.hero.legend ? 26 : S.hero.path ? 14 : S.picks > 1 ? 6 : 0); add2(() => lit(hue(), HERO, wallY + 8, hot ? 66 : 54, 0.5)); man(I[look()], HERO, wallY + 52, Z, hot);
   add2(() => { x.lineCap = 'round'; for (const s of S.shots) shot(s, a, t); for (const p of P) if (p.chip === undefined && !p.dark) { const q = p.t / p.life, r = p.r * (0.6 + 0.5 * q); x.globalAlpha = (1 - q) * 0.9; x.drawImage(glowOf(p.col), p.x - r, sy(p.y) - r, r * 2, r * 2); } x.globalAlpha = 1; for (const r of R) LIGHT[r.k]?.(r, r.t / r.life); });
+  for (const z of S.zones) if (z.k === 'beam') beam(z, t);
   x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#152238'; for (const n of N) { const q = n.t / 0.75, Y = sy(n.y) - 40 - q * 26; x.globalAlpha = min(1, (1 - q) * 2.2); x.font = `900 ${n.big ? 19 : 14}px system-ui`; x.strokeText(n.n, n.x + n.dx, Y); x.fillStyle = `rgb(${from(n.src) === FIRE ? '255,207,112' : from(n.src) === GOLD ? '255,245,205' : '205,225,255'})`; x.fillText(n.n, n.x + n.dx, Y); } x.globalAlpha = 1;
 }
 function tickFx(dt) {
@@ -272,11 +298,16 @@ function face(c) { // a card: picture, name, text, and whose it is
   if (c.form) return c.new ? [`${BLOWS[c.k].name}: ${FORM[c.form][0].toLowerCase()}`, `${BLOWS[c.k].text} ${FORM[c.form][1]}`, FORM[c.form][2], ''] : [...FORM[c.form], `${at0}: ${BLOWS[c.k].name}`];
   if (c.more) return [...T.power, c.seat === 'hero' ? [look()] : BLOWS[c.k].ico, at0]; const b = BLOWS[c.k]; return [b.name, b.text, b.ico, ''];
 }
+const ids = (c) => [c.way, c.spec, c.path && S.hero.k + c.path, c.form, c.k].filter(Boolean), iconOf = (k) => BLOWS[k]?.ico || SPEC[k]?.[2] || WAY[k]?.[2] || FORM[k]?.[2] || [k + (S.hero.legend ? 4 : 3)];
+function links(c) { // what it goes with, of all that is on the wall already: two at the most
+  if (c.more || c.legend) return []; const mine = c.way ? [c.way] : ids(c), seen = new Set(), have = new Set([S.skill.h1.k, ...S.taken.flatMap(ids)]), l = [];
+  for (const [a, b, text] of LINK) for (const [p, q] of [[a, b], [b, a]]) if (mine.includes(p) && have.has(q) && !mine.includes(q) && !seen.has(q) && l.length < 2) { seen.add(q); l.push([iconOf(q), text]); } return l;
+}
 function cardScreen() {
   const n = S.picks + 1, c0 = S.offer[0], title = !c0.new && !c0.path && !c0.legend ? T.grow : c0.path ? T.path : c0.legend ? T.legend : c0.seat === 'hero' ? T.skill : T.seat[c0.seat], s = screen(title); $('word').className = ''; s.firstChild.after(el('p', 'held', T.held(S.wave))); if (n === 3) s.append(el('p', '', T.opens)); s.classList.add('lock'); setTimeout(() => s.classList.remove('lock'), 350);   // the thumb was busy on the buttons
   S.offer.forEach((c, i) => {
     const b = pick(...((v) => [v[2], v[0], v[1], v[3]])(face(c)));
-    b.onclick = () => { if (!S || S.pause !== 'card') return; const was = S.cap(); sound('star', 0.5, 1.2); S.pick(i); hide(); slots(); go(); if (S.cap() > was) tip((S.cap() < 5 ? T.more : T.five)(S.cap()), 4); else if (n === 1) tip(T.seals, 5); else if (n === 2) tip(T.aim, 5); }; s.append(b);
+    b.onclick = () => { if (!S || S.pause !== 'card') return; const was = S.cap(); sound('star', 0.5, 1.2); S.pick(i); hide(); slots(); go(); if (S.cap() > was) tip((S.cap() < 5 ? T.more : T.five)(S.cap()), 4); else if (n === 1) tip(T.seals, 5); else if (n === 2) tip(T.aim, 5); }; for (const [ico, text] of links(c)) { const r = el('div', 'link'); r.append(art(ico, 60), el('span', '', text)); b.lastChild.append(r); } s.append(b);
   });
   s.append(el('div', 'fill'));
 }
@@ -304,7 +335,7 @@ addEventListener('pointerup', (e) => { if (!aim || aim.id !== e.pointerId) retur
 addEventListener('pointercancel', (e) => { if (aim?.id === e.pointerId) drop(); }); addEventListener('blur', drop);
 
 // ---- the loop
-let last = 0, acc = 0, clock = 0, ended = 0, bt = 0;
+let frames = 0, last = 0, acc = 0, clock = 0, ended = 0, bt = 0;
 const set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; if (k === 'text') e.textContent = v; else e.style.transform = v; } };
 const wi = $('wall').children, ti = $('time').children, bi = $('boss').children[0], pips = Array.from({ length: 6 }, () => { const i = el('i'); $('pow').append(i); return i; });
 function frame(now) {
@@ -316,7 +347,7 @@ function frame(now) {
     if (tipT > 0 && (tipT -= dt) <= 0) $('hint').textContent = '';
     set(wi[0], 'tr', `scaleX(${(S.wall / 100).toFixed(3)})`); set(wi[1], 'text', T.wall(Math.ceil(S.wall))); set(ti[0], 'tr', `scaleX(${S.progress().toFixed(3)})`); set(ti[1], 'text', T.wave(S.wave, WAVES));
     $('boss').hidden = !S.boss; if (S.boss) set(bi, 'tr', `scaleX(${max(0, S.boss.hp / S.boss.max).toFixed(3)})`);
-    const cap = S.cap(); pips.forEach((p, i) => { p.hidden = i >= cap; p.classList.toggle('full', i < S.seals); }); for (const s of SLOTS) BTN[s].classList.toggle('on', !!S.kindOf(s) && S.seals > 0);
+    const cap = S.cap(); pips.forEach((p, i) => { p.hidden = i >= cap; p.classList.toggle('full', i < S.seals); }); for (const s of SLOTS) BTN[s].classList.toggle('on', !!S.kindOf(s) && S.seals > 0); if (frames++ % 12 === 0) { const q = S.prime(); for (const s of SLOTS) BTN[s].classList.toggle('prime', s === q); }
     $('hurt').style.opacity = red.toFixed(2);
     if (S.over && (ended += dt) > 1.6) { ended = -1e9; endScreen(S.over === 'won'); }
   }
