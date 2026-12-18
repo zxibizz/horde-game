@@ -33,7 +33,7 @@ export const LEVELS = [
 ];
 export const WAYS = { pylon: ['sweep', 'prism', 'melt'] };
 // experience: what each is worth, and how much the next level asks for. The first ones come within seconds
-export const XP = { goblin: 1, bat: 1.3, runner: 2, bomber: 2, armor: 3, shaman: 4, troll: 14, boss: 0, ram: 0, witch: 0 }, NEED = (n) => Math.round(4 + 3.7 * (n - 1));
+export const XP = { goblin: 1, bat: 1.3, runner: 2, bomber: 2, armor: 3, shaman: 4, troll: 14, boss: 0, ram: 0, witch: 0 }, NEED = (n) => Math.round(14 + 5 * (n - 1) + 0.5 * (n - 1) ** 2), BREATH = 7;   // no sooner than this after the last card: time to see what it has changed
 // the horde in twelve stages, each harder, one right after another: second, how many of whom, where (left, centre, right). g goblin, f bat, v rider, b bomber, a armour, s shaman, t troll, K chief
 const WHO = { g: 'goblin', f: 'bat', v: 'runner', b: 'bomber', a: 'armor', s: 'shaman', t: 'troll' };
 const SCORE = {
@@ -54,8 +54,9 @@ const SCORE = {
   ],
 };
 // how hard: the horde's health at the start by level, how it grows from wave to wave, how many more of them; how far the wall shoots; a blow that has struck rests so many seconds
-export const HARD = { hp: [1.33, 1.17, 1.1], up: [1.42, 1.9, 2.3], up2: 0.08, many: 1 }, FAR = 360, SEAL = 9, REST = 15;   // a seal comes back in so many seconds
+export const HARD = { hp: [1.22, 1.17, 1.1], up: [0.55, 1.5, 1.2], up2: 0.08, many: 1, grow: 3 }, FAR = 360, SEAL = 7.5, REST = 15;   // a seal comes back in so many seconds
 // the pace: a squad to every beat, whatever has become of those before it, and all at an even slow step; the very first trot in, and so does whoever comes to an empty field
+export const RAY = { own: 15, act: 44 };   // the grown pylon: a stroke of its own and a stroke of the blow
 export const PACE = { beat: 2.15, quick: 0.04, step: 0.8, run: 160, lead: [1.9, 1.5, 1.1], left: 4, gap: 0.9 };
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
@@ -84,7 +85,7 @@ export const waveOf = (level, n) => {
 
 export function makeBattle({ level = 0, seed = 1 } = {}) {
   const R = rng(seed * 7919 + 3), Lv = LEVELS[level], EL = Lv.hero;
-  const S = { level, t: 0, stage: 0, wt: 0, rank: 1, xp: 0, need: NEED(1), rise: 0, e: [], shots: [], zones: [], ev: [], wall: 100, over: null, pause: null, offer: [], boss: null, done: 0, kills: 0, seals: 3, mana: 0, rage: 0, heroAtk: 0, rest: {}, towerAtk: [0, 0], passAtk: [0, 0, 0, 0, 0, 0], picks: 0, taken: [],
+  const S = { level, t: 0, stage: 0, wt: 0, rank: 1, xp: 0, need: NEED(1), since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: 100, over: null, pause: null, offer: [], boss: null, done: 0, kills: 0, seals: 3, mana: 0, rage: 0, heroAtk: 0, rest: {}, towerAtk: [0, 0], passAtk: [0, 0, 0, 0, 0, 0], picks: 0, taken: [],
     hero: { k: Lv.hero, lv: 1, path: null, legend: null, cd: 0.5, n: 0 }, skill: { h1: { k: Lv.skills[0], form: [] }, h2: null, h3: null },
     tower: { left: null, right: null }, pass: { men: 0, lv: 1, spec: [], cd: [0, 0, 0, 0, 0, 0], n: [0, 1, 2, 3, 4, 5] },
     stat: { best: 0, n: 0, lost: {}, by: {}, blow: 0, used: {}, all: 0 } };
@@ -92,7 +93,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
   const seen = {}, ev = (type, o = {}) => S.ev.push({ type, ...o }), at = (t, f) => later.push({ at: S.t + t, f });
   const tough = () => HARD.hp[level] * Math.min(1, 0.4 + 0.1 * (S.stage - 1)) * (1 + HARD.up[level] * (S.stage - 1) + HARD.up2 * (S.stage - 1) ** 2), might = () => 0.86 * Math.max(1, tough() / HARD.hp[level]) ** 0.78;    // the horde hardens; the blows follow it, not all the way
   const pw = (q) => 1.1 + 0.48 * (q.lv - 1), pm = (q) => 1.3 * pw(q), has = (q, w) => q.ways.includes(w), spec = (w) => S.pass.spec.includes(w), form = (f) => ['h1', 'h2', 'h3'].some((s) => S.skill[s]?.form.includes(f));
-  S.cap = () => (S.rank < 7 ? 3 : S.rank < 15 ? 4 : 5) + (S.hero.legend === 'zeal' ? 1 : 0);
+  S.cap = () => (S.rank < 5 ? 3 : S.rank < 10 ? 4 : 5) + (S.hero.legend === 'zeal' ? 1 : 0);
   const mates = (k) => [S.tower.left, S.tower.right].filter((q) => q?.k === k);
   const each = (f) => { for (const e of S.e) if (!e.dead) f(e); };
   const around = (x, y, r, f) => each((e) => { const d = hyp(e.x - x, e.y - y); if (d < r + e.r * 0.6) f(e, d); });
@@ -217,18 +218,21 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
   const bow = (x, y, b, d, o = {}) => shoot(x, y, b, { k: 'arrow', v: 600, d, light: 1, src: 'pass', ...o });
   const lob = (x0, x, y, o, i) => { x = clamp(x, 14, W - 14); y = clamp(y, 22, LEN - 20); ev('lob', { i, x0, x, y, big: o.big }); at(0.55, () => S.zones.push({ k: 'mine', x, y, t: 8, ph: R() * 6, src: 'tinker', ...o })); };
   const wolf = (x, o) => S.zones.push({ k: 'wolf', x, y: 22, t: 4.5, v: 190 + R() * 30, ph: R() * 6, hit: new Set(), left: 7, src: 'druid', ...o });
-  const span = (i) => (i ? [1.5, 2.95] : [1.64, 0.19]);   // from straight up to almost along the wall
-  const sweep = (i, o) => { const [a, b] = span(i); S.zones.push({ k: 'sweep', i, x0: TOWER[i], y0: 74, a, from: a, to: b, n: 0, src: 'pylon', hit: new Set(), ...o }); };
+  const sweep = (i, p, half, o) => { // through the point p, from a little on the one side of it to a little on the other
+    const c = Math.atan2(Math.max(20, p.y - 44), p.x - TOWER[i]), h = clamp(half / Math.max(60, hyp(p.x - TOWER[i], p.y - 44)), 0.1, 0.4), s = p.x > TOWER[i] ? 1 : -1;
+    S.zones.push({ k: 'sweep', i, x0: TOWER[i], y0: 74, a: c + h * s, from: c + h * s, to: c - h * s, n: 0, src: 'pylon', hit: new Set(), ...o });
+  };
+  const other = (b) => blaze(FAR + 20, 50, (e) => hyp(e.x - b.x, e.y - b.y) > 95);   // a second crowd, away from the first
   const MATE = {
-    // the pylon: its beam goes where the most of them burn; the more burn there, the thicker it is. Grown up, it burns through to the horizon, from side to side
+    // the pylon: its beam goes where the most of them burn; the more burn there, the thicker it is. Grown up, it burns through to the horizon and draws a narrow strip across that crowd
     pylon(q, x, i) {
       if (has(q, 'sweep')) {
-        if (!S.e.some((e) => !e.dead && e.y < FAR)) return 0.2; const o = { t: 1.5, dur: 1.5, d: 9 * pw(q), w: 9, melt: has(q, 'melt') };
-        S.towerAtk[i] = 1; ev('beam', { i }); sweep(i, o); if (has(q, 'prism')) { const [a, b] = span(i); sweep(i, { ...o, a: b, from: b, to: a }); } return 3.1;
+        const b = blaze(FAR + 20, 50) || aim(x, FAR); if (!b) return 0.2; const o = { t: 1.1, dur: 1.1, d: RAY.own * pw(q), w: 9, melt: has(q, 'melt') };
+        S.towerAtk[i] = 1; ev('beam', { i }); sweep(i, b, 42, o); if (has(q, 'prism')) { const c = other(b); if (c) sweep(i, c, 42, o); } return 2.4;
       }
       const b = blaze(FAR + 20, 50) || aim(x, FAR); if (!b) return 0.2; S.towerAtk[i] = 1;
       const go = (e) => S.zones.push({ k: 'beam', x0: x, y0: 74, x: e.x, y: e.y, to: e, r: 48, t: ripe(e) ? 0.85 : 0.3, d: 15 * pw(q), n: 0, melt: has(q, 'melt'), src: 'pylon' });
-      go(b); ev('beam', { i }); if (has(q, 'prism')) { const c = blaze(FAR + 20, 50, (e) => hyp(e.x - b.x, e.y - b.y) > 95); if (c) go(c); } return 1.5;
+      go(b); ev('beam', { i }); if (has(q, 'prism')) { const c = other(b); if (c) go(c); } return 1.5;
     },
     // the tinker: bombs on the way of the crowd. Among the branded they go off much harder
     tinker(q, x, i) {
@@ -262,7 +266,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
 
   // ---- the blows: each is a thing that happens on the field for some seconds, not a flash
   S.kindOf = (s) => (s === 'wall' ? (S.pass.men ? 'volley' : null) : s[0] === 'h' ? S.skill[s]?.k : S.tower[s]?.k) || null;
-  S.blow = (s) => (S.kindOf(s) === 'pylon' && has(S.tower[s], 'sweep') ? { shape: 'all' } : BLOW[S.kindOf(s)]);   // what it covers as it has grown
+  S.blow = (s) => BLOW[S.kindOf(s)];
   S.ready = (s) => !!S.kindOf(s) && !S.over && !S.pause && S.seals > 0 && gate <= 0 && !(S.rest[s] > 0);
   const from = (s) => (s === 'left' ? [TOWER[0], 40] : s === 'right' ? [TOWER[1], 40] : [HERO, 30]);
   const hits = (s, x, y, f) => {
@@ -324,7 +328,7 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     storm(x, y, m, o) { for (let i = 0; i < 14; i++) at(i * 0.14, () => { const l = []; around(x, y, BLOW.storm.r, (e) => l.push(e)); const e = l[Math.floor(R() * l.length)], px = e ? e.x : x + (R() - 0.5) * 160, py = e ? e.y : y + (R() - 0.5) * 120; ev('sky', { x: px, y: py }); around(px, py, 36, (p) => { hurt(p, 34 * m * (ripe(p) ? 1.4 : 1), 'storm', o); over(p, 12 * m, o); stun(p, 0.3); }); }); },
     pylon(x, y, m, o, s) {
       const q = S.tower[s], i = s === 'left' ? 0 : 1; ev('beam', { i, act: 1 });
-      if (has(q, 'sweep')) { const l = { t: 4.2, dur: 1.4, d: 25 * m, w: 17, melt: has(q, 'melt'), act: 1, tally: o.tally }; sweep(i, l); if (has(q, 'prism')) { const [a, b] = span(i); sweep(i, { ...l, d: 17 * m, a: b, from: b, to: a }); } return; }
+      if (has(q, 'sweep')) { const l = { t: 4, dur: 1, d: RAY.act * m, w: 15, melt: has(q, 'melt'), act: 1, tally: o.tally }, c = has(q, 'prism') && other({ x, y }); sweep(i, { x, y }, 62, l); if (c) sweep(i, c, 62, { ...l, d: l.d * 0.7 }); return; }
       S.zones.push({ k: 'beam', x0: TOWER[i], y0: 74, x, y, r: 58, t: 4, d: 10 * m, n: 0, melt: has(q, 'melt'), act: 1, src: 'pylon', tally: o.tally });
     },
     frost(x, y, m, o) { ev('blizzard', { x, y, r: 94 }); for (let i = 0; i < 5; i++) at(i * 0.4, () => around(x, y, 94, (e) => { hurt(e, 17 * m, 'frost', o); if (i === 1) freeze(e, 2.6); else e.slow = Math.max(e.slow, 1.5); })); },
@@ -392,10 +396,10 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     if (hot && EL !== 'fire') { around(z.x, z.y, r, (e) => brand(e, 'tinker')); if (EL === 'storm') { const l = []; around(z.x, z.y, r * 1.5, (e) => l.push(e)); for (const e of l.slice(0, 5)) ev('bolt', { pts: [[z.x, z.y + 8], [e.x, e.y + 14]], src: 'hero', thin: 1 }); } }
     for (const f of S.zones) if (f.k === 'mine' && f !== z && !f.gone && hyp(f.x - z.x, f.y - z.y) < r) at(0.09, () => { f.fuse = 1; });
   }
-  function comb(z, dt) { // the great beam: through everybody to the horizon, from side to side; a twister on its way throws it about
+  function comb(z, dt) { // the great beam: through everybody to the horizon, to and fro in a narrow strip; a twister on its way throws it about
     const u = (z.dur - z.t % z.dur) / z.dur, pass = Math.floor((z.t - 1e-6) / z.dur); if (pass !== z.pass) { if (z.pass !== undefined) [z.from, z.to] = [z.to, z.from]; z.pass = pass; z.hit.clear(); }
     z.a = z.from + (z.to - z.from) * (z.t <= 0 ? 1 : u); const c = Math.cos(z.a), n = Math.sin(z.a), o = { act: z.act, tally: z.tally }, off = (p) => { const dx = p.x - z.x0, dy = p.y - z.y0 + 30; return dx * c + dy * n < 0 ? 1e9 : Math.abs(-dx * n + dy * c); };
-    z.n = Math.max(0, z.n - dt * 12); each((e) => { if (z.hit.has(e) || e.y > LEN + 10 || off(e) > z.w + e.r * 0.5) return; z.hit.add(e); const hot = ripe(e); z.n = Math.min(8, z.n + (hot ? 2 : 1)); hurt(e, z.d * (hot ? 1.6 : 1) * (z.melt && (KIND[e.k].big || e.k === 'armor') ? 2 : 1), 'pylon', o); ev('sear', { x: e.x, y: e.y, hot }); brand(e, 'pylon', o); });
+    z.n = Math.max(0, z.n - dt * 12); each((e) => { if (z.hit.has(e) || e.y > LEN + 10 || off(e) > z.w + e.r * 0.5) return; z.hit.add(e); const hot = ripe(e) && e.burnSrc !== 'pylon'; z.n = Math.min(8, z.n + (hot ? 2 : 1)); hurt(e, z.d * (!hot ? 0.7 : EL === 'storm' ? 0.8 + 0.2 * Math.min(6, e.load) : z.act ? 2.3 : 1.6) * (z.melt && (KIND[e.k].big || e.k === 'armor') ? 2 : 1), 'pylon', o); ev('sear', { x: e.x, y: e.y, hot }); if (!z.act) brand(e, 'pylon', o); });
     z.rays = null; const w = S.zones.find((q) => q.k === 'twister' && off(q) < q.r); if (w) { if (z.act) w.fu += 0.7 * dt; else w.warm?.(0.3 * dt); z.rt = (z.rt || 0) - dt; const s = S.e.filter((e) => !e.dead && e.y < LEN && hyp(e.x - w.x, e.y - w.y) < 210).sort((a, b) => hyp(b.x - w.x, b.y - w.y) - hyp(a.x - w.x, a.y - w.y)).slice(0, 6); z.rays = s.map((e) => [w.x, w.y, e]); if (z.rt <= 0) { z.rt = 0.12; for (const e of s) { hurt(e, z.d * 0.45, 'pylon', { ...o, soft: 1 }); brand(e, 'pylon', o); } } }
   }
 
@@ -442,8 +446,8 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     if (e.show > 0) e.show -= dt; return 1;
   }
 
-  // ---- the cards: at some levels everyone is asked the same, so that the great choices come to all; between them, three cards for three different seats
-  const ASK = { 1: 'skill', 2: 'left', 4: 'path', 6: 'lway', 7: 'right', 9: 'skill', 11: 'rway', 13: 'legend' };
+  // ---- the cards: at some levels everyone is asked the same, so that the great choices come to all; between them, three cards, for different seats while those have something new
+  const ASK = { 1: 'skill', 2: 'left', 4: 'path', 5: 'lway', 6: 'right', 8: 'skill', 9: 'rway', 11: 'legend' };
   const mix = (l) => l.map((v) => [R(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
   const skills = (f) => { const s = S.skill.h2 ? 'h3' : 'h2', l = Lv.skills.filter((k) => !['h1', 'h2', 'h3'].some((q) => S.skill[q]?.k === k)); return S.skill.h3 ? [] : l.length > 1 || !f ? l.map((k) => ({ seat: 'hero', skill: s, k, new: 1 })) : Lv.forms[l[0]].map((form) => ({ seat: 'hero', skill: s, k: l[0], form, new: 1 })); };
   const ways = (s) => { const q = S.tower[s]; return !q ? [] : WAYS[q.k] ? WAYS[q.k].filter((w) => !has(q, w)).map((way) => ({ seat: s, k: q.k, way })) : !q.path ? ['a', 'b'].map((path) => ({ seat: s, k: q.k, path })) : q.master ? [] : [{ seat: s, k: q.k, master: 1 }]; };
@@ -457,19 +461,23 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     const ask = ASK[S.picks + 1], l = ask === 'skill' ? skills(1) : ask === 'left' || ask === 'right' ? guests(ask) : ask === 'path' ? ['a', 'b'].map((p) => ({ seat: 'hero', path: p })) : ask === 'legend' ? ['might', 'zeal'].map((g) => ({ seat: 'hero', legend: g })) : ask === 'lway' ? ways('left') : ask === 'rway' ? ways('right') : [];
     if (l.length > 1) return l.slice(0, 3);
     const out = [], men = S.pass.men < 6 && { seat: 'wall', men: S.pass.men + 2 }, seats = mix(['hero', 'left', 'right', 'wall'].filter((s) => s === 'hero' || s === 'wall' || S.tower[s]));
-    if (men && (S.picks < 6 || R() < 0.7)) { out.push(men); if (!S.pass.men || R() < 0.6) seats.splice(seats.indexOf('wall'), 1); }   // archers are for hire till there are six
-    for (const s of seats) if (out.length < 3) out.push(mix(open(s))[0] || (s === 'wall' && !S.pass.men ? men : { seat: s, more: 1, k: s === 'hero' ? S.hero.k : s === 'wall' ? 'volley' : S.tower[s].k }));
-    return mix(out.filter((c, i) => out.indexOf(c) === i));
+    if (men && (S.picks < 10 || R() < 0.7)) { out.push(men); if (!S.pass.men || R() < 0.6) seats.splice(seats.indexOf('wall'), 1); }   // archers are for hire till there are six
+    const news = seats.map((s) => mix(open(s)));   // something new from each seat first, then a second thing from the same; plain strength only when nothing new is left
+    for (let i = 0; i < 4; i++) for (const l of news) if (out.length < 3 && l[i]) out.push(l[i]);
+    if (men && out.length < 3 && !out.includes(men)) out.push(men);
+    for (const s of seats) if (out.length < 3 && (s !== 'wall' || S.pass.men)) out.push({ seat: s, more: 1, k: s === 'hero' ? S.hero.k : s === 'wall' ? 'volley' : S.tower[s].k });
+    return mix(out);
   }
   S.pick = (i) => {
     const c = S.offer[i]; if (!c) return; S.offer = []; S.pause = null; S.picks++; S.taken.push(c);
-    if (c.seat === 'hero') { const h = S.hero; if (c.path) { h.path = c.path; h.lv++; } else if (c.legend) { h.legend = c.legend; if (c.legend === 'might') h.lv++; } else if (c.skill) { S.skill[c.skill] ||= { k: c.k, form: [] }; if (c.form) S.skill[c.skill].form.push(c.form); h.lv += 0.5; } else h.lv += 1; }
-    else if (c.seat === 'wall') { const p = S.pass; if (c.men) { p.men = c.men; p.lv += 0.3; p.cd = p.cd.map((_, j) => 0.2 + j * 0.15); } else if (c.spec) { p.spec.push(c.spec); p.lv += 0.6; } else p.lv += 1.2; }
-    else if (c.new) S.tower[c.seat] = { k: c.k, lv: 1.3, path: null, master: 0, ways: [], cd: 0.5, n: 0 }; else { const q = S.tower[c.seat]; q.lv += c.more || c.master ? 1 : 0.7; if (c.way) q.ways.push(c.way); if (c.path) q.path = c.path; if (c.master) q.master = 1; }
+    if (c.seat === 'hero') { const h = S.hero; if (c.path) { h.path = c.path; h.lv += HARD.grow; } else if (c.legend) { h.legend = c.legend; if (c.legend === 'might') h.lv += HARD.grow; } else if (c.skill) { S.skill[c.skill] ||= { k: c.k, form: [] }; if (c.form) S.skill[c.skill].form.push(c.form); h.lv += 0.5 * HARD.grow; } else h.lv += HARD.grow * (c.more ? 1 : 0.6); }
+    else if (c.seat === 'wall') { const p = S.pass; if (c.men) { p.men = c.men; p.lv += 0.3 * HARD.grow; p.cd = p.cd.map((_, j) => 0.2 + j * 0.15); } else if (c.spec) { p.spec.push(c.spec); p.lv += 0.6 * HARD.grow; } else p.lv += 1.2 * HARD.grow; }
+    else if (c.new) S.tower[c.seat] = { k: c.k, lv: 1.3, path: null, master: 0, ways: [], cd: 0.5, n: 0 }; else { const q = S.tower[c.seat]; q.lv += HARD.grow * (c.more || c.master ? 1 : 0.7); if (c.way) q.ways.push(c.way); if (c.path) q.path = c.path; if (c.master) q.master = 1; }
     ev('picked', { seat: c.seat });
   };
   const ROAD = Array.from({ length: STAGES }, (_, i) => waveOf(level, i + 1)), ALL = ROAD.reduce((a, l) => a + l.length, 0); let gone = 0;
   function nextStage() { S.stage++; S.wt = 0; came = 0; queue = ROAD[S.stage - 1].map((g) => ({ ...g })); if (S.stage === STAGES) ev('last'); }
+  S.fill = () => (S.rise ? 1 : Math.min(1, S.xp / S.need, S.since / BREATH));   // the bar of experience: full only when the card comes
   S.progress = () => gone / ALL;   // how far the horde has come, the chief at its end
   nextStage();
 
@@ -479,8 +487,8 @@ export function makeBattle({ level = 0, seed = 1 } = {}) {
     S.heroAtk = Math.max(0, S.heroAtk - dt * 4); for (const l of [S.towerAtk, S.passAtk]) for (let i = 0; i < l.length; i++) l[i] = Math.max(0, l[i] - dt * 4); if (S.rage > 0) S.rage -= dt; for (const s of SLOTS) if (S.rest[s] > 0) S.rest[s] -= dt;
     const due = later.filter((l) => l.at <= S.t); later = later.filter((l) => l.at > S.t); for (const l of due) if (!S.over) l.f();
     if (S.seals < S.cap()) { S.mana += dt / SEAL; if (S.mana >= 1) { S.mana = 0; S.seals++; ev('seal'); } } else S.mana = 0;
-    if (!S.rise && !S.done && S.xp >= S.need) { S.rise = 0.4; ev('rank', { n: S.rank + 1 }); }   // a moment to see the blow that brought it
-    else if (S.rise > 0 && (S.rise -= dt) <= 0) { S.rise = 0; if (!S.done) { S.xp -= S.need; S.rank++; S.need = NEED(S.rank); S.seals = Math.min(S.cap(), S.seals + 1); S.wall = Math.min(100, S.wall + 4); S.offer = makeOffer(); S.pause = 'card'; ev('card'); return; } }
+    S.since += dt; if (!S.rise && !S.done && S.xp >= S.need && S.since >= BREATH) { S.rise = 0.4; ev('rank', { n: S.rank + 1 }); }   // a moment to see the blow that brought it
+    else if (S.rise > 0 && (S.rise -= dt) <= 0) { S.rise = 0; if (!S.done) { S.xp -= S.need; S.since = 0; S.rank++; S.need = NEED(S.rank); S.seals = Math.min(S.cap(), S.seals + 1); S.wall = Math.min(100, S.wall + 6); S.offer = makeOffer(); S.pause = 'card'; ev('card'); return; } }
     let alive = S.e.reduce((a, e) => a + (e.dead ? 0 : 1), 0);
     while (queue.length && (queue[0].t <= S.wt || alive <= PACE.left && S.wt > came + PACE.gap)) { const g = queue.shift(); gone++; const d = g.t - S.wt; if (d > 0) for (const q of queue) q.t -= d; group(g); alive += g.n; came = S.wt; }   // few left: the next come at once
     if (!queue.length && !S.done && S.stage < STAGES && (S.wt > came + PACE.beat || alive <= PACE.left && S.wt > came + PACE.gap)) nextStage();

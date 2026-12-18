@@ -53,7 +53,7 @@ const OWN = {
     poly([[20, 96], [30, 66], [70, 66], [80, 96]], '#6d7690', 9); poly([[20, 96], [30, 66], [46, 66], [40, 96]], '#939db8'); poly([[26, 70], [18, 42], [30, 48], [38, 68]], '#808aa6', 7); poly([[74, 70], [82, 42], [70, 48], [62, 68]], '#5a627a', 7);
     poly([[50, 3], [70, 28], [62, 62], [38, 62], [30, 28]], '#ff5a3c', 9); poly([[50, 3], [52, 32], [38, 62], [30, 28]], '#ff8f5c'); poly([[50, 3], [52, 32], [70, 28]], '#ffd0a0'); poly([[52, 32], [62, 62], [38, 62]], '#e03a2c'); blob(g, 45, 24, 5, '#fff4dc');
   },
-  sweep(g) { // a red beam to the very edge, fanning from side to side
+  sweep(g) { // a red beam to the very edge
     const ray = (a, w, c) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(50, 92); g.lineTo(50 + cos(a) * 92, 92 + sin(a) * 92); g.stroke(); };
     for (const [a, o] of [[-2.35, 0.35], [-2.05, 0.55], [-1.78, 0.8]]) { ray(a, 15, '#1a1420'); ray(a, 8, `rgba(255,${90 + o * 60},60,${o})`); } ray(-1.35, 22, '#1a1420'); ray(-1.35, 14, '#ff4a2c'); ray(-1.35, 5, '#fff0dc');
     blob(g, 50, 90, 13, '#ff5a3c', '#1a1420'); blob(g, 46, 86, 4, '#fff4dc');
@@ -256,8 +256,8 @@ function beam(z, t) { // thin when one burns there, as thick as an arm when a do
   line(X0, Y0, X, Y, 1); lit(BEAM, X0, Y0, 26 + w * 2, q); lit(BEAM, X, Y, z.r * (z.n ? 1.25 : 0.5), 0.75 * q); lit('255,240,210', X, Y, 10 + w * 1.6, q); if (z.n) ell(X, Y + 12, z.r * (0.8 + 0.08 * sin(t * 18)), 3, '#ffb08a', 0.7 * q);
   if (z.rays) for (const [ax, ay, e] of z.rays) if (!e.dead) line(ax, sy(ay) - 34, e.x, sy(e.y) - 14, 0.55); if (z.n && random() < 0.6) puff(z.x + rnd(-0.5, 0.5) * z.r, z.y + 6, random() < 0.5 ? GOLD : BEAM, { vx: rnd(-70, 70), vy: rnd(60, 170), g: 200, r: 7, life: 0.4 });
 }
-function great(z, t) { // the grown pylon: straight to the horizon, from side to side, and whoever burns makes it thicker
-  const i = z.i, q = min(1, z.t * 8, (z.dur * (z.act ? 3 : 1) - z.t) * 10 + 0.25), c = cos(z.a), n = sin(z.a), X0 = z.x0, Y0 = wallY - 4, far = 1100, X1 = z.x0 + c * far, Y1 = sy(44 + n * far), w = (z.act ? 8 : 4.5) + z.n * (z.act ? 0.9 : 0.5) + sin(t * 43) * 0.9;
+function great(z, t) { // the grown pylon: straight to the horizon, to and fro in a narrow strip, and whoever burns makes it thicker
+  const i = z.i, q = min(1, z.t * 8, (z.dur * (z.act ? 4 : 1) - z.t) * 10 + 0.25), c = cos(z.a), n = sin(z.a), X0 = z.x0, Y0 = wallY - 4, far = 1100, X1 = z.x0 + c * far, Y1 = sy(44 + n * far), w = (z.act ? 8 : 4.5) + z.n * (z.act ? 0.9 : 0.5) + sin(t * 43) * 0.9;
   if (live() && !((z.sc = (z.sc || 0) - 1) > 0)) { z.sc = 2; add({ k: 'scar', x: X0, a: z.a, w, life: z.act ? 0.9 : 0.5 }); }
   const line = (ax, ay, bx, by, k) => { x.lineCap = 'round'; for (const [m, col, o] of [[4.6, '255,60,30', 0.26], [2.2, '255,66,36', 0.85], [0.95, '255,240,216', 1]]) { x.lineWidth = w * m * k; x.strokeStyle = `rgba(${col},${o * q})`; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); } };
   line(X0, Y0, X1, Y1, 1); lit(BEAM, X0, Y0, 34 + w * 2.4, q); lit('255,240,210', X0, Y0, 10 + w * 1.4, q); const u = min((LEN - 44) / max(0.05, n), (c > 0 ? W - X0 : X0) / max(0.02, Math.abs(c))); lit(BEAM, X0 + c * u, sy(44 + n * u), 46 + w * 2, 0.8 * q);
@@ -373,7 +373,7 @@ function frame(now) {
     if (!S.over) { if (bot && S.pause) { bot(S); slots(); } if (!S.pause) { acc += dt * (+Q.get('speed') || 1); while (acc >= DT) { acc -= DT; for (const e of S.e) { e.lx = e.x; e.ly = e.y; } if (bot && ++bt % 8 === 0) bot(S); S.step(); if (S.over || S.pause) { acc = 0; break; } } } a = S.over || S.pause ? 1 : acc / DT; }
     for (const e of S.ev.splice(0)) EV[e.type]?.(e); if (!S.pause) tickFx(dt);
     if (tipT > 0 && (tipT -= dt) <= 0) $('hint').textContent = '';
-    set(wi[0], 'tr', `scaleX(${(S.wall / 100).toFixed(3)})`); set(wi[1], 'text', T.wall(Math.ceil(S.wall))); set(ti[0], 'tr', `scaleX(${min(1, S.rise ? 1 : S.xp / S.need).toFixed(3)})`); set(ti[1], 'text', T.rank(S.rank)); set(ri, 'tr', `scaleX(${S.progress().toFixed(3)})`);
+    set(wi[0], 'tr', `scaleX(${(S.wall / 100).toFixed(3)})`); set(wi[1], 'text', T.wall(Math.ceil(S.wall))); set(ti[0], 'tr', `scaleX(${S.fill().toFixed(3)})`); set(ti[1], 'text', T.rank(S.rank)); set(ri, 'tr', `scaleX(${S.progress().toFixed(3)})`);
     $('boss').hidden = !S.boss; if (S.boss) set(bi, 'tr', `scaleX(${max(0, S.boss.hp / S.boss.max).toFixed(3)})`);
     const cap = S.cap(); pips.forEach((p, i) => { p.hidden = i >= cap; p.classList.toggle('full', i < S.seals); const m = i === S.seals ? Math.round(S.mana * 24) / 24 : 0; if (p._m !== m) { p._m = m; p.style.setProperty('--m', m); } }); for (const s of SLOTS) { const z = max(0, S.rest[s] || 0) / REST; BTN[s].classList.toggle('on', !!S.kindOf(s) && S.seals > 0 && !z); set(BTN[s].children[3], 'tr', `scaleY(${z.toFixed(3)})`); } if (frames++ % 12 === 0) { slots(); const q = S.prime(); for (const s of SLOTS) BTN[s].classList.toggle('prime', s === q); }
     $('hurt').style.opacity = red.toFixed(2);
