@@ -235,10 +235,17 @@ function garrison(t) {
 }
 
 // ---- beams and bolts
-function bolt(p, col, w, o, n) { // a jagged line on the screen, new at every look, with a few twigs
-  x.lineJoin = 'round'; x.lineCap = 'round'; const way = [];
-  for (let i = 0; i + 1 < p.length; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1], m = max(2, Math.round(Math.hypot(bx - ax, by - ay) / 20)); if (!i) way.push([ax, ay]); for (let k = 1; k <= m; k++) { const q = k / m, j = k < m ? sin(n + i * 5 + k * 12.9) * 8 : 0; way.push([lerp(ax, bx, q) + j, lerp(ay, by, q) + j * 0.5]); } }
-  for (const [l, c] of [[11 * w, `rgba(${col},${o * 0.28})`], [5.5 * w, `rgba(${col},${o * 0.7})`], [2.2 * w, `rgba(252,250,255,${o})`]]) { x.lineWidth = l; x.strokeStyle = c; x.beginPath(); way.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); if (l < 6 * w) for (let i = 2; i < way.length - 1; i += 3) { const [a, b] = way[i], d = sin(n * 3 + i * 7.7); x.moveTo(a, b); x.lineTo(a + d * 13, b - 7 - d * 5); x.lineTo(a + d * 19, b - 3 + d * 9); } x.stroke(); }
+function bolt(p, col, w, q, n) { // the trunk of the drawn lightning, laid from one to the next; a long way is broken in pieces
+  const im = I.zap, cw = im.width / 4, top = im.height * 0.04, len = im.height * 0.5; x.lineCap = 'round';
+  for (let i = 0; i + 1 < p.length; i++) {
+    const [ax, ay] = p[i], [bx, by] = p[i + 1], L = Math.hypot(bx - ax, by - ay); if (L < 4) continue; const m = max(1, Math.round(L / 130)), nx = (ay - by) / L, ny = (bx - ax) / L; let X = ax, Y = ay;
+    for (let k = 1; k <= m; k++) {
+      const j = k < m ? sin(n + i * 5 + k * 12.9) * 9 : 0, X2 = lerp(ax, bx, k / m) + nx * j, Y2 = lerp(ay, by, k / m) + ny * j, l = Math.hypot(X2 - X, Y2 - Y), h = min(84, max(34, l * 0.62)) * w;
+      x.globalAlpha = 0.3 * (1 - q); x.strokeStyle = `rgb(${col})`; x.lineWidth = 12 * w; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.stroke();
+      x.globalAlpha = 1 - q * q; x.save(); x.translate(X, Y); x.rotate(Math.atan2(Y2 - Y, X2 - X) - Math.PI / 2); if (sin(n * 3 + i * 7.7 + k * 4.1) > 0) x.scale(-1, 1); x.drawImage(im, (q < 0.25 && w > 0.8 ? 0 : q < 0.65 ? 1 : 2) * cw, top, cw, len, -h / 2, -3, h, l + 6); x.restore(); X = X2; Y = Y2;
+    }
+  }
+  x.globalAlpha = 1;
 }
 function ray(ax, ay, bx, by, w, q, t) { // the pylon's: a red body, and the light of the drawn beam in it
   const l = Math.hypot(bx - ax, by - ay), a = Math.atan2(by - ay, bx - ax); x.save(); x.translate(ax, ay); x.rotate(a); x.lineCap = 'round'; x.globalAlpha = 0.8 * q; x.strokeStyle = '#ff3a1c'; x.lineWidth = w * 1.5; x.beginPath(); x.moveTo(0, 0); x.lineTo(l, 0); x.stroke(); x.globalAlpha = q; x.globalCompositeOperation = 'lighter';
@@ -285,7 +292,7 @@ const ABOVE = {
   snow(r) { for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), d = rnd(0.2, 1) * r.r; puff(r.x + cos(a) * d, r.y + sin(a) * d, PALE, { z: rnd(6, 60), vx: -sin(a) * 170, vy: cos(a) * 110, r: rnd(4, 10), life: 0.45 }); } if (random() < 0.22) { const a = rnd(0, TAU), d = rnd(0, 0.8) * r.r; play('ice', r.x + cos(a) * d, r.y + sin(a) * d * 0.7, rnd(50, 84), { ay: 0.76, life: 0.5 }); } },
 };
 const LIGHT = { // those that shine
-  zap(r, q) { const pts = r.pts.map(([a, b], i) => (i || !seat[a] ? [px(a, b), sy(b) - 16 * far(b)] : seat[a])); bolt(pts, r.col, r.w, 1 - q, r.n + floor(r.t * 30) * 7); },
+  zap(r, q) { const pts = r.pts.map(([a, b], i) => (i || !seat[a] ? [px(a, b), sy(b) - 16 * far(b)] : seat[a])); bolt(pts, r.col, r.w, q, r.n + floor(r.t * 24) * 7); },
   sky(r, q) { const s = far(r.y), X = px(r.x, r.y), Y = sy(r.y); x.globalAlpha = (1 - q) ** 0.6; const im = I.zap, cw = im.width / 4, w = r.w * s; x.drawImage(im, (r.f + floor(q * 3)) % 4 * cw, 0, cw, im.height, X - w / 2, -30, w, Y + 30 + im.height * 0 + w * 0.06); x.globalAlpha = 1; lit(r.col, X, Y - 6, w * 0.7, 1 - q); },
 };
 
