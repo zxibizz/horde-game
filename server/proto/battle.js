@@ -50,7 +50,7 @@ const SCORE = {
   ],
 };
 // how hard: the horde's health at the start by level, how it grows from wave to wave, how many more of them; how far the wall shoots
-export const HARD = { hp: [1.33, 1.17, 1.1], up: [0.42, 0.312, 0.25], up2: 0.02, many: 1 }, FAR = 360;
+export const HARD = { hp: [1.33, 1.17, 1.1], up: [0.46, 0.312, 0.25], up2: 0.02, many: 1 }, FAR = 360;
 // the pace: a squad to every beat, whatever has become of those before it, and all at an even slow step; the first three of a wave trot in
 export const PACE = { beat: 2.15, quick: 0.04, step: 0.8, run: 160, lead: [1.75, 1.3, 0.85], left: 4, gap: 0.9, tail: 4 };
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
