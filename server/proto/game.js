@@ -29,14 +29,14 @@ const SAY = {
 let pend = []; const shake = (id) => { const b = id === 'pow' ? $('pow') : btn[id]; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); };
 
 // ---- the buttons: a tap strikes where it is best, a drag onto the field chooses the place
-const btn = [0, 1, 2, 3].map((i) => { const b = el('button', 'act', el('s'), el('span')); b.disabled = true; $('acts').append(b); b.addEventListener('pointerdown', (e) => { if (!live() || !S.heroes[i]) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* gone */ } aim = { i, id: e.pointerId, y0: e.clientY, x0: e.clientX, at: null }; b.classList.add('held'); }); return b; });
+const btn = [0, 1, 2, 3].map((i) => { const b = el('button', 'act', el('s'), el('span')); b.disabled = true; $('acts').append(b); b.addEventListener('pointerdown', (e) => { if (!live() || !S.heroes[i]) return; e.preventDefault(); drop(); try { b.setPointerCapture(e.pointerId); } catch { /* gone */ } aim = { i, id: e.pointerId, y0: e.clientY, x0: e.clientX, at: null }; b.classList.add('held'); }); return b; });
 const live = () => S && !S.over && !S.pause && !paused, drop = () => { if (aim) btn[aim.i].classList.remove('held'); aim = null; };
 const onField = (e) => { const r = $('app').getBoundingClientRect(); return field(e.clientX - r.left, e.clientY - r.top); };
 addEventListener('pointermove', (e) => { if (!aim || aim.id !== e.pointerId) return; const top = $('acts').getBoundingClientRect().top; if (e.clientY < top - 16) { const p = onField({ clientX: e.clientX, clientY: e.clientY - 34 }); aim.at = { x: min(W, max(0, p.x)), y: min(585, max(24, p.y)) }; } else aim.at = null; });
 addEventListener('pointerup', (e) => { if (!aim || aim.id !== e.pointerId) return; const { i, at: p, y0, x0 } = aim; drop(); if (!live()) return; if (p) S.strike(i, p.x, p.y); else if (Math.hypot(e.clientX - x0, e.clientY - y0) < 44) S.strike(i); });
 addEventListener('pointercancel', drop); addEventListener('contextmenu', (e) => e.preventDefault());
 $('c').addEventListener('pointerdown', (e) => { if (!live()) return; const p = onField(e); S.point(p.x, p.y); });
-function seats() { btn.forEach((b, i) => { const h = S.heroes[i], old = b.querySelector('canvas'); if (!h) { if (old) old.remove(); b.disabled = true; b.lastChild.textContent = ''; b.className = 'act'; return; } if (b.dataset.k === h.k && old) return; if (old) old.remove(); b.dataset.k = h.k; b.disabled = false; b.style.setProperty('--c', TINT[h.k]); b.prepend(pic(h.k, 46)); b.lastChild.textContent = HERO[h.k].blow; }); }
+function seats() { btn.forEach((b, i) => { const h = S.heroes[i], old = b.querySelector('canvas'); if (!h) { b.querySelector('s').style.transform = ''; if (old) old.remove(); b.disabled = true; b.lastChild.textContent = ''; b.className = 'act'; return; } if (b.dataset.k === h.k && old) return; if (old) old.remove(); b.dataset.k = h.k; b.disabled = false; b.style.setProperty('--c', TINT[h.k]); b.prepend(pic(h.k, 46)); b.lastChild.textContent = HERO[h.k].blow; }); }
 let shown = {}; const set = (k, v, f) => { if (shown[k] !== v) { shown[k] = v; f(v); } };
 function hud() {
   set('hp', Math.ceil(S.wall), (v) => { $('hp').querySelector('span').textContent = v; }); set('rank', S.rank, (v) => { $('xp').querySelector('b').textContent = v; }); set('wave', S.wave, (v) => { $('xp').querySelector('span').textContent = T.wave(v, WAVES); }); set('fill', round(S.fill() * 100), (v) => { $('xp').firstChild.style.transform = `scaleX(${v / 100})`; });
@@ -78,16 +78,16 @@ $('stop').onclick = pause; document.addEventListener('visibilitychange', () => {
 
 // ---- the loop
 const hear = () => { const l = S.ev.splice(0); for (const e of l) { tell(e); HEAR[e.type]?.(e); SAY[e.type]?.(e); } };
-let slow = 0, frames = 0, tick = 0;
+let stale = 1, slow = 0, frames = 0, tick = 0;
 function frame(t) {
   requestAnimationFrame(frame); const dt = min(0.1, last ? (t - last) / 1000 : 0); last = t;
   if (dt > 0) { slow += dt; if (++frames >= 120) { if (slow / frames > 0.024 && !V0.low && S) { V0.low = 1; size(); } slow = frames = 0; } }
   if (S && !paused) {
-    acc += dt * SPEED; let n = 0; while (acc >= DT && n++ < 4 * SPEED) { acc -= DT; if (bot && (tick++ % 8 === 0 || S.pause)) bot(S); S.step(); hear(); if (S.pause || S.over) break; } if (acc > DT * 4) acc = 0;
+    acc += dt * SPEED; let n = 0; while (acc >= DT && n++ < 4 * SPEED) { acc -= DT; if (S.pause && !bot) break; if (bot && (tick++ % 8 === 0 || S.pause)) bot(S); S.step(); hear(); if (S.pause || S.over) break; } if (acc > DT * 4) acc = 0;
     hud(); if ((ripeT -= dt) < 0) { ripeT = 0.3; ripe(); } if (hintT > 0 && !S.pause && (hintT -= dt) <= 0) $('hint').hidden = true; if (pend.length && !(hintT > 0) && !S.pause && S.wt > 1.8) hint(...pend.shift());
   }
-  if (!S || !paused) draw(S?.pause ? 0 : dt, aim?.at && S ? { h: S.heroes[aim.i], ...aim.at } : null);
+  if (!S || !paused || stale) draw(S?.pause || paused ? 0 : dt, aim?.at && S ? { h: S.heroes[aim.i], ...aim.at } : null); stale = 0;
 }
-const size = () => { const st = getComputedStyle($('acts')), foot = parseFloat(st.bottom) + (innerHeight <= 640 ? 95 : 105) + 12; fit($('app'), foot, 58 + $('stop').getBoundingClientRect().top); };
+const size = () => { stale = 1; const st = getComputedStyle($('acts')), foot = parseFloat(st.bottom) + (innerHeight <= 640 ? 95 : 105) + 12; fit($('app'), foot, 58 + $('stop').getBoundingClientRect().top); };
 $('hud').hidden = false; size(); $('hud').hidden = true; addEventListener('resize', () => { const h = $('hud').hidden; $('hud').hidden = false; size(); $('hud').hidden = h; });
 Object.assign(window, { V0, field, begin: start }); await Promise.race([document.fonts.load('900 18px Nunito', '1'), new Promise((r) => { setTimeout(r, 1500); })]); home(); if (bot || Q.get('go')) start(); requestAnimationFrame(frame);
