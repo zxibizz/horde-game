@@ -1,0 +1,52 @@
+// The place: a meadow of another planet under open space, down to the ship that has crashed here. The ship lies across the bottom and is the wall. Both are drawn once and kept as pictures.
+import { E, B, P, flat, line, wob, star, turn, both, rnd, sin, cos, abs, PI } from './pen.js';
+import { W, LEN, RIVER, MID } from './battle.js';
+import { K, R, O, Y1, C } from './foes.js';
+const grad = (g, x0, y0, x1, y1, ...c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), v)); return q; };
+const glow = (g, x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+export function sky(g, top) {
+  const r = rnd(5); g.fillStyle = grad(g, 0, 0, 0, top + 10, '#1a1747', '#33277a', '#6b3f9e'); g.fillRect(0, 0, W, top + 20); glow(g, 90, top * 0.5, 120, 'rgba(255,90,170,.28)'); glow(g, 300, top * 0.35, 130, 'rgba(70,150,255,.3)');
+  for (let i = 0; i < 70; i++) { const y = r() * top, q = 0.5 + r() * 1.1; g.globalAlpha = 0.4 + r() * 0.6; flat(g, E(r() * W, y, q), '#fff'); } g.globalAlpha = 1; for (const [x, y] of [[150, 0.3], [232, 0.62], [28, 0.72]]) flat(g, star(x, top * y, 4.5, 4, 0.22), '#fff');
+  const Y = top * 0.44; turn(g, 333, Y, -0.35, () => { line(g, 'M-24 -3 Q-44 6 -33 9 Q0 14 33 2 Q44 -5 23 -5', '#b98a5a', 5); both(g, E(0, 0, 22), '#ffb765', '#5a2f6e', 2, 2.4); g.save(); g.clip(E(0, 0, 21)); for (const [y, c] of [[-9, '#ffd194'], [2, '#ef9550'], [11, '#ffd194']]) line(g, `M-24 ${y} Q0 ${y + 6} 24 ${y}`, c, 3.4); g.restore(); line(g, 'M-33 9 Q0 16 34 1', '#ffe3b0', 4); });
+  both(g, E(54, top * 0.36, 11), '#9fc4ff', '#3a2f7a', 1.8, 2); flat(g, E(51, top * 0.34, 2.6), 'rgba(40,50,130,.3)'); flat(g, E(58, top * 0.43, 1.8), 'rgba(40,50,130,.3)');
+  for (const [d, c] of [[[0, 26, 40, 12, 80, 27, 130, 8, 175, 25, 230, 11, 280, 28, 330, 9, 390, 24], '#4b3a8f'], [[0, 12, 55, 22, 100, 9, 160, 17, 215, 6, 262, 19, 320, 7, 390, 16], '#3b5f94']]) { let s = `M0 ${top + 12}`; for (let i = 0; i < d.length; i += 2) s += ` L${d[i]} ${top - d[i + 1]}`; flat(g, P(`${s} V${top + 12}Z`), c); }
+}
+export function place(g, m, sy, px, sc, VH) {
+  const top = sy(LEN) - 4, r = rnd(8); sky(g, top); g.fillStyle = grad(g, 0, top, 0, VH, '#3f9a8b', '#55b07f', '#6cc079'); g.fillRect(0, top, W, VH); line(g, `M0 ${top + 1} H${W}`, '#8fe0b8', 2.4);
+  if (!m) return; const spot = (x, y, q, c, k = 0.42) => flat(g, wob(px(x, y), sy(y), q * sc(y), 11, 0.1, x + y, k), c);
+  for (let i = 0; i < 26; i++) spot(r() * W, r() * 580, 26 + r() * 46, i % 2 ? 'rgba(30,120,110,.16)' : 'rgba(170,240,150,.17)');
+  // old pits of falling stars, large and soft: the shape of the ground, in its own colour
+  for (const [x, y, q] of [[88, 505, 50], [316, 412, 56], [70, 240, 46], [226, 175, 62], [340, 95, 48], [120, 62, 44]]) { const X = px(x, y), Y = sy(y), k = q * sc(y); flat(g, wob(X, Y, k * 1.12, 12, 0.05, x, 0.44), 'rgba(170,245,170,.3)'); flat(g, wob(X, Y + 1, k, 12, 0.05, x, 0.42), 'rgba(24,104,100,.3)'); flat(g, wob(X, Y + 4 * sc(y), k * 0.84, 12, 0.05, x, 0.4), 'rgba(40,130,112,.45)'); }
+  // bare earth only where everybody has to go: before and behind a bridge
+  const bare = (x, y) => m.bridges.some((b) => Math.hypot((x - b.x) / (m.w * 1.15), (y - RIVER.y) / 84) < 1);
+  for (const b of m.bridges) for (const [q, c] of [[1.12, 'rgba(40,120,96,.45)'], [1, '#c99f68'], [0.78, '#ddb67d']]) { const Y = sy(RIVER.y), h = (sy(RIVER.y - 84) - sy(RIVER.y + 84)) / 2; flat(g, wob(px(b.x, RIVER.y), Y, m.w * 1.1 * q, 14, 0.08, b.x, h / (m.w * 1.1)), c); }
+  const free = (y) => abs(y - RIVER.y) > 40;
+  for (let i = 0; i < 520; i++) { const y = r() * 596, x = r() * W, q = r(); if (!free(y)) continue; const X = px(x, y), Y = sy(y), s = sc(y); if (bare(x, y)) { if (q < 0.4) flat(g, E(X, Y, (1 + q * 5) * s, (0.8 + q * 2.4) * s), q < 0.2 ? '#b58450' : '#f0d3a0'); } else line(g, `M${X} ${Y} l${-3 * s} ${-6 * s} M${X} ${Y} l${0.6 * s} ${-8 * s} M${X} ${Y} l${3.4 * s} ${-5.4 * s}`, q < 0.5 ? '#3d9579' : '#8edb97', 1.6 * s); }
+  // flowers and pebbles here and there; what stands tall frames the field and leaves its middle to the battle
+  for (let i = 0; i < 16; i++) { const y = 20 + r() * 550, x = 40 + r() * 310; if (!free(y) || bare(x, y)) continue; const X = px(x, y), Y = sy(y), s = sc(y); if (i % 3) for (let t = 0; t < 5; t++) flat(g, E(X + cos(t * 1.26) * 3 * s, Y + sin(t * 1.26) * 2.6 * s, 2.2 * s), i % 2 ? '#fff' : '#ffb9e0'); else { flat(g, E(X, Y, 4 * s, 2.6 * s), '#7f8bb0'); continue; } flat(g, E(X, Y, 1.7 * s), Y1); }
+  const tall = []; for (const side of [0, 1]) for (let y = 566; y > 70; y -= 30 + r() * 84) if (free(y)) tall.push([side ? W - 1 - r() * 13 : 1 + r() * 13, y]); tall.sort((a, b) => b[1] - a[1]); let n = 0;
+  for (const [x, y] of tall) {
+    const X = px(x, y) + (x < MID ? -1 : 1) * (1 - sc(y)) * 70, Y = sy(y), s = sc(y) * (0.86 + r() * 0.5), q = n++ % 4; g.save(); g.translate(X, Y); g.scale(s, s); flat(g, E(1, 1, 16, 5), 'rgba(20,60,70,.26)');
+    if (q === 0) { both(g, wob(0, -7, 15, 7, 0.12, y, 0.8), '#8f9ac2', K, 2.2, 1.6); both(g, wob(14, -3, 8, 7, 0.1, y, 0.7), '#7480a8', K, 2); }
+    else if (q === 2) for (const [a, h, w, d, c] of [[-8, 24, 6, -0.3, '#9f7bf0'], [8, 20, 5.4, 0.32, '#c59bff'], [0, 36, 7.5, 0.03, '#b18bff']]) turn(g, a, 2, d, () => { both(g, P(`M${-w} 0 L${-w} ${-h * 0.72} L0 ${-h} L${w} ${-h * 0.72} L${w} 0 Q0 4 ${-w} 0Z`), c, K, 2.2, 1.3); line(g, `M${-w * 0.35} ${-h * 0.72} V-5`, 'rgba(255,255,255,.55)', 2); });
+    else for (const [a, h, k] of [[-10, 15, 0.9], [7, 27, 1.35]]) { line(g, `M${a} 0 V${-h}`, K, 7.4 * k); line(g, `M${a} -1 V${-h}`, '#e9dcff', 3.6 * k); both(g, P(`M${a - 12 * k} ${-h} Q${a} ${-h - 20 * k} ${a + 12 * k} ${-h} Q${a} ${-h + 4} ${a - 12 * k} ${-h}Z`), q === 1 ? '#ff7fb8' : '#6f8dff', K, 2.2, 1.3); flat(g, E(a - 3 * k, -h - 6 * k, 2.2 * k), '#fff'); flat(g, E(a + 5 * k, -h - 4 * k, 1.6 * k), '#fff'); }
+    g.restore();
+  }
+  // the river, with banks
+  const a = sy(RIVER.y + RIVER.h + 4), b = sy(RIVER.y - RIVER.h - 4), edge = (Y, d, k, back) => { const l = []; for (let X = -6; X <= W + 12; X += 12) l.push(`${X} ${Y + sin(X * 0.05 + d) * k}`); return (back ? l.reverse() : l).join(' L'); }, band = (y0, y1, k, c) => flat(g, P(`M${edge(y0, 0, k)} L${edge(y1, 1, k, 1)}Z`), c);
+  band(a - 9, b + 11, 3, '#2f8573'); band(a - 6, b + 8, 3, '#caa06a'); band(a, b + 2, 3, '#2c6fb5'); g.save(); g.clip(P(`M${edge(a, 0, 3)} L${edge(b + 2, 1, 3, 1)}Z`)); g.fillStyle = grad(g, 0, a, 0, b, '#2f7fd0', '#46b6ea'); g.fillRect(0, a + 5, W, b - a + 8); g.restore(); line(g, `M${edge(a + 7, 0, 3)}`, 'rgba(255,255,255,.35)', 2.4);
+  for (let i = 0; i < 12; i++) { const X = r() * W, up = i % 2; both(g, wob(X, up ? a - 5 : b + 7, 5 + r() * 4, 7, 0.1, i, 0.66), '#9aa3c4', K, 1.6); }
+}
+// the ship: his own rocket, fallen on its side into the ploughed up ground. They all stand on it
+export function hull(g, WY, VH) {
+  const Y = WY + 2, H = 66, r = rnd(4); flat(g, P(`M0 ${Y + 20} H${W} V${VH + 4} H0Z`), '#4d9f6c'); flat(g, P(`M0 ${Y + 30} Q60 ${Y + 16} 140 ${Y + 24} T300 ${Y + 20} T${W} ${Y + 28} V${VH + 4} H0Z`), '#7a5238');
+  both(g, P(`M30 ${Y + 9} L4 ${Y + 1} Q-3 ${Y + H / 2} 4 ${Y + H - 1} L30 ${Y + H - 9}Z`), '#5d6f9c', K, 3); line(g, `M17 ${Y + 7} V${Y + H - 7}`, 'rgba(43,45,74,.5)', 3); flat(g, E(4, Y + H / 2, 5, H / 2 - 5), '#ff8f2b'); flat(g, E(3, Y + H / 2, 3, H / 2 - 12), Y1);
+  both(g, P(`M88 ${Y + 1} Q58 ${Y - 14} 40 ${Y - 48} Q22 ${Y - 54} 8 ${Y - 47} Q20 ${Y - 18} 28 ${Y + 8}Z`), R, K, 3, 1.3); line(g, `M70 ${Y - 7} Q46 ${Y - 20} 32 ${Y - 42}`, 'rgba(255,255,255,.4)', 3);
+  const body = P(`M28 ${Y + 6} Q110 ${Y - 3} 200 ${Y - 3} Q296 ${Y - 3} 338 ${Y + 3} Q376 ${Y + 10} 387 ${Y + H / 2} Q376 ${Y + H - 10} 338 ${Y + H - 3} Q296 ${Y + H + 2} 200 ${Y + H + 2} Q110 ${Y + H + 2} 28 ${Y + H - 6}Z`); g.fillStyle = grad(g, 0, Y - 3, 0, Y + H, '#ffffff', '#e3e9f8', '#9dabd0'); g.fill(body);
+  g.save(); g.clip(body); flat(g, P(`M334 ${Y - 8} Q346 ${Y + H / 2} 334 ${Y + H + 8} H400 V${Y - 8}Z`), R); flat(g, P(`M334 ${Y - 8} Q346 ${Y + H / 2} 334 ${Y + H + 8}`), R); flat(g, E(350, Y + 12, 26, 6, 0.2), 'rgba(255,255,255,.35)'); line(g, `M334 ${Y - 8} Q346 ${Y + H / 2} 334 ${Y + H + 8}`, K, 3);
+  for (const X of [92, 104]) line(g, `M${X} ${Y - 8} Q${X + 8} ${Y + H / 2} ${X} ${Y + H + 8}`, R, 7); line(g, `M150 ${Y - 6} Q157 ${Y + H / 2} 150 ${Y + H + 6} M246 ${Y - 6} Q253 ${Y + H / 2} 246 ${Y + H + 6}`, 'rgba(43,45,74,.28)', 2); flat(g, P(`M20 ${Y + H - 20} Q200 ${Y + H - 8} 400 ${Y + H - 22} V${Y + H + 10} H20Z`), 'rgba(60,40,110,.2)');
+  for (const X of [127, 270, 306]) { both(g, E(X, Y + 28, 13), '#7d98c9', K, 2.6); both(g, E(X, Y + 28, 8.6), '#7fdcff', K, 2, 1.4); line(g, `M${X - 4.6} ${Y + 26} q1 -4 5 -4`, '#fff', 2.2); }
+  turn(g, 62, Y + 30, -0.2, () => { both(g, B(-14, -8, 28, 16, 3), '#c3cde6', K, 2.2); for (const [a, b] of [[-10, -4], [10, -4], [-10, 4], [10, 4]]) flat(g, E(a, b, 1.6), K); }); line(g, `M222 ${Y - 3} l5 11 l-7 7 l8 9`, K, 2.6); g.restore(); line(g, body, K, 3.4);
+  // the earth it has thrown up
+  for (let i = 0; i < 17; i++) flat(g, wob(-6 + i * 26, Y + H + 2 + r() * 5, 20 + r() * 9, 8, 0.12, i, 0.62), i % 2 ? '#8f6142' : '#7a5238'); for (let i = 0; i < 26; i++) flat(g, E(r() * W, Y + H - 5 + r() * 16, 2 + r() * 3.4, 1.6 + r() * 2), r() < 0.5 ? '#5e3d2a' : '#b98a5e'); flat(g, P(`M0 ${Y + H + 18} H${W} V${VH + 40} H0Z`), '#7a5238');
+}

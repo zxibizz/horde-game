@@ -1,14 +1,14 @@
 {
   "name": "Орда",
   "short_name": "Орда",
-  "description": "Герои против орды",
+  "description": "Один стрелок против всей орды",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#2b1d18",
-  "theme_color": "#2b1d18",
+  "background_color": "#1a1747",
+  "theme_color": "#1a1747",
   "icons": [
     {
       "src": "icons/icon-192.png",

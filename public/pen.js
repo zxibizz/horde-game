@@ -1,4 +1,4 @@
-// The pen: shapes, the stick man with a big head, and small helpers shared by the drawings and the screen.
+// The pen: shapes, volume and small helpers shared by the drawings and the screen.
 export const { sin, cos, min, max, abs, PI, floor, random, hypot } = Math, TAU = PI * 2;
 export const lerp = (a, b, t) => a + (b - a) * t, P = (d) => new Path2D(d);
 export const E = (x, y, a, b = a, t = 0) => { const p = new Path2D(); p.ellipse(x, y, a, b, t, 0, TAU); return p; };
@@ -12,13 +12,10 @@ export const N = 8, turn = (g, X, Y, r, f, k = 1) => { g.save(); g.translate(X, 
 export const wob = (X, Y, r, n, d, s = 0, ky = 1) => { const p = new Path2D(), pt = (i) => { const a = i / n * TAU, R = r * (1 + d * sin(i * 2.7 + s) + d * 0.6 * cos(i * 5.1 + s)); return [X + cos(a) * R, Y + sin(a) * R * ky]; }; let a = pt(n - 1 + 0), b = pt(0); a = pt(n - 1); p.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); for (let i = 0; i < n; i++) { const c = pt(i), e = pt((i + 1) % n); p.quadraticCurveTo(c[0], c[1], (c[0] + e[0]) / 2, (c[1] + e[1]) / 2); } p.closePath(); return p; };
 export const star = (X, Y, r, n = 5, m = 0.45, a0 = -PI / 2) => { const p = new Path2D(); for (let i = 0; i < n * 2; i++) { const a = a0 + i / n * PI, R = i % 2 ? r * m : r; p.lineTo(X + cos(a) * R, Y + sin(a) * R); } p.closePath(); return p; };
 export const heart = P('M0 10 C-14 0 -11 -10 -5 -10 C-2 -10 0 -8 0 -6 C0 -8 2 -10 5 -10 C11 -10 14 0 0 10Z');
-export const pen = (g, p, w, c) => line(g, p.length > 2 ? `M${p[0]} Q${p[1]} ${p[2]}` : `M${p[0]} L${p[1]}`, c, w);
-export const man = (g, a, h, o = {}) => {
-  const K = o.K || '#23262f', w = o.w || 2.6, S = o.pen || pen, hip = [0, -0.4 * h + (o.dy || 0)], neck = [o.lean ?? 0.05 * h, -0.72 * h + (o.dy || 0)], hr = o.head || 0.15 * h;
-  if (!o.sit) for (const s of [0, PI]) { const f = [(o.still ? (s ? 1 : -1) * 0.14 : sin(a + s) * 0.25) * h, o.still ? 0 : -max(0, cos(a + s)) * 0.13 * h]; S(g, [hip, [(hip[0] + f[0]) / 2 + 0.08 * h, (hip[1] + f[1]) / 2], f], w, K); }
-  S(g, [hip, neck], w * 1.2, K); const n = [neck[0], neck[1] + 0.05 * h], L = o.left || [-0.27 * h, -0.5 * h + sin(a) * 0.06 * h], T = o.right || [0.27 * h, -0.5 * h - sin(a) * 0.06 * h];
-  if (o.left !== 0) S(g, [n, [(n[0] + L[0]) / 2 - 0.05 * h, (n[1] + L[1]) / 2 + 0.08 * h], L], w, K); S(g, [n, [(n[0] + T[0]) / 2 + 0.05 * h, (n[1] + T[1]) / 2 + 0.08 * h], T], w, K);
-  const c = [neck[0], neck[1] - hr * 0.9]; flat(g, E(c[0], c[1], hr), o.fill || K); if (o.rim !== 0) line(g, E(c[0], c[1], hr), K, w * 0.9); return { c, hr, L, T };
-};
-export const eyes = (g, c, r, K = '#23262f', brow = 1) => { for (const s of [-1, 1]) { flat(g, E(c[0] + s * r * 0.4, c[1] + r * 0.05, r * 0.27, r * 0.32), '#fff'); flat(g, E(c[0] + s * r * 0.34, c[1] + r * 0.12, r * 0.14), K); if (brow) line(g, `M${c[0] + s * r * 0.75} ${c[1] - r * 0.5} L${c[0] + s * r * 0.15} ${c[1] - r * 0.22}`, K, max(1.6, r * 0.17)); } };
-export const both = (g, d, f, K, w) => { flat(g, d, f); line(g, d, K, w); };
+// flat with an outline: cheap, for what is drawn anew every frame
+export const ink = (g, d, f, K, w) => { flat(g, d, f); line(g, d, K, w); };
+// the same with volume: a lit upper left edge and a shaded lower right one. For sprites, which are drawn once and kept
+const rim = (g, p, k, c) => { const q = new Path2D(); q.rect(-900, -900, 1800, 1800); q.addPath(p, new DOMMatrix([1, 0, 0, 1, k, k * 1.25])); g.fillStyle = c; g.fill(q, 'evenodd'); };
+export const both = (g, d, f, K, w, v = 1) => { flat(g, d, f); if (w > 1.2 && v) { g.save(); g.clip(d); rim(g, d, -w * 1.15 * v, 'rgba(38,20,92,.24)'); rim(g, d, w * 0.95 * v, 'rgba(255,255,255,.36)'); g.restore(); } line(g, d, K, w); };
+// a thick arm or leg
+export const limb = (g, d, c, w, K = '#2b2d4a') => { line(g, d, K, w + 4.6); line(g, d, c, w); };

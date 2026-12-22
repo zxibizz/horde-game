@@ -1,14 +1,14 @@
 {
   "name": "Horde",
   "short_name": "Horde",
-  "description": "Des héros contre la horde",
+  "description": "Un mitrailleur contre toute la horde",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#2b1d18",
-  "theme_color": "#2b1d18",
+  "background_color": "#1a1747",
+  "theme_color": "#1a1747",
   "icons": [
     {
       "src": "icons/icon-192.png",

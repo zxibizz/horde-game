@@ -1,14 +1,14 @@
 {
   "name": "兽潮",
   "short_name": "兽潮",
-  "description": "英雄对抗兽潮",
+  "description": "一名枪手对抗整片兽潮",
   "lang": "zh",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#2b1d18",
-  "theme_color": "#2b1d18",
+  "background_color": "#1a1747",
+  "theme_color": "#1a1747",
   "icons": [
     {
       "src": "icons/icon-192.png",

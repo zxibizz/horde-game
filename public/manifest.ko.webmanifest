@@ -1,14 +1,14 @@
 {
   "name": "호드",
   "short_name": "호드",
-  "description": "영웅 대 대군",
+  "description": "사수 한 명 대 거대한 대군",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#2b1d18",
-  "theme_color": "#2b1d18",
+  "background_color": "#1a1747",
+  "theme_color": "#1a1747",
   "icons": [
     {
       "src": "icons/icon-192.png",
