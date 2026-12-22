@@ -1,59 +1,71 @@
-// The cards: what the player builds a battle out of. Every card changes how the battle looks, none is a bare number,
-// and all of them add up. A golden card opens when enough cards of its owner have been taken.
-export const SIDES = ['pylon', 'turret', 'coil', 'oil', 'frost', 'void'];
-export const PERKS = {
-  pylon: ['wide', 'ember', 'back'], turret: ['pierce', 'long', 'twin'], coil: ['fork', 'daze', 'ball', 'surge'],
-  oil: ['flasks', 'acid', 'keg', 'tar'], frost: ['deep', 'shards', 'field', 'needles'], void: ['pair', 'heavy', 'crush', 'giant'],
-};
-export const GUN = ['twin', 'bounce', 'pierce', 'boom', 'spin'], ROCKET = ['split', 'napalm', 'nuke', 'double'], VOLLEY = ['wide', 'trace', 'long'], WAYS = ['fire', 'ice', 'kami'];
-// id → { id, of: whose, p: which, gold, need: [how many, out of which cards] }
+// The cards: what the player builds a battle out of. A card is a line of three levels: taken again it grows, and the
+// third level turns it into something else. The way (fire, ice or current) is chosen before the first wave and closes the
+// other two. Besides it there is room for six lines, two of them those who stand at the sides, so a battle is a choice of
+// what to leave out. A summit (gold) opens for one line at III together with its own helper at II, once in a battle.
+export const TOP = 3, ROOM = 6;
+export const WAYS = ['fire', 'ice', 'volt'], SIDES = ['pylon', 'turret', 'coil', 'oil', 'frost', 'void'];
+export const GUN = ['twin', 'bounce', 'pierce', 'boom', 'spin', 'crit'], ROCKET = ['split', 'nuke', 'double', 'napalm'];
+// the second line of everybody at the sides: it opens once he is here
+export const OWN = { pylon: 'fan', turret: 'shell', coil: 'ball', oil: 'acid', frost: 'hail', void: 'star' };
+// id → { id, of: whose, p: which, gold, line: [any of these at III], side: with whom }
 export const CARDS = {};
 const add = (of, p, o = {}) => { const id = `${of}.${p}`; CARDS[id] = { id, of, p, ...o }; };
+for (const p of WAYS) add('way', p);
 for (const p of GUN) add('gun', p);
 for (const p of ROCKET) add('rocket', p);
-for (const p of VOLLEY) add('volley', p);
-add('hero', 'quick');
-add('drone', 'two'); add('drone', 'four', { after: 'drone.two' });
-for (const p of WAYS) add('drone', p, { after: 'drone.two', way: 1 });
-for (const k of SIDES) { add('side', k); for (const p of PERKS[k]) add(k, p, { after: `side.${k}` }); add(k, 'gold', { gold: 1, need: [2, PERKS[k].map((p) => `${k}.${p}`)] }); }
-add('gun', 'gold', { gold: 1, need: [3, GUN.map((p) => `gun.${p}`)] });
-add('rocket', 'gold', { gold: 1, need: [2, ROCKET.map((p) => `rocket.${p}`)] });
-export const isHero = (c) => ['gun', 'rocket', 'volley', 'hero'].includes(c.of);
-// who makes the most of whom: a card says so when the other one is already on the wall
-export const PAIRS = [['oil', 'rocket'], ['oil', 'fire'], ['oil', 'coil'], ['frost', 'gun'], ['frost', 'rocket'], ['frost', 'turret'], ['frost', 'coil'], ['ice', 'gun'], ['ice', 'coil'], ['pylon', 'oil'], ['pylon', 'fire'], ['void', 'rocket'], ['void', 'kami']];
+add('volley', 'wide'); add('volley', 'long'); add('field', 'keg'); add('field', 'mine'); add('wall', 'armor'); add('hero', 'quick'); add('drone', 'wing');
+for (const p of SIDES) { add('side', p); add(p, OWN[p], { after: `side.${p}` }); }
+const gold = (p, line, side) => add('gold', p, { gold: 1, line, side });
+gold('fire', ['way.fire'], 'oil'); gold('ice', ['way.ice'], 'frost'); gold('volt', ['way.volt'], 'coil');
+gold('gun', ['gun.spin', 'gun.twin', 'gun.bounce', 'gun.boom'], 'turret'); gold('ray', ['gun.pierce', 'gun.crit'], 'pylon'); gold('rain', ROCKET.map((p) => `rocket.${p}`), 'void');
+export const LINES = Object.keys(CARDS).filter((id) => !CARDS[id].gold);
+// who makes the most of whom; both here: everything hits harder, and a card says so beforehand
+export const PAIRS = [['fire', 'oil'], ['fire', 'pylon'], ['fire', 'void'], ['ice', 'frost'], ['ice', 'turret'], ['ice', 'coil'], ['volt', 'coil'], ['volt', 'frost'], ['volt', 'void'], ['oil', 'coil'], ['oil', 'pylon'], ['frost', 'turret'], ['frost', 'coil'], ['void', 'oil']];
 
-// the deck of one battle: own — what has been taken; deal() gives three cards to choose from
+// the deck of one battle: own — the level of every line taken; deal() gives three cards to choose from
 export function makeDeck(R) {
-  const own = {}, seen = {}, sides = [], has = (id) => !!own[id];
-  const got = (c) => (c.need ? c.need[1].filter(has).length : 0);
+  const own = {}, seen = {}, sides = [], lv = (id) => own[id] || 0, has = (id) => lv(id) > 0; let way = null, top = null;
+  const count = () => Object.keys(own).filter((id) => CARDS[id].of !== 'way' && !CARDS[id].gold).length;
+  const total = () => Object.values(own).reduce((a, b) => a + b, 0);   // a summit is for the second half of a battle
+  const best = (c) => c.line.reduce((a, b) => (lv(b) > lv(a) ? b : a));   // the line of a summit that has gone the furthest
   const open = (c) => {
-    if (own[c.id] || (c.after && !own[c.after])) return false;
-    if (c.need) return got(c) >= c.need[0];
-    if (c.of === 'side') return sides.length < 2;
-    return !(c.way && WAYS.some((w) => own[`drone.${w}`]));
+    if (c.gold) return !top && total() >= 8 && lv(best(c)) >= TOP && lv(`side.${c.side}`) >= 2;
+    if (c.of === 'way') return way === c.p && lv(c.id) < TOP;
+    if (has(c.id)) return lv(c.id) < TOP;
+    return count() < ROOM && (!c.after || has(c.after)) && !(c.of === 'side' && sides.length > 1);
   };
-  // what a card goes well with among those already here
-  const fits = (c) => {
-    const me = c.of === 'side' || c.way ? c.p : null; if (!me) return [];
-    const here = ['gun', 'rocket', ...sides, ...WAYS.filter((w) => own[`drone.${w}`])];
-    return PAIRS.filter(([a, b]) => (a === me && here.includes(b)) || (b === me && here.includes(a))).map(([a, b]) => (a === me ? b : a));
-  };
+  const here = () => [way, ...sides];
+  const pairs = () => { const h = here(); return PAIRS.filter(([a, b]) => h.includes(a) && h.includes(b)); };
+  // what a new one goes well with among those already here
+  const fits = (c) => { if (c.of !== 'side' || has(c.id)) return []; const h = here(); return PAIRS.filter(([a, b]) => (a === c.p && h.includes(b)) || (b === c.p && h.includes(a))).map(([a, b]) => (a === c.p ? b : a)); };
+  // the summit a card leads to: { id, line, side, n steps done, of }. Of several, the nearest one still within reach
+  function road(id) {
+    if (top || CARDS[id].gold) return null; let out = null; const p = id.startsWith('side.') ? id.slice(5) : null;
+    for (const c of Object.values(CARDS)) {
+      if (!c.gold || !(c.line.includes(id) || c.side === p) || (c.line[0].startsWith('way.') && c.line[0] !== `way.${way}` && !(id === c.line[0] && !way))) continue;
+      if (!has(`side.${c.side}`) && c.side !== p && (sides.length > 1 || count() >= ROOM)) continue;
+      const line = c.line.includes(id) ? id : best(c), r = { id: c.id, line, side: c.side, n: lv(line) + Math.min(2, lv(`side.${c.side}`)), of: TOP + 2 }; if (!out || r.n > out.n) out = r;
+    }
+    return out;
+  }
   function deal() {
+    if (!way) return WAYS.map((p) => ({ ...CARDS[`way.${p}`], lv: 1, fits: [] }));
     const all = Object.values(CARDS).filter(open), out = [];
     const put = (list) => {
       const l = list.filter((c) => !out.includes(c)); if (!l.length || out.length > 2) return;
-      let sum = 0; const w = l.map((c) => { const v = 1 / (1 + (seen[c.id] || 0)); sum += v; return v; }); let r = R() * sum, i = 0;
+      let sum = 0; const w = l.map((c) => { const r = road(c.id), v = (1 + (has(c.id) ? 0.5 : 0) + (r && r.n > 2 ? 1.2 : 0) + (c.after ? 0.4 : 0)) / (1 + (seen[c.id] || 0) * 0.5); sum += v; return v; }); let r = R() * sum, i = 0;
       while (i < l.length - 1 && (r -= w[i]) > 0) i++; out.push(l[i]);
     };
-    put(all.filter((c) => c.gold)); put(all.filter((c) => isHero(c) && !c.gold));
-    if (sides.length < 2) put(all.filter((c) => c.of === 'side')); else put(all.filter((c) => SIDES.includes(c.of) && !c.gold));
-    // a second one of the same kind as often as not, so that there is a real choice of whom to call
-    if (R() < 0.5) put(all.filter((c) => c.of === (sides.length < 2 ? 'side' : 'drone'))); put(all); put(all);
+    // the summit when it is open; something to grow; somebody for the sides or something new; the rest as it falls
+    put(all.filter((c) => c.gold)); put(all.filter((c) => has(c.id))); if (sides.length < 2 && R() < 0.65) put(all.filter((c) => c.of === 'side' && !has(c.id))); put(all.filter((c) => !has(c.id) && !c.gold)); put(all); put(all);
     for (const c of out) seen[c.id] = (seen[c.id] || 0) + 1;
-    return out.map((c) => [R(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => ({ ...c, fits: fits(c) }));
+    return out.map((c) => [R(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => ({ ...c, lv: c.gold ? 0 : lv(c.id) + 1, fits: fits(c) }));
   }
-  function take(id) { own[id] = 1; if (id.startsWith('side.')) sides.push(id.slice(5)); }
-  // how far the golden cards are: for the hint on a card and the list of what one has
-  const road = (id) => { const g = Object.values(CARDS).find((c) => c.need && c.need[1].includes(id)); return g && !own[g.id] ? { id: g.id, n: got(g), of: g.need[0] } : null; };
-  return { own, sides, has, deal, take, road, left: () => Object.values(CARDS).some(open) };
+  function take(id) {
+    const c = CARDS[id]; if (c.of === 'way') { if (way && way !== c.p) return false; way = c.p; }
+    if (c.gold) { top = id; own[id] = 1; return true; } if (lv(id) >= TOP) return false; if (c.of === 'side' && !has(id)) sides.push(c.p); own[id] = lv(id) + 1; return true;
+  }
+  // the line that has gone the furthest, for the name of what has been built: helpers only if there is nothing else
+  const chief = () => { const l = Object.keys(own).filter((id) => !CARDS[id].gold && CARDS[id].of !== 'way'), q = (id) => lv(id) + (CARDS[id].of === 'side' ? 0 : 0.5); return l.length ? l.reduce((a, b) => (q(b) > q(a) ? b : a)) : null; };
+  return { own, sides, lv, has, deal, take, road, pairs, chief, get way() { return way; }, get top() { return top; }, left: () => !way || Object.values(CARDS).some(open) };
 }
