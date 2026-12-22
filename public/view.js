@@ -5,21 +5,24 @@ import { K, R, O, Y1, G, C, GR, FOE, TALL, HUE } from './foes.js';
 import { MEN, ICON, gat, art, fire, hole, keg, flake } from './men.js';
 import { place, hull } from './place.js';
 export const V0 = { k: 1, dpr: 1, q: 1, stop: 0, calm: 0 };
-const F = 0.8; let cv, x, S = null, WY = 700, TY = 132, HZ = 0, VH = 844, bg = null, fg = null, bank = {}, fx = [], marks = [], shake = 0, now = 0, ripe = { t: 0, k: '' };
+const F = 0.8; let cv, x, S = null, WY = 700, TY = 132, HZ = 0, VH = 844, bg = null, fg = null, bank = new Map(), held = 0, frames = 0, fx = [], marks = [], shake = 0, now = 0, ripe = { t: 0, k: '' };
 export const sc = (y) => 1 / (1 + max(-40, y) / LEN * (1 / F - 1)), sy = (y) => HZ + (WY - HZ) * sc(y), px = (X, y) => W / 2 + (X - W / 2) * lerp(1, sc(y), 0.8);
 export const field = (cx, cy) => { const Y = cy / V0.k, s = max(0.05, (Y - HZ) / (WY - HZ)), y = (1 / s - 1) * LEN / (1 / F - 1); return { x: W / 2 + (cx / V0.k - W / 2) / lerp(1, sc(y), 0.8), y }; };
 export const screenAt = (X, y) => ({ x: px(X, y) * V0.k, y: sy(y) * V0.k });
 // foot: what the ship takes at the bottom, head: where the panel at the top ends, in the pixels of the page
 export function fit(canvas, w, h, foot, head) {
   cv = canvas; x = cv.getContext('2d'); V0.k = w / W; VH = h / V0.k; V0.dpr = min(2.5, max(1.5, window.devicePixelRatio || 1)) * V0.q;
-  cv.width = Math.round(w * V0.dpr); cv.height = Math.round(h * V0.dpr); WY = VH - foot / V0.k; TY = head / V0.k + 46; HZ = (TY - F * WY) / (1 - F); bank = {}; paint(); fg = layer((g) => hull(g, WY, VH));
+  cv.width = Math.round(w * V0.dpr); cv.height = Math.round(h * V0.dpr); WY = VH - foot / V0.k; TY = head / V0.k + 46; HZ = (TY - F * WY) / (1 - F); for (const b of bank.values()) b.c.width = 0; bank.clear(); held = 0; if (fg) fg.width = 0; paint(); fg = layer((g) => hull(g, WY, VH));
 }
-const U = () => V0.k * V0.dpr, layer = (f) => { const [c, g] = mk(cv.width, cv.height); g.scale(U(), U()); g.lineJoin = 'round'; f(g); return c; }, paint = () => { bg = layer((g) => place(g, S, sy, px, sc, VH)); };
+const U = () => V0.k * V0.dpr, layer = (f) => { const [c, g] = mk(cv.width, cv.height); g.scale(U(), U()); g.lineJoin = 'round'; f(g); return c; }, paint = () => { if (bg) bg.width = 0; bg = layer((g) => place(g, S, sy, px, sc, VH)); };
 // a drawing kept as a sprite: feet at (0, 0), 24 units above the lower edge. tint: laid over it; [colour, 1] — nothing but the outline of that colour
 function spr(key, draw, box = 170, tint = '') {
-  const k = key + tint; if (bank[k]) return bank[k]; const q = U() * 1.12, [c, g] = mk(box * q, box * q); g.scale(q, q); g.translate(box / 2, box - 24); g.lineJoin = 'round'; draw(g);
-  if (tint) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); } return (bank[k] = { c, box });
+  const k = key + tint, b = bank.get(k); if (b) { b.at = frames; return b; } if (held > HOLD) sweep(); const q = U() * 1.12, [c, g] = mk(box * q, box * q); g.scale(q, q); g.translate(box / 2, box - 24); g.lineJoin = 'round'; draw(g);
+  if (tint) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); } const n = { c, box, at: frames }; bank.set(k, n); held += c.width * c.height; return n;
 }
+// a phone gives a page little memory for canvases (an old iPhone some 256 MB): past 24 million pixels (96 MB) the sprites unseen the longest go
+const HOLD = 24e6;
+function sweep() { for (const [k, b] of [...bank].sort((p, q) => p[1].at - q[1].at)) { if (held < HOLD * 0.7 || b.at >= frames - 1) break; held -= b.c.width * b.c.height; b.c.width = 0; bank.delete(k); } }
 const lay = (s, X, Y, k = 1, ky = 1, rot = 0, up = 0) => { x.save(); x.translate(X, Y - up); if (rot) x.rotate(rot); x.scale(k, k * ky); x.drawImage(s.c, -s.box / 2, -s.box + 24 + up / k, s.box, s.box); x.restore(); };
 const flameAt = (X, Y, w, h, ph) => { const f = ((floor(ph * 1.6) % 6) + 6) % 6; lay(spr('fl' + f, (g) => fire(g, 26, 46, f / 6 * TAU), 96), X, Y, w / 26, h / 46 * 26 / w); };
 // pictures for the screens
@@ -46,7 +49,9 @@ const EV = {
   bomb: (e) => { add('blast', 0.5, { ...e, y: 14, r: 56, big: 1 }); quake(6); }, bossdead(e) { for (let i = 0; i < 8; i++) add('blast', 0.6 + i * 0.13, { x: e.x + (random() - 0.5) * 130, y: e.y + random() * 90, r: 74 }); quake(14); stop(0.3); }, hurt: () => { S.hurtT = 1; }, bridge: (e) => { if (e.down) for (let i = 0; i < 9; i++) add('plank', 0.7, { ...e, a: i * 0.7 }); else ring(e, 40, G); }, spawned: (e) => puff(e, 40, GR, 0.4), fed: (e) => ring(e, 100, { fire: O, volt: Y1, ice: '#7cc7f2', oil: '#7a5ac0' }[e.el]), healed: (e) => ring(e, 110, GR, 0.6), wave: (e) => add('dust', 0.4, { x: MID, y: e.y }),
 };
 const label = (s, X, Y, n, c, w = 4.5) => { x.font = `900 ${n}px Nunito, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = K; x.lineWidth = w; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
-const body = (k, v, p, f, tint) => spr(`${k}|${v}|${p}|${f}`, (g) => FOE[k](g, f / N * TAU, v, p), k === 'boss' ? 260 : KIND[k].big ? 220 : 180, tint), look = (e) => [e.k, e.k === 'goblin' ? e.id % 3 : e.k === 'troll' ? e.id % 2 : 0, KIND[e.k].plates ? e.plates : 0];
+// the side of the sprite each kind fits into
+const ROOM = { goblin: 94, runner: 94, saucer: 78, bomber: 126, shield: 112, mole: 78, banner: 136, hive: 120, troll: 158, boss: 196 };
+const body = (k, v, p, f, tint) => spr(`${k}|${v}|${p}|${f}`, (g) => FOE[k](g, f / N * TAU, v, p), ROOM[k], tint), look = (e) => [e.k, e.k === 'goblin' ? e.id % 3 : e.k === 'troll' ? e.id % 2 : 0, KIND[e.k].plates ? e.plates : 0];
 const beam = (X, a, w) => { const c = cos(a), n = sin(a), pt = (d, m) => { const u = X + c * d - n * w * m, q = 40 + n * d + c * w * m; return `${px(u, q)} ${sy(q) - 20 * sc(q)}`; }, L = min(620, (LEN - 40) / max(0.05, n)), b = (m) => P(`M${pt(0, m)} L${pt(L, m)} L${pt(L, -m)} L${pt(0, -m)}Z`), Y0 = WY - 58, base = (m) => P(`M${X - w * m} ${Y0} L${pt(14, m)} L${pt(14, -m)} L${X + w * m} ${Y0}Z`); for (const [m, k] of [[1.7, 'rgba(60,220,240,.35)'], [1.1, '#17aecb'], [0.78, '#9ff6ff'], [0.35, '#fff']]) { flat(x, base(m), k); flat(x, b(m), k); } };
 
 // how one falls depends on what has felled him
@@ -110,14 +115,14 @@ function comes(e, X, Y, s) {
   else if (e.how === 'beam') { const q = u(0.55); if (q > 0) { const w = (e.r + 8) * s * (1 - q * 0.6); x.globalAlpha = 0.75 * (1 - q * q); flat(x, B(X - w, Y - 190 * s, w * 2, 192 * s, w), '#8ff0ff'); flat(x, B(X - w * 0.45, Y - 190 * s, w * 0.9, 192 * s, w * 0.4), '#fff'); x.globalAlpha = 1; flat(x, E(X, Y, w * 1.3, w * 0.5), 'rgba(160,246,255,.7)'); x.globalAlpha = q; lay(im(q < 0.75 ? '#e9fdff' : ''), X, Y, z * (0.55 + 0.45 * q), 1.6 - 0.6 * q); } }
   else if (e.how === 'ship') { const q = u(0.7); if (q > 0) { flat(x, E(X, Y + 1, 15 * s * q, 4.6 * s * q), 'rgba(15,40,60,.28)'); x.globalAlpha = min(1, q * 4); lay(im(''), X, Y - (1 - q) ** 1.4 * 96 * s, z * (0.7 + 0.3 * q), 1, sin(e.id + q * 5) * 0.12 * (1 - q)); } }
   else if (e.how === 'sky') { const q = u(1.1), k = q * q * (3 - 2 * q); if (q > 0) { flat(x, E(X, Y + 1, (big ? 32 : 15) * s * k, (big ? 8 : 4.6) * s * k), 'rgba(15,40,60,.16)'); x.globalAlpha = min(1, q * 5); lay(im(''), lerp(X + sin(e.id * 2.1) * 130, X, k), lerp(TY * 0.35, Y - 16 * s, k), z * lerp(0.12, 1, k), 1, sin(e.id * 2.1) * -0.5 * (1 - k)); } }
-  else if (e.how === 'dig') { const q = u(0.6); if (q > 0) lay(spr('dug' + (floor(now * 12) & 3), (g) => FOE.dug(g, (floor(now * 12) & 3) * 1.57), 120), X + sin(now * 40) * 1.5, Y, s * q, 1); }
+  else if (e.how === 'dig') { const q = u(0.6); if (q > 0) lay(spr('dug' + (floor(now * 12) & 3), (g) => FOE.dug(g, (floor(now * 12) & 3) * 1.57), 68), X + sin(now * 40) * 1.5, Y, s * q, 1); }
   else if (e.how === 'fall') { const q = u(1.6), f = u(0.42); flat(x, E(X, Y, 60 * s * q, 17 * s * q), `rgba(20,10,40,${0.12 + 0.3 * q})`); line(x, E(X, Y, (110 - 50 * q) * s, (34 - 15 * q) * s), R, 3); if (f > 0) { const y = Y - (1 - f) * 620; for (let i = 1; i < 5; i++) { x.globalAlpha = 0.5 - i * 0.1; flat(x, E(X, y - 60 * s - i * 44, (44 - i * 7) * s, 52 * s), i % 2 ? O : Y1); } x.globalAlpha = 1; lay(im(''), X, y, z, 1.08); } }
   x.restore();
 }
 function foe(e) {
   if (e.come > 0) { comes(e, px(e.x, e.y), sy(e.y), sc(e.y)); return; }
   const X = px(e.x, e.y), Y = sy(e.y), s = sc(e.y), T = KIND[e.k], big = T.big, f = ((floor(e.ph / TAU * N) % N) + N) % N, wade = S.inRiver(e) ? 11 : 0, h = TALL[e.k] * 1.12; x.save(); x.globalAlpha = min(1, max(0, (LEN + 30 - e.y) / 34));
-  if (e.dig > 0) { lay(spr('dug' + (f & 3), (g) => FOE.dug(g, (f & 3) * 1.57), 120), X, Y, s); x.restore(); return; }
+  if (e.dig > 0) { lay(spr('dug' + (f & 3), (g) => FOE.dug(g, (f & 3) * 1.57), 68), X, Y, s); x.restore(); return; }
   if (e.k === 'banner' && !(e.ice > 0)) { x.save(); x.globalAlpha *= 0.6 + 0.2 * sin(now * 5); const r = px(e.x + 105, e.y) - X; flat(x, E(X, Y, r, r * 0.66), 'rgba(240,80,60,.14)'); x.setLineDash([9, 8]); x.lineDashOffset = -now * 22; line(x, E(X, Y, r, r * 0.66), R, 2.8); x.restore(); }
   const air = e.fly > 0 ? sin((1 - e.fly / 0.5) * PI) * 46 * s : 0, spin = e.fly > 0 ? (1 - e.fly / 0.5) * 5.2 * (e.spin || 1) : e.lie > 0 ? (e.lie / 0.5) * 1.45 * (e.spin || 1) : 0;
   if (!wade) flat(x, E(X, Y + 1, (big ? 32 : 15) * s * (1 - air / 160), (big ? 8 : 4.6) * s), T.air ? 'rgba(15,40,60,.16)' : 'rgba(15,40,60,.28)');
@@ -200,7 +205,7 @@ function copter(d) {
 export function scene(battle) { S = battle; fx = []; marks = []; shake = 0; V0.stop = 0; ripe.on = 0; if (cv) paint(); }
 export function tell(e) { const f = EV[e.type]; if (f) f(e.type === 'plate' || e.type === 'arrive' ? { ...e, kind: e.k } : { ...e }); }
 export function draw(dt) {
-  now += dt; shake = max(0, shake - dt * 26); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(bg, 0, 0); x.setTransform(U(), 0, 0, U(), 0, 0); if (!S) return;
+  now += dt; frames++; shake = max(0, shake - dt * 26); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(bg, 0, 0); x.setTransform(U(), 0, 0, U(), 0, 0); if (!S) return;
   const q = shake > 0.3 ? shake * 0.5 : 0; if (q) x.translate(sin(now * 71) * q, cos(now * 57) * q);
   // the light on a crowd worth striking goes on for a moment only: a hint, not a lamp
   if (S.ripe) { if (ripe.k !== S.ripe.k || now - ripe.seen > 0.6) { ripe.t = now; ripe.k = S.ripe.k; } ripe.seen = now; ripe.on = now - ripe.t < 2.4; } else ripe.on = 0;

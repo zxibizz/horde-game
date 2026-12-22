@@ -32,6 +32,7 @@ const SET_KEY = 'horde.set', SAVE_KEY = 'horde.one', old = loadSettings('horde.s
 const settings = loadSettings(SET_KEY, { vol: old.vol, music: 0.4, haptic: old.haptic });
 const plain = (k) => { try { return +localStorage.getItem(k) || 0; } catch { return 0; } };
 const progress = { open: clamp(plain('horde4.open') || 1, 1, GRADES), grade: clamp(plain('horde4.grade') || 1, 1, GRADES), taught: [], ...load(SAVE_KEY, 1, {}) };
+{ const n = (v) => clamp(Math.floor(+v) || 1, 1, GRADES); progress.open = n(progress.open); progress.grade = n(progress.grade); if (!Array.isArray(progress.taught)) progress.taught = []; }   // a spoiled save is not a spoiled game
 progress.grade = Math.min(progress.grade, progress.open);
 // for the checks: ?go=1 begins at once, &grade=N&seed=N&bot=good&cards=gun.twin,side.oil&at=60; the player's progress stays as it was
 const trial = ['go', 'bot', 'grade'].some((k) => query.has(k)), keep = () => { if (!trial) save(SAVE_KEY, progress); };

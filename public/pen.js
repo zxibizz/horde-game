@@ -2,7 +2,7 @@
 export const { sin, cos, min, max, abs, PI, floor, random, hypot } = Math, TAU = PI * 2;
 export const lerp = (a, b, t) => a + (b - a) * t, P = (d) => new Path2D(d);
 export const E = (x, y, a, b = a, t = 0) => { const p = new Path2D(); p.ellipse(x, y, a, b, t, 0, TAU); return p; };
-export const B = (x, y, w, h, r = 4) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
+export const B = (x, y, w, h, r = 4) => { const p = new Path2D(), q = max(0, min(r, w / 2, h / 2)); p.moveTo(x + q, y); p.arcTo(x + w, y, x + w, y + h, q); p.arcTo(x + w, y + h, x, y + h, q); p.arcTo(x, y + h, x, y, q); p.arcTo(x, y, x + w, y, q); p.closePath(); return p; };   // (roundRect came only with iOS 16)
 export const flat = (g, p, c) => { g.fillStyle = c; g.fill(p); };
 export const line = (g, d, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(typeof d === 'string' ? P(d) : d); };
 export const rnd = (s) => () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
