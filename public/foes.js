@@ -50,7 +50,7 @@ export const FOE = {
   // the digger: a worm with a round mouth
   mole(g, a) {
     const f = '#c9785a', l = '#f0b08a', w = sin(a) * 2; both(g, E(0, -2, 21, 6), '#6e4a34', K, 2.2, 0); for (const [x, y, r, q] of [[-3 - w, -9, 17, 11], [-1, -19, 17.5, 11], [2 + w, -30, 17, 11]]) both(g, E(x, y, r, q), f, K, 2.5, 1.2); for (const s of [-1, 1]) for (const y of [-12, -24]) both(g, P(`M${s * 15} ${y - 4} L${s * 26} ${y + 2} L${s * 15} ${y + 4}Z`), '#fff3d6', K, 2);
-    turn(g, 3 + w, -42, 0, () => { for (let i = 0; i < 5; i++) turn(g, 0, 0, i * PI * 0.4, () => both(g, P('M-9 -10 Q0 -27 9 -10Z'), l, K, 2.2)); both(g, E(0, 0, 16), f, K, 2.6, 1.1); both(g, E(0, 0, 11.5), '#5b1f45', K, 2, 0); for (let i = 0; i < 9; i++) turn(g, 0, 0, i * PI / 4.5 + a * 0.3, () => flat(g, P('M-3 -11 L0 -4.6 L3 -11Z'), '#fff')); flat(g, E(0, 0, 3), '#ff7d8f'); });
+    turn(g, 3 + w, -42, 0, () => { for (let i = 0; i < 5; i++) turn(g, 0, 0, i * PI * 0.4, () => both(g, P('M-9 -10 Q0 -27 9 -10Z'), l, K, 2.2)); both(g, E(0, 0, 16), f, K, 2.6, 1.1); both(g, E(0, 0, 11.5), '#5b1f45', K, 2, 0); for (let i = 0; i < 9; i++) turn(g, 0, 0, i * PI / 4.5 + a / 3, () => flat(g, P('M-3 -11 L0 -4.6 L3 -11Z'), '#fff')); flat(g, E(0, 0, 3), '#ff7d8f'); });
   },
   // the mind that drives them on: a floating brain with a glow seen from afar
   banner(g, a) {

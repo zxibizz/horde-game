@@ -23,7 +23,7 @@ export default {
   "hint.shield": "Il guscio ferma i colpi: fallo saltare",
   "hint.mole": "I vermi scavano. Un botto li caccia fuori",
   "hint.banner": "Il cervello li sprona. Abbattilo per primo",
-  "hint.hive": "La madre sforna mordaci",
+  "hint.hive": "La madre sforna mostriciattoli",
   "hint.troll": "Stacca la corazza al bruto",
   "hint.dome": "Tre esplosioni rompono la cupola",
   "who.gun": "Mitragliatore",
