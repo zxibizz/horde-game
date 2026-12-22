@@ -40,14 +40,20 @@ def voice(d, pitch, vow, rasp=.25, br=.08):   # a throat: a buzzing source throu
     return out * np.minimum(1, t / .012) * np.minimum(1, (d - t) / .05)
 A, E, I, O, U = (950, 1500, 2900), (650, 2200, 3000), (380, 2700, 3500), (600, 1000, 2700), (400, 850, 2600)   # a small creature: formants are high
 def big(v, k=.62): return tuple(x * k for x in v)
+def chirp(d, pitch, trill, deep=.5):   # an insect of a voice: a whistle that glides, trembles and rings against its own shadow
+    t = t_(d); f = np.interp(t / d, np.linspace(0, 1, len(pitch)), pitch) * (1 + .09 * np.sin(T * trill * t)); ph = np.cumsum(f) / R
+    x = np.sin(T * ph + 1.6 * np.sin(T * ph * 1.41)) * (1 - deep * (.5 + .5 * np.sin(T * trill * 1.5 * t))) + .3 * np.sin(T * ph * .5); return x * np.minimum(1, t / .008) * np.minimum(1, (d - t) / .04)
+def gurgle(d, pitch, vow, bub):   # a wet throat: two voices a rough fifth apart, opened and shut by bubbles
+    t = t_(d); x = norm(voice(d, pitch, vow, .5, .12)) + .7 * norm(voice(d, [p * 1.47 for p in pitch], vow, .3, .05)); return x * (.55 + .45 * np.sin(T * bub * t + 2.5 * np.sin(T * bub * .37 * t))) + .18 * norm(sweep(260 + 170 * np.sin(T * bub * 1.3 * t))) * np.sin(np.pi * t / d)
 def gap(d): return np.zeros(int(d * R))
 
 def effects():
     for k in range(3): sfx(f'gun{k + 1}', gun(k))
     sfx('burst', boom(.5, 95, 6)); sfx('blast', boom(1.25, 62, 26))
-    sfx('gob1', voice(.2, [420, 520, 260], [A, E, U])); sfx('gob2', voice(.17, [520, 610, 380], [I, E, A])); sfx('gob3', voice(.26, [360, 440, 300, 170], [O, A, U], .4)); sfx('gob4', voice(.15, [640, 460], [E, U]))
-    sfx('laugh', np.concatenate([np.concatenate([voice(.09, [430 + 40 * i, 360 + 30 * i], [E, A]) * (1 - i * .1), gap(.045)]) for i in (0, 2, 1, 0)]))
-    sfx('troll', voice(.42, [120, 150, 95, 70], [big(U), big(A), big(O)], .5, .15)); sfx('roar', voice(1.0, [90, 150, 165, 120, 65], [big(U, .55), big(A, .6), big(A, .55), big(O, .5)], .7, .3))
+    # the small ones chirp and click, a laugh is a run of chirps; the big ones gurgle, two throats at once
+    sfx('gob1', chirp(.2, [700, 1500, 820], 34)); sfx('gob2', chirp(.17, [1250, 1900, 900], 47)); sfx('gob3', chirp(.27, [1100, 620, 980, 420], 23, .8)); sfx('gob4', chirp(.15, [1700, 760], 58))
+    sfx('laugh', np.concatenate([np.concatenate([chirp(.085, [760 + 130 * i, 1250 + 120 * i], 40) * (1 - i * .08), gap(.04)]) for i in (0, 2, 1, 3, 0)]))
+    sfx('troll', gurgle(.45, [115, 160, 90, 62], [big(U), big(A), big(O)], 17)); sfx('roar', gurgle(1.05, [80, 150, 175, 120, 55], [big(U, .5), big(A, .6), big(E, .5), big(O, .45)], 12) + .22 * np.pad(chirp(.8, [520, 900, 300], 27, .8), (0, int(1.05 * R) - int(.8 * R))))
     t = t_(.22); sfx('zap', filt(np.sign(np.sin(T * 95 * t + 3 * np.sin(T * 410 * t))) * noise(.22), 700, 7000) * env(t, .001, .06) + .4 * sweep(2600 * np.exp(-t / .05) + 300) * env(t, .001, .05))
     t = t_(.3); sfx('beam', sweep(500 + 1100 * (t / .3) ** 2) * np.sin(np.pi * t / .3) * (1 + .5 * np.sin(T * 28 * t)))
     t = t_(.55); sfx('launch', filt(noise(.55), 250, 3800) * np.minimum(1, t / .06) * np.exp(-t / .2) + .35 * sweep(180 + 500 * t) * np.exp(-t / .2))

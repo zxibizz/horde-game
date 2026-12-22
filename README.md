@@ -12,7 +12,8 @@ by himself. A battle takes some four minutes and is all about what is built in i
   volley he fires himself when a crowd is worth it. A moment worth a blow is lit on the enemies. A tap on a barrel is free.
 - **Elements meet**: fire on ice is steam, a hit breaks the frozen, lightning runs along the wet and the cold.
 - **The horde** has ten kinds, each arrives in its own way (a gate, a flash, a ship's beam, from the sky, from under the
-  ground; the king falls) and four of them ask for an answer: a shield, a mole, a banner, a hive.
+  ground; the overlord falls) and four of them ask for an answer: a shell, a worm, a brain, a mother.
+- **One world**: a rocket has crashed on another planet; ours are a spaceman and machines, theirs are monsters. No magic.
 - Five stages, one after another. Nothing else is kept between battles.
 
 ## Layout

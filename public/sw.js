@@ -1,6 +1,6 @@
 // The offline cache of the game; the logic is in kit/sw-core.js. tools/release.mjs writes VERSION and ASSETS: run it
 // for every release (`node tools/release.mjs X.Y.Z`) and after adding or removing a file (`--assets`).
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 const ASSETS = [
   './',
   'battle.js',
@@ -94,7 +94,6 @@ const ASSETS = [
   'sfx/troll.wav',
   'sfx/whoosh.wav',
   'sfx/won.wav',
-  'sfx/wood1.wav',
   'sfx/zap.wav',
   'sounds.js',
   'version.js',

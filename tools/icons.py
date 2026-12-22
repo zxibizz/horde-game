@@ -1,6 +1,6 @@
 """Draws the game's icons from its own figures: pwpy tools/icons.py (needs Playwright and Pillow). Writes public/icons/*.png.
 
-A goblin steps out of the gate at night, full bleed (the icons are maskable: the face keeps inside the middle 80 %).
+A one-eyed biter steps out of the gate at night, full bleed (the icons are maskable: the face keeps inside the middle 80 %).
 """
 import base64
 import functools
@@ -18,7 +18,7 @@ DRAW = '''async () => {
   const sky = g.createLinearGradient(0, 0, 0, N); sky.addColorStop(0, '#2a2270'); sky.addColorStop(.62, '#6b3fb0'); sky.addColorStop(.63, '#3f9a63'); sky.addColorStop(1, '#2f7f55'); g.fillStyle = sky; g.fillRect(0, 0, N, N);
   g.fillStyle = '#fff'; for (const [x, y, r] of [[90, 120, 9], [210, 60, 6], [900, 90, 8], [960, 240, 6], [70, 330, 6], [820, 50, 5], [930, 420, 8], [130, 470, 7]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   const ring = (r, f) => { g.beginPath(); g.ellipse(512, 470, r, r * 1.08, 0, 0, 7); g.fillStyle = f; g.fill(); }; ring(436, '#2a2350'); ring(412, '#ff7ad0'); ring(372, '#a63fd0'); ring(326, '#3a1a6e'); ring(270, '#241150');
-  g.translate(512, 1010); g.scale(15.4, 15.4); FOE.goblin(g, 0.6, 0); return c.toDataURL('image/png');
+  g.translate(512, 910); g.scale(16, 16); FOE.goblin(g, 0.6, 0); return c.toDataURL('image/png');
 }'''
 
 

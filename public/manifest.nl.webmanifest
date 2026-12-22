@@ -1,7 +1,7 @@
 {
   "name": "Horde",
   "short_name": "Horde",
-  "description": "Eén schutter tegen de hele horde",
+  "description": "Eén schutter tegen een alienhorde",
   "lang": "nl",
   "start_url": "./",
   "scope": "./",

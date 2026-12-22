@@ -1,7 +1,7 @@
 {
   "name": "ホード",
   "short_name": "ホード",
-  "description": "たった一人で大軍に挑め",
+  "description": "たった一人でエイリアンの大軍に挑め",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

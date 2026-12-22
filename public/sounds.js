@@ -1,7 +1,7 @@
 // The battle's sounds: public/sfx/*.wav, some recorded (CREDITS.md), some synthesized (tools/sounds.py), loaded on the first sound and played through the kit's
 // effects bus. A horde makes hundreds of sounds a second: each kind has its least gap, and the frequent ones are quiet.
 import { note, semi, vary, haptic, live, fxBus, level } from './kit/audio.js';
-const FILES = ['gun1', 'gun2', 'gun3', 'burst', 'blast', 'gob1', 'gob2', 'gob3', 'gob4', 'laugh', 'troll', 'roar', 'zap', 'beam', 'launch', 'saucer', 'whoosh', 'wood1', 'glasshit1', 'glasshit2', 'glass1', 'won', 'fail', 'star', 'thud', 'stonehit', 'rumble', 'bong'];
+const FILES = ['gun1', 'gun2', 'gun3', 'burst', 'blast', 'gob1', 'gob2', 'gob3', 'gob4', 'laugh', 'troll', 'roar', 'zap', 'beam', 'launch', 'saucer', 'whoosh', 'glasshit1', 'glasshit2', 'glass1', 'won', 'fail', 'star', 'thud', 'stonehit', 'rumble', 'bong'];
 const bufs = {}, last = {}; let loading = false, failedAt = -1e9, n = 0;
 function loadAll(ctx) {
   if (loading || performance.now() - failedAt < 30000) return; loading = true;
@@ -27,7 +27,7 @@ const EV = {
   dead: (e) => { if (SMALL[e.k]) shout(one('gob', 4), 0.2, SMALL[e.k], 0.17); else if (e.k === 'troll' || e.k === 'mole') shout('troll', 0.6, e.k === 'mole' ? 1.4 : 0.9, 0.1); else if (e.k === 'saucer' || e.k === 'hive') play('burst', 0.5, 0.8); },
   ready: () => { play('star', 0.2, 1.7, 0.2); haptic(8); }, tired: () => note(180, { type: 'triangle', vol: 0.08, dur: 0.1, lp: 900 }), snipe: () => play('gun1', 0.6, 0.6), rank: () => play('star', 0.45, 1.25), roar: () => play('roar', 0.9, 1, 0.5), dome: () => play('bong', 0.6, 0.7), crack: () => { play('glass1', 0.7, 0.9); haptic(20); }, open: () => { play('glass1', 0.8, 0.6); haptic([30, 30, 60]); }, emerge: () => play('thud', 0.5, 0.8), unearth: () => play('thud', 0.5, 1), keg: () => play('burst', 0.5, 0.8),
   arrive: (e) => (e.how === 'gate' ? (play('whoosh', 0.22, 0.8, 0.3), e.k === 'goblin' && play('laugh', 0.22, 1, 4)) : e.how === 'beam' ? play('beam', 0.2, 1, 0.3) : e.how === 'ship' || e.how === 'sky' ? play('saucer', 0.22, 1, 0.4) : e.how === 'fall' ? play('whoosh', 0.7, 0.4) : play('thud', 0.3, 0.7)), came: (e) => { if (e.how === 'fall') { play('blast', 1, 0.6); play('roar', 0.8, 0.9); haptic([60, 40, 60]); } },
-  bossdead() { play('blast', 1, 0.7); play('roar', 0.9, 0.7); haptic([60, 40, 90]); }, won() { play('won', 0.8); chord(392, [0, 4, 7, 12, 16, 19], { delay: 0.2 }); haptic([20, 40, 20, 40, 60]); }, lost() { play('fail', 0.7, 0.7); chord(262, [0, -3, -7], { dur: 0.4 }); haptic([80, 50, 80]); }, hurt: () => { play('thud', 0.3, 1.1, 0.4); haptic(10); }, bridge: (e) => play(e.down ? 'burst' : 'wood1', 0.6, 0.9),
+  bossdead() { play('blast', 1, 0.7); play('roar', 0.9, 0.7); haptic([60, 40, 90]); }, won() { play('won', 0.8); chord(392, [0, 4, 7, 12, 16, 19], { delay: 0.2 }); haptic([20, 40, 20, 40, 60]); }, lost() { play('fail', 0.7, 0.7); chord(262, [0, -3, -7], { dur: 0.4 }); haptic([80, 50, 80]); }, hurt: () => { play('thud', 0.3, 1.1, 0.4); haptic(10); }, bridge: (e) => play(e.down ? 'burst' : 'stonehit', 0.6, e.down ? 0.9 : 1.3),
   joined: () => { play('star', 0.4, 1); chord(330, [0, 4, 7]); }, grown: (e) => { chord(e.gold ? 392 : 330, e.gold ? [0, 4, 7, 12, 16] : e.top ? [0, 4, 7, 12] : [0, 7]); if (e.gold || e.top) haptic([20, 30, 40]); },
 };
 export const hear = (e) => EV[e.type]?.(e);

@@ -1,7 +1,7 @@
 {
   "name": "Horde",
   "short_name": "Horde",
-  "description": "Un mitrailleur contre toute la horde",
+  "description": "Un mitrailleur contre une horde d'aliens",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

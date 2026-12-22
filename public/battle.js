@@ -3,7 +3,7 @@
 // builds all of them out of cards (cards.js) and has one thing for the finger: the big blow, a rocket that falls where
 // the field is tapped. The volley he fires himself, when a crowd is worth it. A tap on a barrel sets it off and costs nothing.
 // What makes a battle is how the elements meet on the same enemy (REACT), what the field offers (river, bridges,
-// barrels, dry grass) and the enemies that ask for an answer of their own: a shield, a mole, a hive, a banner, a troll.
+// barrels, dry grass) and the enemies that ask for an answer of their own: a shell, a worm, a mother, a brain, a brute.
 import { makeDeck, CARDS, TOP } from './cards.js';
 export const W = 390, LEN = 600, DT = 1 / 30, MID = 195, SIDE_X = [48, 342], NEST = [122, 268, 92, 298], RIVER = { y: 320, h: 22 }, FAR = 345, WAVES = 12, GRADES = 5;
 export const KIND = {
@@ -115,7 +115,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
     }
     e.dead = 0.001; S.kills++; if (!S.done) S.xp += KIND[e.k].xp * (e.called ? 0.3 : 1); if (o.tally) S.stat.best = Math.max(S.stat.best, ++o.tally.n);
     const how = e.ice > 0 ? 'ice' : o.boom ? 'boom' : o.zap ? 'zap' : o.burn || e.burn > 0 && o.soft ? 'fire' : src === 'void' ? 'void' : 'shot';
-    ev('dead', { x: e.x, y: e.y, k: e.k, v: e.id % 3, how, dx: o.dx ?? 0, dy: o.dy ?? 1 });
+    ev('dead', { x: e.x, y: e.y, k: e.k, v: e.id % 3, v2: e.id % 2, how, dx: o.dx ?? 0, dy: o.dy ?? 1 });
     const { x, y } = e;
     if (e.ice > 0) at(0.05, () => { told('shatter', e); const top = has('gold.ice'), far = sl('frost') > 2 || wl('ice') > 2, r = top ? 118 : far ? 84 : 56; ev('shards', { x, y, r }); around(x, y, r, (p) => { hurt(p, (top ? 52 : far ? 34 : 26) * might(), cold(), { react: 1, hit: 1 }); if (top) freeze(p, 1.6); else cool(p, 0.5); }); });
     else if (e.sour > 0 && lv('oil.acid') > 2 && !S.done && R() < 0.5 && S.zones.length < 24) at(0.1, () => spill(x, y));
