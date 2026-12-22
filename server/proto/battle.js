@@ -17,6 +17,8 @@ export const KIND = {
   boss: { hp: 9500, v: 12, r: 44, dps: 24, xp: 0, big: 1, boss: 1 },
 };
 export const BLOWS = ['volley', 'rocket', 'mark'], SIDES = ['pylon', 'turret', 'coil', 'oil', 'frost', 'void'], PATHS = ['fire', 'ice', 'kami'];
+// seconds a blow rests after it has struck: nothing else holds it back
+export const REST = { volley: 9, rocket: 15, mark: 16, pylon: 18, turret: 18, coil: 18, oil: 18, frost: 20, void: 20 };
 // a blow of the hero forks once: one branch or the other
 export const FORK = { volley: ['fan', 'lance'], rocket: ['cluster', 'single'], mark: ['jump', 'burst'] };
 // a side place learns one thing out of these
@@ -27,7 +29,7 @@ export const PERKS = {
 // who makes the most of whom: a card says so when the other one is already on the wall
 export const PAIRS = [['oil', 'rocket'], ['oil', 'fire'], ['oil', 'coil'], ['frost', 'gun'], ['frost', 'turret'], ['frost', 'coil'], ['ice', 'turret'], ['ice', 'coil'], ['pylon', 'oil'], ['pylon', 'fire'], ['void', 'rocket'], ['void', 'kami'], ['void', 'volley']];
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
-export const TUNE = { hp: 1, up: 0.3, up2: 0.024, many: 1, grow: 0.3, seal: 6, rest: 9, need: 9, needUp: 8, breath: 9, boss: 0.82, step: 0.11, mend: 3 };
+export const TUNE = { hp: 1, up: 0.36, up2: 0.024, many: 1.25, grow: 0.3, rest: 1.2, need: 9, needUp: 8, breath: 9, boss: 0.82, step: 0.11, mend: 3 };
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
 // the ground differs from run to run: where the bridges stand and where the grass is dry
@@ -65,7 +67,7 @@ export function script(R, grade) {
 
 export function makeBattle({ seed = 1, grade = 1 } = {}) {
   const R = rng(seed * 7919 + 3), Q = TUNE, map = GROUND[Math.floor(R() * GROUND.length)];
-  const S = { seed, grade, t: 0, wave: 0, wt: 0, rank: 1, xp: 0, need: Q.need, since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: 100, over: null, pause: null, offer: [], boss: null, done: 0, kills: 0, seals: 3, cap: 3, mana: 0,
+  const S = { seed, grade, t: 0, wave: 0, wt: 0, rank: 1, xp: 0, need: Q.need, since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: 100, over: null, pause: null, offer: [], boss: null, done: 0, kills: 0,
     hero: { k: 'gun', x: MID, cd: 0.4, cards: 0, second: 0, atk: 0, n: 0, since: 0 }, sides: [null, null], blows: [null, null, null, null, null], fork: {}, drones: [], path: null, mark: null, focus: null, picks: 0, taken: [], props: [], w: map.w, bridges: map.bridges.map((x) => ({ x, hp: 3, down: 0 })), grass: map.grass.map(([x, y, r]) => ({ x, y, r, dry: 1, t: 0 })),
     stat: { by: {}, lost: {}, react: { blast: 0, steam: 0, shatter: 0, short: 0 }, blows: 0, best: 0, all: 0 } };
   const waves = script(R, grade), seen = {}; let id = 1, later = [], queue = [], gate = 0;
@@ -223,7 +225,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
     oil(x, y, m, o) { ev('wave', { y }); S.zones.push({ k: 'oil', band: 1, x: W / 2, y, h: 36, r: 60, t: 9, src: 'oil', act: 1, tally: o.tally }); each((e) => { if (Math.abs(e.y - y) < 44 && !KIND[e.k].air) { hurt(e, 22 * m, 'oil', o); oily(e); } }); feed({ x, y }, 'oil', 0.6); },
     void(x, y, m, o) { const big = has('void', 'giant'); S.zones.push({ k: 'hole', x, y, r: big ? 146 : 116, t: big ? 5.2 : 4, m, fed: {}, tick: 0, src: 'void', tally: o.tally }); ev('hole', { x, y }); },
   };
-  S.ready = (i) => { const b = S.blows[i]; return !!b && !S.over && !S.pause && S.seals > 0 && gate <= 0 && !(b.rest > 0); };
+  S.ready = (i) => { const b = S.blows[i]; return !!b && !S.over && !S.pause && gate <= 0 && !(b.rest > 0); };
   // where a blow falls: a ring, a band across the field, or a lane and a fan that start at whoever strikes
   S.reach = (i) => { const { k, x } = S.blows[i], f = S.fork[k]; return { x, ...{
     volley: f === 'fan' ? { shape: 'fan', a: 0.42 } : { shape: 'lane', w: f === 'lance' ? 22 : 42 }, rocket: { shape: 'ring', r: f === 'cluster' ? 126 : f === 'single' ? 118 : 84 }, mark: { shape: 'ring', r: 30 },
@@ -244,9 +246,9 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
   };
   S.spot = (i) => { let b = null, bq = 0; const F = S.focus, k = S.blows[i].k, put = (x, y, q = 1) => { const v = S.value(i, x, y) * q * (1.15 - 0.4 * y / LEN); if (v > bq) { bq = v; b = { x, y, v }; } }; if (F?.e && !F.e.dead && up(F.e)) put(F.e.x, F.e.y, 1.6); if (F?.p && !F.p.gone && k === 'rocket') return { x: F.p.x, y: F.p.y, v: 5 }; each((e) => { if (e.y < 440) put(e.x, Math.max(26, e.y - pace(e) * (k === 'rocket' ? 0.5 : 0))); }); return b; };
   S.strike = (i, x, y) => {
-    const b = S.blows[i]; if (!S.ready(i)) { if (b && !S.over && !S.pause) ev(S.seals <= 0 ? 'dry' : 'tired', { i }); return false; }
+    const b = S.blows[i]; if (!S.ready(i)) { if (b && !S.over && !S.pause) ev('tired', { i }); return false; }
     if (x === undefined) { const p = S.spot(i); if (!p) { ev(S.e.some((e) => !e.dead && up(e) && e.y < 440) ? 'tired' : 'nobody', { i }); return false; } ({ x, y } = p); }
-    x = clamp(x, 10, W - 10); y = clamp(y, 24, LEN - 16); const h = i > 0 && i < 4 ? S.hero : side(b.k), T = { n: 0 }; S.seals--; gate = 0.3; b.rest = Q.rest; h.atk = 1; S.stat.blows++; ev('blow', { k: b.k, i, x, y });
+    x = clamp(x, 10, W - 10); y = clamp(y, 24, LEN - 16); const h = i > 0 && i < 4 ? S.hero : side(b.k), T = { n: 0 }; gate = 0.3; b.rest = REST[b.k] * Q.rest; h.atk = 1; S.stat.blows++; ev('blow', { k: b.k, i, x, y });
     CAST[b.k](x, y, might() * (h === S.hero ? 1 + 0.1 * h.cards + (S.fork[b.k] ? 0.15 : 0) : 1.1 + 0.45 * (h.cards - 1)), { act: 1, tally: T }, h); at(3.5, () => { if (T.n > 7) ev('tally', { n: T.n }); }); return true;
   };
   const guard = () => [S.hero, ...S.sides.filter(Boolean)];
@@ -332,10 +334,9 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
   S.step = () => {
     if (S.over || S.pause) return; const dt = DT; S.t += dt; S.wt += dt; gate -= dt; S.since += dt;
     const due = later.filter((l) => l.at <= S.t); later = later.filter((l) => l.at > S.t); for (const l of due) if (!S.over) l.f();
-    if (S.seals < S.cap) { S.mana += dt / Q.seal; if (S.mana >= 1) { S.mana = 0; S.seals++; ev('seal'); } } else S.mana = 0;
     if (S.focus && ((S.focus.t -= dt) <= 0 || S.focus.e?.dead || S.focus.p?.gone)) S.focus = null;
     if (S.mark) { const M = S.mark, { e } = M; M.t -= dt; if (e.dead) { S.mark = null; const o = { act: 1, tally: M.tally }; if (S.fork.mark === 'burst') blast(e.x, e.y, 86, 105 * M.m, 'mark', { ...o, push: 10, big: 1 }); else if (S.fork.mark === 'jump') { let b = null, bq = 1e9; each((p) => { const q = hyp(p.x - e.x, p.y - e.y) - weight(p) * 14; if (up(p) && p.y < FAR + 60 && q < 170 && q < bq) { bq = q; b = p; } }); if (b) { S.mark = { ...M, e: b, t: Math.max(M.t, 2) }; ev('marked', { x: b.x, y: b.y, from: [e.x, e.y] }); } } } else if (M.t <= 0) S.mark = null; }
-    for (const b of S.blows) if (b) b.rest = Math.max(0, b.rest - dt); for (const h of guard()) h.atk = Math.max(0, h.atk - dt * 4);
+    S.blows.forEach((b, i) => { if (b?.rest > 0 && (b.rest -= dt) <= 0) { b.rest = 0; ev('ready', { i }); } }); for (const h of guard()) h.atk = Math.max(0, h.atk - dt * 4);
     if (!S.rise && !S.done && S.xp >= S.need && S.since >= breath() && S.canGrow()) { S.rise = 0.4; ev('rank', { n: S.rank + 1 }); }
     else if (S.rise > 0 && (S.rise -= dt) <= 0) { S.rise = 0; if (!S.done) { S.xp -= S.need; S.since = 0; S.rank++; S.need = Q.need + Q.needUp * (S.rank - 1); S.offer = makeOffer(); if (S.offer.length) { S.pause = 'card'; ev('card'); return; } } }
     while (queue.length && queue[0].at <= S.wt) group(queue.shift());
@@ -396,8 +397,8 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
 // ---- players for the check: takes cards only; presses whatever is ready; waits for a crowd and for elements to meet; the same with a finger on the field
 const take = (S) => { if (S.pause !== 'card') return false; let b = Math.floor(S.t * 31 + S.kills + S.seed) % S.offer.length; if (S.want) { const i = S.offer.findIndex((c) => S.want.includes(c.k) || S.want.includes(c.p)); if (i >= 0) b = i; } S.pick(b); return true; };
 const smart = (S) => { if (take(S)) return; const near = S.e.filter((e) => !e.dead && e.y < 110).length, g = S.e.find((e) => !e.dead && e.y < 560 && !(e.dig > 0) && (e.k === 'banner' || e.k === 'hive')); if (g && !S.focus && near < 4) S.point(g.x, g.y + 10); if (!S.focus && near < 4) for (const p of S.props) { let n = 0; for (const e of S.e) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 80) n++; if (n >= 5) { S.point(p.x, p.y); break; } } calm(S); };
-const calm = (S) => { if (S.seals < 1) return; let b = null, bv = 0; S.blows.forEach((_, i) => { if (!S.ready(i)) return; const p = S.spot(i); if (!p) return; const v = S.value(i, p.x, p.y); if (v > bv) { bv = v; b = [i, p.x, p.y]; } }); const low = S.e.filter((e) => !e.dead && e.y < 90).length, dome = S.e.some((e) => e.dome > 0); if (b && (low > 4 || dome || bv >= (S.seals >= S.cap ? 2 : 5))) S.strike(...b); };
+const calm = (S) => { let b = null, bv = 0; S.blows.forEach((_, i) => { if (!S.ready(i)) return; const p = S.spot(i); if (!p) return; const v = S.value(i, p.x, p.y); if (v > bv) { bv = v; b = [i, p.x, p.y]; } }); const low = S.e.filter((e) => !e.dead && e.y < 90).length, dome = S.e.some((e) => e.dome > 0); if (b && (low > 4 || dome || bv >= 4)) S.strike(...b); };
 export const PLAYERS = {
-  none(S) { take(S); }, spam(S) { if (take(S) || S.seals < 1) return; for (let i = 0; i < 5; i++) { const j = (i + S.stat.blows) % 5; if (S.ready(j)) { S.strike(j); return; } } },
+  none(S) { take(S); }, spam(S) { if (take(S)) return; for (let i = 0; i < 5; i++) { const j = (i + S.stat.blows) % 5; if (S.ready(j)) { S.strike(j); return; } } },
   plain(S) { if (!take(S)) calm(S); }, good: smart,
 };

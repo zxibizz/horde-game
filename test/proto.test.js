@@ -11,7 +11,7 @@ function stage(cards, foes) {
   for (const c of cards) S.take(typeof c === 'string' ? (SIDES.includes(c) ? { t: 'side', k: c } : { t: 'blow', k: c }) : c);
   foes.forEach((f, i) => S.e.push({ ...model, id: 1000 + i, hp: 900, max: 900, due: 0, x: 195, y: 200, file: 195, kx: 0, ky: 0, ...f }));
   S.quiet = true; S.run = (sec) => { for (let i = 0; i < sec * 30; i++) { if (S.quiet) for (const h of [S.hero, ...S.sides, ...S.drones]) if (h) h.cd = 9; S.e = S.e.filter((e) => e.id >= 1000); S.step(); } };
-  S.blow = (k, x = 195, y = 200) => { S.seals = 3; for (const b of S.blows) if (b) b.rest = 0; S.run(0.4); assert.ok(S.strike(S.blows.findIndex((b) => b?.k === k), x, y), `${k} strikes`); };
+  S.blow = (k, x = 195, y = 200) => { for (const b of S.blows) if (b) b.rest = 0; S.run(0.4); assert.ok(S.strike(S.blows.findIndex((b) => b?.k === k), x, y), `${k} strikes`); };
   return S;
 }
 const fork = (k, p) => ({ t: 'fork', k, p }), path = (p) => [{ t: 'drone', k: 'drone', p: 'two' }, { t: 'path', k: 'drone', p }];
@@ -89,4 +89,12 @@ test('a far target that is marked or pointed at draws the fire of the pylon and 
     const a = hive.hp, b = near.hp; S.quiet = false; for (const h of [S.hero, ...S.sides]) if (h) h.cd = 0; S.run(3);
     assert.ok(S.stat.by.pylon > 0, `${how}: the pylon fires`); assert.ok(a - hive.hp > (b - near.hp) * 3, `${how}: the hive takes the fire`);
   }
+});
+
+test('a blow is held back by its own rest and by nothing else', () => {
+  const S = makeBattle({ seed: 3 }); while (S.t < 8) { if (S.pause) S.pick(0); S.step(); }
+  S.blows[2] = { k: 'rocket', x: 195, rest: 0 }; S.blows[1].rest = 0; S.ev.length = 0;
+  assert.ok(S.strike(1, 195, 200)); for (let i = 0; i < 12; i++) S.step(); assert.ok(S.strike(2, 195, 200), 'another blow right after');
+  assert.ok(!S.strike(1, 195, 200)); assert.ok(S.blows[2].rest > S.blows[1].rest, 'a stronger blow rests longer');
+  S.since = -999; for (let i = 0; i < 30 * 14 && S.blows[1].rest > 0; i++) { S.wall = 100; S.xp = 0; S.step(); } assert.ok(S.ready(1)); assert.ok(S.ev.some((e) => e.type === 'ready' && e.i === 1));
 });

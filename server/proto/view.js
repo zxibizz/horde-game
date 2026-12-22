@@ -9,7 +9,7 @@ export const sc = (y) => 1 / (1 + max(-40, y) / LEN * (1 / F - 1)), sy = (y) => 
 export const field = (cx, cy) => { const Y = cy / V0.k, s = max(0.05, (Y - HZ) / (WY - HZ)), y = (1 / s - 1) * LEN / (1 / F - 1); return { x: W / 2 + (cx / V0.k - W / 2) / lerp(1, sc(y), 0.8), y }; };
 export function fit(box, foot, head) {
   const w = box.clientWidth, h = box.clientHeight; V0.k = w / W; VH = h / V0.k; V0.dpr = min(2.5, max(1.5, (window.devicePixelRatio || 1))) * (V0.low ? 0.7 : 1);
-  cv.width = Math.round(w * V0.dpr); cv.height = Math.round(h * V0.dpr); WY = VH - foot / V0.k - 62; TY = head / V0.k + 34; HZ = (TY - F * WY) / (1 - F); bank = {}; bg = layer(place); fg = layer(wall);
+  cv.width = Math.round(w * V0.dpr); cv.height = Math.round(h * V0.dpr); WY = VH - foot / V0.k - 25; TY = head / V0.k + 20; HZ = (TY - F * WY) / (1 - F); bank = {}; bg = layer(place); fg = layer(wall);
 }
 const U = () => V0.k * V0.dpr, layer = (f) => { const [c, g] = mk(cv.width, cv.height); g.scale(U(), U()); f(g); return c; };
 function place(g) {
@@ -26,10 +26,9 @@ function place(g) {
 }
 function wall(g) { // stone below, plates of a landed ship let into it
   const Y = WY + 14; let d = `M-6 ${Y}`; for (let X = -6; X < W + 10; X += 34) d += `V${Y - 15} H${X + 20} V${Y} H${X + 34}`; both(g, P(d + `V${VH + 10} H-6Z`), '#d8d6e4', K, 2.8); const r = rnd(3);
-  for (let y = 0; y < 3; y++) for (let i = 0; i < 9; i++) if (r() > 0.3) flat(g, B(i * 46 + (y % 2) * 22 + r() * 6, Y + 8 + y * 14, 28, 9, 4), r() > 0.5 ? '#c5c3d5' : '#eae8f2');
-  const deck = (X, w, c) => { both(g, B(X - w, Y - 5, w * 2, 34, 8), '#b9c4ee', K, 2.4); for (const q of [-1, 1]) flat(g, E(X + q * (w - 7), Y + 2, 2), K); line(g, `M${X - w * 0.45} ${Y + 16} h${w * 0.9}`, c, 4); };
-  for (const X of SIDE_X) deck(X, 32, C); deck(MID, 52, O);
-  flat(g, B(0, Y + 48, W, VH, 0), '#eef0fa'); line(g, `M0 ${Y + 48} H${W}`, K, 2.6);
+  for (let y = 0; y < 8; y++) for (let i = 0; i < 9; i++) if (r() > 0.3) flat(g, B(i * 46 + (y % 2) * 22 + r() * 6, Y + 8 + y * 14, 28, 9, 4), r() > 0.5 ? '#c5c3d5' : '#eae8f2');
+  const deck = (X, w, c) => { both(g, B(X - w, Y - 5, w * 2, 26, 8), '#b9c4ee', K, 2.4); for (const q of [-1, 1]) flat(g, E(X + q * (w - 7), Y + 2, 2), K); line(g, `M${X - w * 0.45} ${Y + 6} h${w * 0.9}`, c, 4); };
+  for (const X of SIDE_X) deck(X, 28, C); deck(MID, 44, O);
 }
 // a drawing kept as a sprite: feet at (0, 0), 20 units above the lower edge
 function spr(key, draw, box = 170, tint = '') { const k = key + tint; if (bank[k]) return bank[k]; const q = U() * 1.15, [c, g] = mk(box * q, box * q); g.scale(q, q); g.translate(box / 2, box - 20); g.lineJoin = 'round'; draw(g); if (tint) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); } return (bank[k] = { c, box }); }
@@ -49,14 +48,14 @@ export const EV = {
 };
 const label = (s, X, Y, n, c, w = 4.5) => { x.font = `900 ${n}px Nunito, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = K; x.lineWidth = w; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
 const CLR = { goblin: '#7cc65b', runner: GR, saucer: GR, bomber: '#ff9a76', shield: G2, mole: '#8d6a5b', banner: '#7cc65b', hive: '#b8ec9b', troll: '#7fb2d9', boss: Y1 };
-const ray = (X, a, w) => { const c = cos(a), n = sin(a), pt = (d, m) => { const u = X + c * d - n * w * m, q = 40 + n * d + c * w * m; return `${px(u, q)} ${sy(q) - 20 * sc(q)}`; }, L = min(620, (LEN - 40) / max(0.05, n)), b = (m) => P(`M${pt(0, m)} L${pt(L, m)} L${pt(L, -m)} L${pt(0, -m)}Z`), X0 = X, Y0 = WY - 66, base = (m) => P(`M${X0 - w * m} ${Y0} L${pt(14, m)} L${pt(14, -m)} L${X0 + w * m} ${Y0}Z`); for (const [m, k] of [[1.15, '#0f9fb2'], [0.8, '#8ff0ff'], [0.35, '#fff']]) { flat(x, base(m), k); flat(x, b(m), k); } };
+const ray = (X, a, w) => { const c = cos(a), n = sin(a), pt = (d, m) => { const u = X + c * d - n * w * m, q = 40 + n * d + c * w * m; return `${px(u, q)} ${sy(q) - 20 * sc(q)}`; }, L = min(620, (LEN - 40) / max(0.05, n)), b = (m) => P(`M${pt(0, m)} L${pt(L, m)} L${pt(L, -m)} L${pt(0, -m)}Z`), X0 = X, Y0 = WY - 55, base = (m) => P(`M${X0 - w * m} ${Y0} L${pt(14, m)} L${pt(14, -m)} L${X0 + w * m} ${Y0}Z`); for (const [m, k] of [[1.15, '#0f9fb2'], [0.8, '#8ff0ff'], [0.35, '#fff']]) { flat(x, base(m), k); flat(x, b(m), k); } };
 function effect(f) {
   const u = f.t / f.life, s = sc(f.y || 0), X = px(f.x || 0, f.y || 0), Y = sy(f.y || 0), k = 1 - (1 - u) ** 3; x.save();
   if (f.k === 'dead') { const h = KIND[f.k2 || f.kind]?.big ? 2 : 1; x.globalAlpha = min(1, 2 - 2 * u); for (let i = 0; i < 4; i++) { const a = i * 1.57 + f.r0; flat(x, E(X + cos(a) * 22 * h * k * s, Y - 14 * h + sin(a) * 12 * h * k, 7 * h * (1 - u * 0.6) * s), f.ice ? '#d8f3ff' : '#fff'); } if (!f.ice) { if (f.v === 2 || f.kind === 'runner' || f.kind === 'saucer') { const y = Y - (22 + u * 34) * h * s, r = 15 * h * s * (1 + u * 0.4); flat(x, E(X, y, r), 'rgba(126,217,87,.35)'); line(x, E(X, y, r), '#4fae2c', 2); } turn(x, X, Y - (24 + 44 * sin(u * 2.4)) * h * s, u * 7, () => { const r = 11 * h; both(x, E(0, 0, r), CLR[f.kind] || GR, K, 2.2); for (const q of [-1, 1]) line(x, `M${q * r * 0.4 - 2.4} -2.4 l4.8 4.8 m0 -4.8 l-4.8 4.8`, K, 1.8); }, s); } }
   else if (f.k === 'blast') { const r = f.r * s; x.globalAlpha = min(1, 2 - 2 * u); for (let i = 0; i < 7; i++) flat(x, E(X + cos(i * 0.9 + f.r0) * r * 0.75 * k, Y - 10 + sin(i * 0.9 + f.r0) * r * 0.5 * k, r * 0.34), i % 2 ? O : R); flat(x, star(X, Y - 10, r * 0.85 * k + 1, 9, 0.6, f.r0), Y1); if (u < 0.35) flat(x, E(X, Y - 10, r * 0.4), '#fff'); }
   else if (f.k === 'bolt') { x.globalAlpha = 1 - u * u; const p = new Path2D(); f.pts.forEach(([a, y], i) => { const X1 = px(a, y), Y1 = sy(y) - 16 * sc(y); if (i) { const [b, z] = f.pts[i - 1], X0 = px(b, z), Y0 = sy(z) - 16 * sc(z); for (let j = 1; j < 4; j++) p.lineTo(lerp(X0, X1, j / 4) + sin(f.r0 + j * 5 + i + floor(f.t * 30)) * 7, lerp(Y0, Y1, j / 4) + cos(f.r0 * 3 + j * 7) * 7); } p.lineTo(X1, Y1); }); line(x, p, '#7a6cf0', f.thin ? 4.5 : 7.5); line(x, p, '#fffbd0', f.thin ? 1.8 : 3.2); }
   else if (f.k === 'ray') { x.globalAlpha = 1 - u * u; ray(f.x, f.a, f.w * (1 - u * 0.5)); }
-  else if (f.k === 'rocket') { const q = (f.big ? 1.7 : 1.05) * lerp(1.1, s, u), X0 = f.x0 - 26, Y0 = WY - 70, at = (t) => [lerp(X0, X, t), lerp(Y0, Y - 8, t) - sin(t * PI) * 60], [a, b] = at(u), [c, d] = at(u + 0.03); for (let i = 1; i < 6; i++) if (u - i * 0.06 > 0) { const [m, n] = at(u - i * 0.06); flat(x, E(m, n, (3 + i) * q * 0.9), `rgba(255,255,255,${0.75 - i * 0.12})`); } turn(x, a, b, Math.atan2(d - b, c - a) + PI / 2, () => ICON.rocket0(x), q); }
+  else if (f.k === 'rocket') { const q = (f.big ? 1.7 : 1.05) * lerp(1.1, s, u), X0 = f.x0 - 21, Y0 = WY - 56, at = (t) => [lerp(X0, X, t), lerp(Y0, Y - 8, t) - sin(t * PI) * 60], [a, b] = at(u), [c, d] = at(u + 0.03); for (let i = 1; i < 6; i++) if (u - i * 0.06 > 0) { const [m, n] = at(u - i * 0.06); flat(x, E(m, n, (3 + i) * q * 0.9), `rgba(255,255,255,${0.75 - i * 0.12})`); } turn(x, a, b, Math.atan2(d - b, c - a) + PI / 2, () => ICON.rocket0(x), q); }
   else if (f.k === 'puff') { x.globalAlpha = 1 - u; for (let i = 0; i < 6; i++) flat(x, E(X + cos(i * 1.05 + f.r0) * (f.r || 30) * k * s, Y - 12 * s + sin(i * 1.05 + f.r0) * (f.r || 30) * 0.7 * k * s, 7 * (1 - u) * s + 1), f.c); }
   else if (f.k === 'steam') { x.globalAlpha = 0.85 * (1 - u); for (let i = 0; i < 7; i++) flat(x, E(X + cos(i * 0.9 + f.r0) * f.r * 0.7 * k * s, Y - 14 - u * 34 + sin(i * 0.9 + f.r0) * f.r * 0.4 * k * s, (9 + 9 * k) * s), i % 2 ? '#fff' : '#e3eef8'); }
   else if (f.k === 'shards') { x.globalAlpha = 1 - u; for (let i = 0; i < 9; i++) { const a = i * 0.7 + f.r0, d = f.r * k * s; turn(x, X + cos(a) * d, Y - 14 + sin(a) * d * 0.7, a + PI / 2, () => both(x, P('M0 -9 L4 0 L0 9 L-4 0Z'), '#d8f3ff', '#4f9fe0', 1.8), s); } }
@@ -104,7 +103,7 @@ function zone(z) {
   x.restore();
 }
 function shot(o) {
-  const s = sc(o.y), X = px(o.x, o.y), flat0 = o.y < 130 ? (o.src === 'gun' ? 58 : o.src === 'drone' ? 40 : 26) * (1 - o.y / 130) : 0, arc = o.over && o.aim ? sin(min(1, max(0, (o.y - 40) / max(30, o.aim.y - 40))) * PI) * 40 : 0, Y = sy(o.y) - 18 * s - flat0 - arc; x.save(); x.translate(X, Y); x.rotate(Math.atan2(-o.vy, o.vx) + PI / 2); x.scale(s, s);
+  const s = sc(o.y), X = px(o.x, o.y), flat0 = o.y < 130 ? (o.src === 'gun' ? 46 : o.src === 'drone' ? 34 : 22) * (1 - o.y / 130) : 0, arc = o.over && o.aim ? sin(min(1, max(0, (o.y - 40) / max(30, o.aim.y - 40))) * PI) * 40 : 0, Y = sy(o.y) - 18 * s - flat0 - arc; x.save(); x.translate(X, Y); x.rotate(Math.atan2(-o.vy, o.vx) + PI / 2); x.scale(s, s);
   if (o.k === 'spit') { x.save(); x.rotate(PI); flameAt(0, 4, 15, 27, now * 12 + o.x); x.restore(); flat(x, E(0, -1, 4), Y1); } else if (o.k === 'chip') both(x, P('M0 -9 L4 -1 L2 7 H-2 L-4 -1Z'), '#d8f3ff', '#4f9fe0', 1.7); else if (o.k === 'ice') both(x, P('M0 -15 L6 -3 L3 12 H-3 L-6 -3Z'), '#d8f3ff', '#4f9fe0', 2); else { const big = o.act ? 5.4 : o.src === 'gun' ? 5 : 3.6; line(x, 'M0 9 V-9', '#e0962a', big); line(x, 'M0 6 V-8', '#fff6c8', big * 0.42); } x.restore();
 }
 function ground() {
@@ -114,18 +113,18 @@ function ground() {
 }
 const flash = (X, Y, r) => { x.save(); x.globalAlpha = 0.95; flat(x, star(X, Y, r, 7, 0.45, now * 30), Y1); flat(x, E(X, Y, r * 0.35), '#fff'); x.restore(); };
 function gunner(h) {
-  const Y = WY + 13, kick = h.atk > 0.5 ? sin(now * 70) * 1.3 + 1.5 : 0, k = 1 + 0.015 * sin(now * 3), o = { gold: h.cards > 2 ? 1 : 0, pod: S.blows[2] ? 1 : 0 }; flat(x, E(h.x, Y, 32, 7), 'rgba(43,45,74,.24)');
-  lay(spr(`gun${o.gold}${o.pod}`, (g) => MEN.gun(g, o), 190), h.x - 4, Y + kick, 1, k); if (h.atk > 0.6) flash(h.x + 24, Y - 106 + kick, 15);
+  const Y = WY + 13, kick = h.atk > 0.5 ? sin(now * 70) * 1.3 + 1.5 : 0, k = 1 + 0.015 * sin(now * 3), o = { gold: h.cards > 2 ? 1 : 0, pod: S.blows[2] ? 1 : 0 }; flat(x, E(h.x, Y, 26, 6), 'rgba(43,45,74,.24)');
+  lay(spr(`gun${o.gold}${o.pod}`, (g) => MEN.gun(g, o), 190), h.x - 3, Y + kick, 0.8, k); if (h.atk > 0.6) flash(h.x + 19, Y - 85 + kick, 13);
 }
 function mate(h, i) {
   const m = MEN[h.k], k = 1 + 0.02 * sin(now * 3 + i), big = h.cards > 1 ? 1 : 0, Y = WY + 11, pop = min(1, (S.t - h.since) * 3 + 0.4), kick = h.atk * 4, live = h.k === 'turret'; flat(x, E(h.x, Y, 22, 5), 'rgba(43,45,74,.22)');
-  if (live) { const a = PI / 2 - (h.a ?? PI / 2), hot = h.hot > S.t; turn(x, h.x, Y - 2, 0, () => m(x, big, a), 0.95 * pop); if (h.atk > 0.7) flash(h.x + sin(a) * 42, Y - 32 - cos(a) * 42, hot ? 13 : 9); if (hot) flameAt(h.x, Y - 38, 22, 34, now * 10); }
-  else lay(spr('m' + h.k + big, (g) => m(g, big), 190), h.x - (h.k === 'pylon' || h.k === 'coil' ? 0 : 3), Y + kick * 0.6, 0.93 * pop, h.k === 'pylon' || h.k === 'coil' ? 1 : k * (1 - h.atk * 0.04));
-  if (h.k === 'coil' && h.atk > 0.4) for (const s of [-1, 1]) line(x, `M${h.x + s * 10} ${Y - 70} l${s * 9} -7 l${s * -4} -5 l${s * 10} -8`, '#7a6cf0', 3.2); if (h.k === 'pylon' && h.atk > 0.2) flat(x, E(h.x, Y - 74, 14 * h.atk), 'rgba(143,240,255,.8)');
+  if (live) { const a = PI / 2 - (h.a ?? PI / 2), hot = h.hot > S.t; turn(x, h.x, Y - 2, 0, () => m(x, big, a), 0.8 * pop); if (h.atk > 0.7) flash(h.x + sin(a) * 35, Y - 27 - cos(a) * 35, hot ? 13 : 9); if (hot) flameAt(h.x, Y - 32, 19, 29, now * 10); }
+  else lay(spr('m' + h.k + big, (g) => m(g, big), 190), h.x - (h.k === 'pylon' || h.k === 'coil' ? 0 : 3), Y + kick * 0.6, 0.79 * pop, h.k === 'pylon' || h.k === 'coil' ? 1 : k * (1 - h.atk * 0.04));
+  if (h.k === 'coil' && h.atk > 0.4) for (const s of [-1, 1]) line(x, `M${h.x + s * 9} ${Y - 60} l${s * 9} -7 l${s * -4} -5 l${s * 10} -8`, '#7a6cf0', 3.2); if (h.k === 'pylon' && h.atk > 0.2) flat(x, E(h.x, Y - 63, 12 * h.atk), 'rgba(143,240,255,.8)');
 }
 const LOOK = { fire: 'dfire', ice: 'dice', kami: 'dkami' };
 function copter(d) {
-  if (d.gone > 0) return; const s = spr(LOOK[S.path] || 'drone', MEN[LOOK[S.path] || 'drone'], 70), pop = min(1, (S.t - d.since) * 2.2), X = d.x + sin(now * 1.7 + d.i * 2) * 4, Y = WY - (d.i > 1 ? 74 : 42) + sin(now * 3.1 + d.i) * 3 - (1 - pop) * 90;
+  if (d.gone > 0) return; const s = spr(LOOK[S.path] || 'drone', MEN[LOOK[S.path] || 'drone'], 70), pop = min(1, (S.t - d.since) * 2.2), X = d.x + sin(now * 1.7 + d.i * 2) * 4, Y = WY - (d.i > 1 ? 66 : 36) + sin(now * 3.1 + d.i) * 3 - (1 - pop) * 90;
   if (d.dive) { const u = min(1, d.dive.t / 0.5), q = u * u, A = px(d.dive.x, d.dive.y), C2 = sy(d.dive.y); turn(x, lerp(X, A, q), lerp(Y, C2, q) - sin(u * PI) * 26, (A - X) * 0.004 * u, () => { flameAt(0, 6, 13, 20, now * 12); lay(s, 0, 0, 1); }, lerp(1, sc(d.dive.y), q) * 1.1); return; }
   flat(x, E(d.x, WY + 8, 11, 3), 'rgba(43,45,74,.14)'); lay(s, X, Y + d.atk * 3, 1.05); if (S.path !== 'kami' && d.atk > 0.6 && !S.path) flash(X, Y - 34, 7);
 }
