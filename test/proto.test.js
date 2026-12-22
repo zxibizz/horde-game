@@ -81,3 +81,12 @@ test('every run has its own order of tasks, and each comes before the king', () 
   for (let s = 1; s < 9; s++) for (let g = 1; g <= GRADES; g++) { const l = script(rng(s), g); assert.equal(l.length, WAVES); assert.equal(l.at(-1).name, 'boss'); orders.add(l.map((w) => w.name).join()); for (const k of ['shield', 'mole', 'hive', 'banner']) assert.ok(l.slice(0, 8).some((w) => w.name === k)); }
   assert.ok(orders.size > 4);
 });
+
+test('a far target that is marked or pointed at draws the fire of the pylon and of the hero', () => {
+  for (const how of ['focus', 'mark']) {
+    const S = stage(['pylon', 'mark'], [{ k: 'hive', y: 450 }, { k: 'goblin', y: 200, x: 60 }]), [hive, near] = S.e;
+    if (how === 'focus') assert.ok(S.point(195, 450)); else S.blow('mark', 195, 450);
+    const a = hive.hp, b = near.hp; S.quiet = false; for (const h of [S.hero, ...S.sides]) if (h) h.cd = 0; S.run(3);
+    assert.ok(S.stat.by.pylon > 0, `${how}: the pylon fires`); assert.ok(a - hive.hp > (b - near.hp) * 3, `${how}: the hive takes the fire`);
+  }
+});

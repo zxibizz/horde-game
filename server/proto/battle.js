@@ -156,7 +156,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
   // ---- choosing a target: what the player has pointed at comes first, then the nearest
   // but whoever is already at the wall is not forgotten for it
   const close = () => S.e.some((e) => !e.dead && up(e) && e.y < 70 && e.due < e.hp);
-  const wish = () => (close() ? null : S.mark?.e && up(S.mark.e) && S.mark.e.y < FAR + 90 ? S.mark : S.focus);
+  const wish = () => (close() ? null : S.mark?.e && up(S.mark.e) && S.mark.e.y < LEN - 60 ? S.mark : S.focus);
   const aim = (x, f = () => 0) => {
     const F = wish(); if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return { ...F.p, prop: F.p, r: 12, due: 0 };
     let b = null, bq = 1e9; each((e) => { if (e.y > FAR || !up(e) || e.due >= e.hp) return; const q = e.y + Math.abs(e.x - x) * 0.4 - (e.k === 'bomber' && e.y < 130 ? 160 : 0) + f(e); if (q < bq) { bq = q; b = e; } }); return b;
@@ -192,7 +192,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
     },
     pylon(h) {
       const w = has('pylon', 'wide') ? 24 : 10; let b = null, bq = 0; const F = wish(), T = F?.e && !F.e.dead ? F.e : null;
-      each((e) => { if (e.y > FAR || !up(e) || T && e !== T) return; const a = Math.atan2(e.y - 40, e.x - h.x); let q = 0; along(h.x, a, w, (p) => { if (up(p) && p.y < LEN) q += weight(p) * (p.burn > 0 ? 1.9 : 1) * (1.2 - 0.5 * p.y / LEN); }); if (q > bq) { bq = q; b = a; } }); if (b === null) return 0.2;
+      each((e) => { if (!up(e) || (T ? e !== T : e.y > FAR)) return; const a = Math.atan2(e.y - 40, e.x - h.x); let q = 0; along(h.x, a, w, (p) => { if (up(p) && p.y < LEN) q += weight(p) * (p.burn > 0 ? 1.9 : 1) * (1.2 - 0.5 * p.y / LEN); }); if (q > bq) { bq = q; b = a; } }); if (b === null) return 0.2;
       ev('ray', { x: h.x, a: b, w }); along(h.x, b, w, (e) => sear(e, 21 * pw(h))); return 1.5;
     },
     turret(h) { // long bursts; whoever is frozen gets the worst of it
@@ -245,7 +245,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
   S.spot = (i) => { let b = null, bq = 0; const F = S.focus, k = S.blows[i].k, put = (x, y, q = 1) => { const v = S.value(i, x, y) * q * (1.15 - 0.4 * y / LEN); if (v > bq) { bq = v; b = { x, y, v }; } }; if (F?.e && !F.e.dead && up(F.e)) put(F.e.x, F.e.y, 1.6); if (F?.p && !F.p.gone && k === 'rocket') return { x: F.p.x, y: F.p.y, v: 5 }; each((e) => { if (e.y < 440) put(e.x, Math.max(26, e.y - pace(e) * (k === 'rocket' ? 0.5 : 0))); }); return b; };
   S.strike = (i, x, y) => {
     const b = S.blows[i]; if (!S.ready(i)) { if (b && !S.over && !S.pause) ev(S.seals <= 0 ? 'dry' : 'tired', { i }); return false; }
-    if (x === undefined) { const p = S.spot(i); if (!p) { ev('nobody'); return false; } ({ x, y } = p); }
+    if (x === undefined) { const p = S.spot(i); if (!p) { ev(S.e.some((e) => !e.dead && up(e) && e.y < 440) ? 'tired' : 'nobody', { i }); return false; } ({ x, y } = p); }
     x = clamp(x, 10, W - 10); y = clamp(y, 24, LEN - 16); const h = i > 0 && i < 4 ? S.hero : side(b.k), T = { n: 0 }; S.seals--; gate = 0.3; b.rest = Q.rest; h.atk = 1; S.stat.blows++; ev('blow', { k: b.k, i, x, y });
     CAST[b.k](x, y, might() * (h === S.hero ? 1 + 0.1 * h.cards + (S.fork[b.k] ? 0.15 : 0) : 1.1 + 0.45 * (h.cards - 1)), { act: 1, tally: T }, h); at(3.5, () => { if (T.n > 7) ev('tally', { n: T.n }); }); return true;
   };
