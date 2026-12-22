@@ -31,7 +31,7 @@ export const PERKS = {
 };
 export const TEAM = ['charge', 'mend', 'order', 'react'];
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
-export const TUNE = { hp: 1, up: 0.3, up2: 0.024, many: 1, grow: 0.3, seal: 6.5, rest: 11, need: 17, needUp: 7, breath: 9, beat: 2.1, boss: 1 };
+export const TUNE = { hp: 1, up: 0.3, up2: 0.024, many: 1, grow: 0.3, seal: 6.5, rest: 11, need: 9, needUp: 8, breath: 9, boss: 0.82, step: 0.09, mend: 3 };
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
 // the ground differs from run to run: where the bridges stand and where the grass is dry
@@ -64,7 +64,7 @@ export function script(R, grade) {
     ['mix', `${two(c, b, 0)}; 1 troll 1 l; 3 troll 1 r; 6 goblin 12 c; 12 bomber 4 c; ${two(a, b, 16)}; 19 goblin 12 c`],
     ['boss', `0 boss 1 c; 5 goblin 8 l; 9 goblin 8 r; 15 ${TASK[a][1]}l; 16 goblin 8 c; 23 ${TASK[c][1]}r; 24 goblin 12 r; 31 bomber 4 c; 38 ${TASK[b][1]}l; 39 goblin 12 c; 47 ${TASK[d][1]}r; 48 runner 6 l`],
   ];
-  return l.map(([name, s]) => ({ name, list: s.split('; ').map((g) => { const [at, k, n, w] = g.split(' '); return { at: +at, k, n: k === 'boss' && grade >= 5 ? 2 : grade >= 2 && TASK[k] && k !== 'hive' ? +n + 1 : +n, w }; }) }));
+  return l.map(([name, s], i) => ({ name, list: s.split('; ').map((g) => { const [at, k, n, w] = g.split(' '); return { at: +at, k, n: k === 'boss' && grade >= 5 ? 2 : grade >= 2 && i > 3 && TASK[k] && k !== 'hive' ? +n + 1 : +n, w }; }) }));
 }
 
 export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
@@ -75,7 +75,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
   const waves = script(R, grade), seen = {}; let id = 1, later = [], queue = [], gate = 0;
   const ev = (type, o = {}) => S.ev.push({ type, ...o }), at = (t, f) => later.push({ at: S.t + t, f });
   const mix = (l) => l.map((v) => [R(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
-  const tough = () => Q.hp * (0.62 + 0.38 * Math.min(1, S.t / 40)) * (1 + Q.up * (S.wave - 1) + Q.up2 * (S.wave - 1) ** 2) * (1 + 0.17 * (grade - 1)), might = () => Math.max(1, 1 + 0.27 * (S.wave - 1));
+  const tough = () => Q.hp * (0.62 + 0.38 * Math.min(1, S.t / 40)) * (1 + Q.up * (S.wave - 1) + Q.up2 * (S.wave - 1) ** 2) * (1 + Q.step * (grade - 1)), might = () => Math.max(1, 1 + 0.27 * (S.wave - 1));
   const hero = (k) => S.heroes.find((h) => h.k === k), has = (k, p) => !!hero(k)?.perks.includes(p), pw = (h) => 1 + Q.grow * h.perks.length + 0.1 * (S.rank - 1);
   const each = (f) => { for (const e of S.e) if (!e.dead) f(e); };
   const around = (x, y, r, f) => each((e) => { const d = hyp(e.x - x, e.y - y); if (d < r + e.r * 0.6) f(e, d); });
@@ -103,7 +103,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
     if (e.ice > 0 && o.hit) { d *= 1.5; if (o.hard && ready(e, 0.5)) told('shatter', e); }
     if (e.held > S.t && has('void', 'heavy')) d *= 1.4;
     if (e.sour > 0) d *= 1.25;
-    if (S.focus?.e === e) d *= S.team.order ? 1.9 : 1.4;
+    if (S.focus?.e === e) d *= S.team.order ? 2.1 : 1.6;
     if (o.react && S.team.react) d *= 1.5;
     const real = Math.min(d, e.hp); e.hp -= d; if (!o.soft) e.hit = 1; S.stat.by[src] = (S.stat.by[src] || 0) + real; S.stat.all += real;
     e.sum = (e.sum || 0) + d; e.sumAct ||= o.act || o.react; if (!(e.sumT > 0)) e.sumT = 0.35;
@@ -160,12 +160,14 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
   const drop = (x, y) => { S.props.push({ k: 'keg', x, y, born: S.t, id: id++ }); ev('supply', { x, y }); };
 
   // ---- choosing a target: what the player has pointed at comes first, then the nearest
+  // but whoever is already at the wall is not forgotten for it
+  const close = () => S.e.some((e) => !e.dead && up(e) && e.y < 70 && e.due < e.hp);
   const aim = (x, f = () => 0) => {
-    const F = S.focus; if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return { ...F.p, prop: F.p, r: 12, due: 0 };
+    const F = close() ? null : S.focus; if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return { ...F.p, prop: F.p, r: 12, due: 0 };
     let b = null, bq = 1e9; each((e) => { if (e.y > FAR || !up(e) || e.due >= e.hp) return; const q = e.y + Math.abs(e.x - x) * 0.4 - (e.k === 'bomber' && e.y < 130 ? 160 : 0) + f(e); if (q < bq) { bq = q; b = e; } }); return b;
   };
   const crowd = (x, y, r, f = () => 1) => { let n = 0; around(x, y, r, (e) => { if (up(e)) n += weight(e) * f(e); }); return n; };
-  const thick = (r, f = () => 1, far = FAR) => { const F = S.focus; if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return F.p; let b = null, bq = 0; each((e) => { if (e.y > far || !up(e)) return; const n = crowd(e.x, e.y, r, f) * (1.3 - 0.6 * e.y / LEN); if (n > bq) { bq = n; b = e; } }); return b; };
+  const thick = (r, f = () => 1, far = FAR) => { const F = close() ? null : S.focus; if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return F.p; let b = null, bq = 0; each((e) => { if (e.y > far || !up(e)) return; const n = crowd(e.x, e.y, r, f) * (1.3 - 0.6 * e.y / LEN); if (n > bq) { bq = n; b = e; } }); return b; };
   const pace = (e) => (e.k === undefined || e.stun > 0 || e.ice > 0 || e.y < 16 ? 0 : (KIND[e.k]?.v || 0) * (e.mv || 0));
   function shoot(x, b, o) {
     const y = 40, over = S.focus && (S.focus.e === b || b.prop), ty = b.y - pace(b) * hyp(b.x - x, b.y - y) / o.v, a = Math.atan2(ty - y, b.x - x) + (o.turn || 0);
@@ -214,7 +216,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
   // how much a blow would do here: a crowd counts, and more so if the elements would meet
   const LIKE = { fire: (e) => (e.oil > 0 ? 1.8 : e.ice > 0 ? 1.4 : e.burn > 0 ? 0.8 : 1), gun: (e) => (e.ice > 0 ? 1.7 : e.k === 'shield' ? 0.6 : 0.8) * (e.held > S.t ? 1.5 : 1), frost: (e) => (e.ice > 0 ? 0.1 : steady(e) ? 0.3 : e.wet > 0 ? 1.4 : 1), tesla: (e) => (e.wet > 0 || e.ice > 0 ? 1.8 : 0.9), oil: (e) => (KIND[e.k].air ? 0.2 : e.oil > 0 ? 0.3 : e.burn > 0 ? 1.5 : 0.85), void: (e) => (KIND[e.k].big || steady(e) ? 0.3 : 1.05) };
   S.value = (i, x, y) => { const h = S.heroes[i]; let v = 0; hits(h, x, y, (e) => { if (e.y < LEN - 15) v += weight(e) * (up(e) ? LIKE[h.k](e) : h.k === 'frost' || h.k === 'fire' ? 1.5 : 0) * (e.dome > 0 ? 2 : 1); }); if (h.k !== 'void') for (const z of S.zones) if (z.k === 'hole' && z.t > 0.8 && hyp(z.x - x, z.y - y) < 80) v *= 1.5; if (h.k === 'fire') for (const p of S.props) if (hyp(p.x - x, p.y - y) < 82) v += crowd(p.x, p.y, 80) * 0.6; return v; };
-  S.spot = (i) => { let b = null, bq = 0; const F = S.focus, put = (x, y, q = 1) => { const v = S.value(i, x, y) * q * (1.15 - 0.4 * y / LEN); if (v > bq) { bq = v; b = { x, y, v }; } }; if (F?.e && !F.e.dead) return { x: F.e.x, y: F.e.y, v: 5 }; if (F?.p && !F.p.gone && S.heroes[i].k === 'fire') return { x: F.p.x, y: F.p.y, v: 5 }; each((e) => { if (e.y < 440) put(e.x, Math.max(26, e.y - pace(e) * (S.heroes[i].k === 'fire' ? 0.65 : 0))); }); return b; };
+  S.spot = (i) => { let b = null, bq = 0; const F = S.focus, put = (x, y, q = 1) => { const v = S.value(i, x, y) * q * (1.15 - 0.4 * y / LEN); if (v > bq) { bq = v; b = { x, y, v }; } }; if (F?.e && !F.e.dead && up(F.e)) put(F.e.x, F.e.y, 1.6); if (F?.p && !F.p.gone && S.heroes[i].k === 'fire') return { x: F.p.x, y: F.p.y, v: 5 }; each((e) => { if (e.y < 440) put(e.x, Math.max(26, e.y - pace(e) * (S.heroes[i].k === 'fire' ? 0.65 : 0))); }); return b; };
   S.strike = (i, x, y) => {
     if (!S.ready(i)) { const h = S.heroes[i]; if (h && !S.over && !S.pause) ev(S.seals <= 0 ? 'dry' : 'tired', { i }); return false; }
     if (x === undefined) { const p = S.spot(i); if (!p) { ev('nobody'); return false; } ({ x, y } = p); }
@@ -271,10 +273,11 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
     if (c.t === 'hero') recruit(c.k); else if (c.t === 'perk') { const h = hero(c.k); h.perks.push(c.p); ev('grown', { x: h.x, k: h.k }); } else { S.team[c.p] = 1; if (c.p === 'charge') S.cap = 4; if (c.p === 'mend') S.wall = Math.min(100, S.wall + 45); ev('team', { p: c.p }); }
   };
   if (first) { recruit(first); S.picks = 1; } else { S.offer = makeOffer(); S.pause = 'card'; }
-  S.fill = () => (S.rise ? 1 : Math.min(1, S.xp / S.need, S.since / Q.breath)); S.progress = () => (S.wave - 1 + Math.min(1, S.wt / 22)) / WAVES;
+  const breath = () => (S.rank < 2 ? 4 : Q.breath);   // the second hero comes before the first hard wave
+  S.fill = () => (S.rise ? 1 : Math.min(1, S.xp / S.need, S.since / breath())); S.progress = () => (S.wave - 1 + Math.min(1, S.wt / 22)) / WAVES;
   S.canGrow = () => S.heroes.some((h) => h.perks.length < 4) || TEAM.some((p) => !S.team[p]);
   function nextWave() {
-    S.wave++; S.wt = 0; const w = waves[S.wave - 1]; S.name = w.name; queue = w.list.map((g) => ({ ...g })); ev('wave!', { name: w.name, n: S.wave });
+    S.wave++; S.wt = 0; if (S.wave > 1) S.wall = Math.min(100, S.wall + Q.mend); const w = waves[S.wave - 1]; S.name = w.name; queue = w.list.map((g) => ({ ...g })); ev('wave!', { name: w.name, n: S.wave });
     const want = (S.wave % 2 ? 2 : 1) - (grade >= 3 ? 1 : 0), L = S.props.length; for (let i = L; i < Math.min(4, L + want); i++) { const b = S.bridges[(i + S.wave) % S.bridges.length]; at(0.5 + i * 0.5, () => drop(clamp(b.x + (R() - 0.5) * 50, 24, W - 24), RIVER.y + (R() < 0.6 ? 1 : -1) * (48 + R() * 30))); }
   }
   nextWave();
@@ -286,7 +289,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
     if (S.seals < S.cap) { S.mana += dt / (S.team.charge ? Q.seal * 0.7 : Q.seal); if (S.mana >= 1) { S.mana = 0; S.seals++; ev('seal'); } } else S.mana = 0;
     if (S.focus && ((S.focus.t -= dt) <= 0 || S.focus.e?.dead || S.focus.p?.gone)) S.focus = null;
     for (const h of S.heroes) { h.rest = Math.max(0, h.rest - dt); h.atk = Math.max(0, h.atk - dt * 4); }
-    if (!S.rise && !S.done && S.xp >= S.need && S.since >= Q.breath && S.canGrow()) { S.rise = 0.4; ev('rank', { n: S.rank + 1 }); }
+    if (!S.rise && !S.done && S.xp >= S.need && S.since >= breath() && S.canGrow()) { S.rise = 0.4; ev('rank', { n: S.rank + 1 }); }
     else if (S.rise > 0 && (S.rise -= dt) <= 0) { S.rise = 0; if (!S.done) { S.xp -= S.need; S.since = 0; S.rank++; S.need = Q.need + Q.needUp * (S.rank - 1); S.offer = makeOffer(); if (S.offer.length) { S.pause = 'card'; ev('card'); return; } } }
     while (queue.length && queue[0].at <= S.wt) group(queue.shift());
     let alive = 0; each(() => { alive++; }); if (queue.length && alive < 4) for (const g of queue) g.at -= dt * 3;
@@ -344,7 +347,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
 // ---- players for the check: takes cards only; presses whatever is ready; waits for a crowd and for elements to meet; the same without aimed taps
 const take = (S) => { if (S.pause !== 'card') return false; let b = Math.floor(S.t * 31 + S.kills + S.seed) % S.offer.length; if (S.want) { const i = S.offer.findIndex((c) => c.t === 'hero' && S.want.includes(c.k)); if (i >= 0) b = i; } S.pick(b); return true; };
 const smart = (S) => { if (take(S)) return; const g = S.e.find((e) => !e.dead && e.y < 560 && !(e.dig > 0) && (e.k === 'banner' || e.k === 'hive')); const near = S.e.filter((e) => !e.dead && e.y < 110).length; if (g && !S.focus && near < 4) S.point(g.x, g.y + 10); if (!S.focus && near < 4) for (const p of S.props) { let n = 0; for (const e of S.e) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 80) n++; if (n >= 5) { S.point(p.x, p.y); break; } } calm(S); };
-const calm = (S) => { if (S.seals < 1) return; let b = null, bv = 0; S.heroes.forEach((h, i) => { if (!S.ready(i)) return; const p = S.spot(i); if (!p) return; const v = S.value(i, p.x, p.y); if (v > bv) { bv = v; b = [i, p.x, p.y]; } }); const low = S.e.filter((e) => !e.dead && e.y < 90).length, dome = S.e.some((e) => e.dome > 0); if (b && (low > 4 || dome || bv >= (S.seals >= S.cap ? 6 : 10))) S.strike(...b); };
+const calm = (S) => { if (S.seals < 1) return; let b = null, bv = 0; S.heroes.forEach((h, i) => { if (!S.ready(i)) return; const p = S.spot(i); if (!p) return; const v = S.value(i, p.x, p.y); if (v > bv) { bv = v; b = [i, p.x, p.y]; } }); const low = S.e.filter((e) => !e.dead && e.y < 90).length, dome = S.e.some((e) => e.dome > 0); if (b && (low > 4 || dome || bv >= (S.seals >= S.cap ? 2 : 5))) S.strike(...b); };
 export const PLAYERS = {
   none(S) { take(S); }, spam(S) { if (take(S) || S.seals < 1) return; for (let i = 0; i < S.heroes.length; i++) { const j = (i + S.stat.blows) % S.heroes.length; if (S.ready(j)) { S.strike(j); return; } } },
   plain(S) { if (!take(S)) calm(S); }, good: smart,
