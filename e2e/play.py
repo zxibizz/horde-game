@@ -1,4 +1,4 @@
-"""The game in Chromium: pwpy e2e/play.py [game-kit checkout]
+"""The game in Chromium: pwpy e2e/play.py [game-kit checkout] [flow|sizes]
 
 - the home screen: a bot's battle behind the title, one button; a tap begins the battle;
 - the big blow falls where a finger touches the field, then it has to load; the hint about it goes and does not return;
@@ -28,6 +28,7 @@ def main():
     c = Check('horde: play')
     with sync_playwright() as p, serve(GAME) as base:
         b = p.chromium.launch()
+        part = sys.argv[2] if len(sys.argv) > 2 else 'all'   # flow, sizes, or both
 
         def opened(w, h, path='/', old=None, langs='en'):
             ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, service_workers='block', locale=langs)
@@ -40,49 +41,53 @@ def main():
             page.wait_for_selector('body.ready')
             return page
 
-        page = opened(390, 844)
-        ev = page.evaluate
-        c.ok(ev("__horde.mode === 'home' && !!__horde.S.demo"), 'home: a battle goes on behind the title')
-        page.tap('#btnPlay')
-        page.wait_for_function("__horde.mode === 'play' && __horde.S.charge >= 1 && !document.getElementById('hint').hidden && __horde.S.e.some((e) => !(e.come > 0))", timeout=25000)
-        at = ev("(() => { const e = __horde.S.e.find((e) => !(e.come > 0)), p = __horde.screenAt(e.x, e.y); return [__horde.left + p.x, p.y]; })()")
-        page.touchscreen.tap(*at)
-        page.wait_for_function('__horde.S.charge < 1 && __horde.S.stat.blows === 1')
-        page.wait_for_function("document.getElementById('hint').hidden")
-        c.ok(True, 'a touch on the field is the big blow, its hint goes')
-        ev('__horde.step(9000, (s) => s.pause === "card"); __horde.cards()')
-        page.wait_for_function("__horde.mode === 'cards'")
-        page.wait_for_timeout(700)
-        c.ok(page.locator('#picks button').count() == 3, 'three cards')
-        page.screenshot(path=OUT / 'cards.png')
-        page.locator('#picks button').nth(1).tap()
-        page.wait_for_function("__horde.mode === 'play' && __horde.S.taken.length === 1")
-        page.tap('#btnPause')
-        t0 = ev('__horde.S.t')
-        page.wait_for_timeout(400)
-        c.ok(ev('__horde.S.t') == t0 and page.locator('#gotAll .got').count() == 1, 'the pause stands still and shows the card taken')
-        page.tap('#btnResume')
-        page.wait_for_function(f'__horde.S.t > {t0}')
-        ev("__horde.S.over = 'won'")
-        page.wait_for_selector('#btnNext', state='visible')
-        c.ok(ev('__horde.progress.open') == 2, 'a victory opens the next stage')
-        page.tap('#btnNext')
-        page.wait_for_function("__horde.mode === 'play' && __horde.S.grade === 2")
-        ev("__horde.S.over = 'lost'")
-        page.wait_for_selector('#btnNext', state='visible')
-        page.tap('#btnEndHome')
-        page.reload()
-        page.wait_for_selector('body.ready')
-        c.ok(ev("__horde.progress.open === 2 && __horde.progress.grade === 2 && !document.getElementById('stageRow').hidden"), 'the stage is kept')
-        bad = ev('''async () => { const sw = await (await fetch('sw.js')).text(), ctx = new OfflineAudioContext(1, 8, 22050), bad = [];
-          await Promise.all([...sw.matchAll(/'((?:sfx|music)\\/[^']+)'/g)].map(async ([, f]) => { try { const a = await ctx.decodeAudioData(await (await fetch(f)).arrayBuffer()); if (!(a.duration > 0.03)) bad.push(f); } catch { bad.push(f); } }));
-          const src = await (await fetch('sounds.js')).text(), ids = src.match(/FILES = \\[(.*?)\\]/)[1].match(/\\w+/g); for (const i of ids) if (!sw.includes(`'sfx/${i}.wav'`)) bad.push(i); return bad; }''')
-        c.ok(not bad, f'recordings and music decode {bad or ""}')
-        c.ok(not page.errors, f'no errors {page.errors[:3]}')
-        page = opened(390, 844, old="{ 'horde4.open': '3', 'horde4.grade': '2', 'horde.settings': JSON.stringify({ f: 1, v: { vol: 0.2, haptic: false } }) }")
-        got = page.evaluate('[__horde.progress.open, __horde.progress.grade, __horde.settings.vol, __horde.settings.haptic]')
-        c.ok(got == [3, 2, 0.2, False], f'0.9 is taken over: {got}')
-        for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt')):
+        def flow():
+            page = opened(390, 844)
+            ev = page.evaluate
+            c.ok(ev("__horde.mode === 'home' && !!__horde.S.demo"), 'home: a battle goes on behind the title')
+            page.tap('#btnPlay')
+            page.wait_for_function("__horde.mode === 'play' && __horde.S.charge >= 1 && !document.getElementById('hint').hidden && __horde.S.e.some((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50))", timeout=25000)
+            at = ev("(() => { const e = __horde.S.e.find((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)), p = __horde.screenAt(e.x, e.y); return [__horde.left + p.x, p.y]; })()")
+            page.touchscreen.tap(*at)
+            page.wait_for_function('__horde.S.charge < 1 && __horde.S.stat.blows === 1')
+            page.wait_for_function("document.getElementById('hint').hidden")
+            c.ok(True, 'a touch on the field is the big blow, its hint goes')
+            ev('__horde.step(9000, (s) => s.pause === "card"); __horde.cards()')
+            page.wait_for_function("__horde.mode === 'cards'")
+            page.wait_for_timeout(700)
+            c.ok(page.locator('#picks button').count() == 3, 'three cards')
+            page.screenshot(path=OUT / 'cards.png')
+            page.locator('#picks button').nth(1).tap()
+            page.wait_for_function("__horde.mode === 'play' && __horde.S.taken.length === 1")
+            page.tap('#btnPause')
+            t0 = ev('__horde.S.t')
+            page.wait_for_timeout(400)
+            c.ok(ev('__horde.S.t') == t0 and page.locator('#gotAll .got').count() == 1, 'the pause stands still and shows the card taken')
+            page.tap('#btnResume')
+            page.wait_for_function(f'__horde.S.t > {t0}')
+            ev("__horde.S.over = 'won'")
+            page.wait_for_selector('#btnNext', state='visible')
+            c.ok(ev('__horde.progress.open') == 2, 'a victory opens the next stage')
+            page.tap('#btnNext')
+            page.wait_for_function("__horde.mode === 'play' && __horde.S.grade === 2")
+            ev("__horde.S.over = 'lost'")
+            page.wait_for_selector('#btnNext', state='visible')
+            page.tap('#btnEndHome')
+            page.reload()
+            page.wait_for_selector('body.ready')
+            c.ok(ev("__horde.progress.open === 2 && __horde.progress.grade === 2 && !document.getElementById('stageRow').hidden"), 'the stage is kept')
+            bad = ev('''async () => { const sw = await (await fetch('sw.js')).text(), ctx = new OfflineAudioContext(1, 8, 22050), bad = [];
+              await Promise.all([...sw.matchAll(/'((?:sfx|music)\\/[^']+)'/g)].map(async ([, f]) => { try { const a = await ctx.decodeAudioData(await (await fetch(f)).arrayBuffer()); if (!(a.duration > 0.03)) bad.push(f); } catch { bad.push(f); } }));
+              const src = await (await fetch('sounds.js')).text(), ids = src.match(/FILES = \\[(.*?)\\]/)[1].match(/\\w+/g); for (const i of ids) if (!sw.includes(`'sfx/${i}.wav'`)) bad.push(i); return bad; }''')
+            c.ok(not bad, f'recordings and music decode {bad or ""}')
+            c.ok(not page.errors, f'no errors {page.errors[:3]}')
+            page = opened(390, 844, old="{ 'horde4.open': '3', 'horde4.grade': '2', 'horde.settings': JSON.stringify({ f: 1, v: { vol: 0.2, haptic: false } }) }")
+            got = page.evaluate('[__horde.progress.open, __horde.progress.grade, __horde.settings.vol, __horde.settings.haptic]')
+            c.ok(got == [3, 2, 0.2, False], f'0.9 is taken over: {got}')
+
+        if part != 'sizes':
+            flow()
+        for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt')) if part != 'flow' else ():
             page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=70')
             bad = page.evaluate(FIT)
             page.evaluate('__horde.step(9000, (s) => s.pause === "card"); __horde.cards()')

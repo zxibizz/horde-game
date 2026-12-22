@@ -76,7 +76,7 @@ function hints(dt) {
   const need = S.charge >= 1 && !known(S.next === 'rocket' ? 'tap' : 'volley') && !S.bot ? (S.next === 'rocket' ? 'tap' : 'volley') : null;
   if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need) learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini(S.next, 44) : k === 'keg' ? mini('field', 44) : face(WITH[k], 44, 44), t(`hint.${k}`)); $('hint').hidden = false; } }
   // the finger shows where a first blow would tell
-  let at = null; if (need) { let b = 0; for (const e of S.e) if (!e.dead && !(e.come > 0) && e.y < 520) { let n = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 70) n++; if (n > b) { b = n; at = e; } } }
+  let at = null; if (need) { let b = 0; for (const e of S.e) if (!e.dead && !(e.come > 0) && e.y < 520 && !S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)) { let n = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 70) n++; if (n > b) { b = n; at = e; } } }
   $('finger').hidden = !at; if (at) { const p = screenAt(at.x, at.y); $('finger').style.transform = `translate(${(left + p.x).toFixed(0)}px, ${p.y.toFixed(0)}px)`; }
 }
 const set = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; if (k === 'text') el.textContent = v; else el.style[k] = v; } };
