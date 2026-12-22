@@ -1,8 +1,9 @@
-// One full level, rules only (no pictures): x 0..390 across, y 0..600 up from the wall. The player gathers a squad of four out
-// of six heroes, mages and machines alike; every hero shoots by himself and has one blow, paid with charges. What makes a run is
-// how the elements meet on the same enemy (REACT), what the field offers (river, bridges, barrels, dry grass) and the enemies
-// that ask for an answer of their own: a shield, a mole, a hive, a banner.
-export const W = 390, LEN = 600, DT = 1 / 30, SEATS = [150, 240, 60, 330], RIVER = { y: 320, h: 22 }, FAR = 345, WAVES = 12, GRADES = 5;
+// One full level, rules only (no pictures): x 0..390 across, y 0..600 up from the wall. One hero, the Gunner, stands in the middle
+// and shoots by himself; his three blows fork as he grows. Drones hang over the passages and shoot where he shoots. Two places at
+// the sides take a machine, which does harm by itself, or a mage, who makes the foes ready for the others. What makes a run is how
+// the elements meet on the same enemy (REACT), what the field offers (river, bridges, barrels, dry grass) and the enemies that ask
+// for an answer of their own: a shield, a mole, a hive, a banner.
+export const W = 390, LEN = 600, DT = 1 / 30, MID = 195, SIDE_X = [50, 340], NEST = [122, 268, 96, 294], RIVER = { y: 320, h: 22 }, FAR = 345, WAVES = 12, GRADES = 5;
 export const KIND = {
   goblin: { hp: 60, v: 31, r: 13, dps: 2, xp: 1 },
   runner: { hp: 85, v: 56, r: 14, dps: 3, xp: 1.6 },
@@ -15,23 +16,18 @@ export const KIND = {
   troll: { hp: 1150, v: 19, r: 28, dps: 10, xp: 11, big: 1 },
   boss: { hp: 9500, v: 12, r: 44, dps: 24, xp: 0, big: 1, boss: 1 },
 };
-export const HEROES = ['fire', 'gun', 'frost', 'tesla', 'oil', 'void'];
-export const BLOW = {
-  fire: { shape: 'ring', r: 82 }, gun: { shape: 'lane', w: 42 }, frost: { shape: 'ring', r: 96 },
-  tesla: { shape: 'ring', r: 108 }, oil: { shape: 'band', h: 36 }, void: { shape: 'ring', r: 116 },
-};
-// what each hero may learn; `with` names those who make the most of it: the card says so when one of them is in the squad
+export const BLOWS = ['volley', 'rocket', 'mark'], SIDES = ['pylon', 'turret', 'coil', 'oil', 'frost', 'void'], PATHS = ['fire', 'ice', 'kami'];
+// a blow of the hero forks once: one branch or the other
+export const FORK = { volley: ['fan', 'lance'], rocket: ['cluster', 'single'], mark: ['jump', 'burst'] };
+// a side place learns one thing out of these
 export const PERKS = {
-  fire: { trio: { with: ['oil'] }, wild: { with: ['oil', 'void'] }, shower: { with: ['frost'] }, white: { with: ['gun'] } },
-  gun: { pierce: { with: ['void'] }, tracer: { with: ['oil'] }, second: { with: ['frost'] }, turret: { with: ['void', 'oil'] } },
-  frost: { deep: { with: ['gun', 'tesla'] }, shards: { with: ['gun'] }, field: { with: ['tesla'] }, needles: { with: ['fire'] } },
-  tesla: { fork: { with: ['frost'] }, daze: { with: ['oil'] }, ball: { with: ['void'] }, surge: { with: ['frost'] } },
-  oil: { flasks: { with: ['fire'] }, acid: { with: ['gun'] }, keg: { with: ['fire', 'tesla'] }, tar: { with: ['fire', 'gun'] } },
-  void: { pair: { with: ['fire'] }, heavy: { with: ['gun'] }, crush: { with: ['tesla'] }, giant: { with: ['fire', 'oil'] } },
+  pylon: ['wide', 'ember', 'back'], turret: ['pierce', 'long', 'twin'], coil: ['fork', 'daze', 'ball', 'surge'],
+  oil: ['flasks', 'acid', 'keg', 'tar'], frost: ['deep', 'shards', 'field', 'needles'], void: ['pair', 'heavy', 'crush', 'giant'],
 };
-export const TEAM = ['charge', 'mend', 'order', 'react'];
+// who makes the most of whom: a card says so when the other one is already on the wall
+export const PAIRS = [['oil', 'rocket'], ['oil', 'fire'], ['oil', 'coil'], ['frost', 'gun'], ['frost', 'turret'], ['frost', 'coil'], ['ice', 'turret'], ['ice', 'coil'], ['pylon', 'oil'], ['pylon', 'fire'], ['void', 'rocket'], ['void', 'kami'], ['void', 'volley']];
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
-export const TUNE = { hp: 1, up: 0.3, up2: 0.024, many: 1, grow: 0.3, seal: 6.5, rest: 11, need: 9, needUp: 8, breath: 9, boss: 0.82, step: 0.09, mend: 3 };
+export const TUNE = { hp: 1, up: 0.3, up2: 0.024, many: 1, grow: 0.3, seal: 6, rest: 9, need: 9, needUp: 8, breath: 9, boss: 0.82, step: 0.11, mend: 3 };
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
 // the ground differs from run to run: where the bridges stand and where the grass is dry
@@ -67,16 +63,16 @@ export function script(R, grade) {
   return l.map(([name, s], i) => ({ name, list: s.split('; ').map((g) => { const [at, k, n, w] = g.split(' '); return { at: +at, k, n: k === 'boss' && grade >= 5 ? 2 : grade >= 2 && i > 3 && TASK[k] && k !== 'hive' ? +n + 1 : +n, w }; }) }));
 }
 
-export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
+export function makeBattle({ seed = 1, grade = 1 } = {}) {
   const R = rng(seed * 7919 + 3), Q = TUNE, map = GROUND[Math.floor(R() * GROUND.length)];
   const S = { seed, grade, t: 0, wave: 0, wt: 0, rank: 1, xp: 0, need: Q.need, since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: 100, over: null, pause: null, offer: [], boss: null, done: 0, kills: 0, seals: 3, cap: 3, mana: 0,
-    heroes: [], team: {}, focus: null, picks: 0, taken: [], props: [], w: map.w, bridges: map.bridges.map((x) => ({ x, hp: 3, down: 0 })), grass: map.grass.map(([x, y, r]) => ({ x, y, r, dry: 1, t: 0 })),
+    hero: { k: 'gun', x: MID, cd: 0.4, cards: 0, second: 0, atk: 0, n: 0, since: 0 }, sides: [null, null], blows: [null, null, null, null, null], fork: {}, drones: [], path: null, mark: null, focus: null, picks: 0, taken: [], props: [], w: map.w, bridges: map.bridges.map((x) => ({ x, hp: 3, down: 0 })), grass: map.grass.map(([x, y, r]) => ({ x, y, r, dry: 1, t: 0 })),
     stat: { by: {}, lost: {}, react: { blast: 0, steam: 0, shatter: 0, short: 0 }, blows: 0, best: 0, all: 0 } };
   const waves = script(R, grade), seen = {}; let id = 1, later = [], queue = [], gate = 0;
   const ev = (type, o = {}) => S.ev.push({ type, ...o }), at = (t, f) => later.push({ at: S.t + t, f });
   const mix = (l) => l.map((v) => [R(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
   const tough = () => Q.hp * (0.62 + 0.38 * Math.min(1, S.t / 40)) * (1 + Q.up * (S.wave - 1) + Q.up2 * (S.wave - 1) ** 2) * (1 + Q.step * (grade - 1)), might = () => Math.max(1, 1 + 0.27 * (S.wave - 1));
-  const hero = (k) => S.heroes.find((h) => h.k === k), has = (k, p) => !!hero(k)?.perks.includes(p), pw = (h) => 1 + Q.grow * h.perks.length + 0.1 * (S.rank - 1);
+  const side = (k) => S.sides.find((h) => h?.k === k), has = (k, p) => side(k)?.perk === p, pw = (h) => 1 + Q.grow * h.cards + 0.1 * (S.rank - 1);
   const each = (f) => { for (const e of S.e) if (!e.dead) f(e); };
   const around = (x, y, r, f) => each((e) => { const d = hyp(e.x - x, e.y - y); if (d < r + e.r * 0.6) f(e, d); });
   const up = (e) => !(e.dig > 0), weight = (e) => (KIND[e.k].boss ? 6 : KIND[e.k].big ? 4 : e.k === 'goblin' ? 1 : 1.8);
@@ -103,8 +99,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
     if (e.ice > 0 && o.hit) { d *= 1.5; if (o.hard && ready(e, 0.5)) told('shatter', e); }
     if (e.held > S.t && has('void', 'heavy')) d *= 1.4;
     if (e.sour > 0) d *= 1.25;
-    if (S.focus?.e === e) d *= S.team.order ? 2.1 : 1.6;
-    if (o.react && S.team.react) d *= 1.5;
+    if (S.mark?.e === e) d *= 1.9; else if (S.focus?.e === e) d *= 1.35;
     const real = Math.min(d, e.hp); e.hp -= d; if (!o.soft) e.hit = 1; S.stat.by[src] = (S.stat.by[src] || 0) + real; S.stat.all += real;
     e.sum = (e.sum || 0) + d; e.sumAct ||= o.act || o.react; if (!(e.sumT > 0)) e.sumT = 0.35;
     if (e.hp > 0) return;
@@ -112,8 +107,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
     ev('dead', { x: e.x, y: e.y, k: e.k, v: e.id % 3, ice: e.ice > 0, src });
     const { x, y } = e;
     if (e.ice > 0) at(0.05, () => { told('shatter', e); const r = has('frost', 'shards') ? 82 : 54; ev('shards', { x, y, r }); around(x, y, r, (p) => { hurt(p, 26 * might(), 'frost', { react: 1, hit: 1 }); cool(p, 0.5); }); });
-    if (e.burn > 0 && has('fire', 'wild')) around(x, y, 54, (p) => { if (!(p.burn > 0.5)) heat(p, e.hot, 2.6, 'fire'); });
-    if (o.zap && has('tesla', 'surge')) at(0.08, () => { ev('pop', { x, y, r: 48 }); around(x, y, 48, (p) => hurt(p, 20 * might(), 'tesla', { react: 1 })); });
+    if (o.zap && has('coil', 'surge')) at(0.08, () => { ev('pop', { x, y, r: 48 }); around(x, y, 48, (p) => hurt(p, 20 * might(), 'coil', { react: 1 })); });
     if (e.k === 'bomber') at(0.12, () => blast(x, y, 66, 62 * tough(), 'field', { push: 9, heat: 1 }));
     if (KIND[e.k].boss && !S.e.some((p) => KIND[p.k].boss && !p.dead)) { S.done = 1; queue = []; ev('bossdead', { x, y }); let i = 0; each((p) => { p.dig = 0; at(0.4 + i++ * 0.05, () => hurt(p, 1e7, 'field')); }); }
   }
@@ -140,7 +134,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
     if (e.dead || !up(e)) return; const wet = e.wet > 0 || e.ice > 0, { x, y } = e;
     if (wet && !o.short && ready(e, 0.8)) { told('short', e); const l = []; around(x, y, 112, (p) => { if (p !== e && (p.wet > 0 || p.ice > 0 || p.chill > 0)) l.push(p); }); around(x, y, 80, (p) => { if (p !== e && !l.includes(p) && l.length < 5) l.push(p); }); for (const p of l.slice(0, 9)) { ev('bolt', { pts: [[x, y], [p.x, p.y]], thin: 1 }); hurt(p, 26 * might(), src, { react: 1, zap: 1, tally: o.tally }); } }
     if (e.oil > 0) heat(e, 9 * might(), 2, src, o);
-    hurt(e, d * (wet ? 1.4 : 1) * (e.k === 'shield' ? 1.4 : 1), src, { ...o, zap: 1 }); if (has('tesla', 'daze')) stun(e, 0.4);
+    hurt(e, d * (wet ? 1.4 : 1) * (e.k === 'shield' ? 1.4 : 1), src, { ...o, zap: 1 }); if (has('coil', 'daze')) stun(e, 0.4);
   }
   // an explosion: it reaches the ground too, and whatever stands there
   function blast(x, y, r, d, src, o = {}) {
@@ -162,15 +156,16 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
   // ---- choosing a target: what the player has pointed at comes first, then the nearest
   // but whoever is already at the wall is not forgotten for it
   const close = () => S.e.some((e) => !e.dead && up(e) && e.y < 70 && e.due < e.hp);
+  const wish = () => (close() ? null : S.mark?.e && up(S.mark.e) && S.mark.e.y < FAR + 90 ? S.mark : S.focus);
   const aim = (x, f = () => 0) => {
-    const F = close() ? null : S.focus; if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return { ...F.p, prop: F.p, r: 12, due: 0 };
+    const F = wish(); if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return { ...F.p, prop: F.p, r: 12, due: 0 };
     let b = null, bq = 1e9; each((e) => { if (e.y > FAR || !up(e) || e.due >= e.hp) return; const q = e.y + Math.abs(e.x - x) * 0.4 - (e.k === 'bomber' && e.y < 130 ? 160 : 0) + f(e); if (q < bq) { bq = q; b = e; } }); return b;
   };
   const crowd = (x, y, r, f = () => 1) => { let n = 0; around(x, y, r, (e) => { if (up(e)) n += weight(e) * f(e); }); return n; };
-  const thick = (r, f = () => 1, far = FAR) => { const F = close() ? null : S.focus; if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return F.p; let b = null, bq = 0; each((e) => { if (e.y > far || !up(e)) return; const n = crowd(e.x, e.y, r, f) * (1.3 - 0.6 * e.y / LEN); if (n > bq) { bq = n; b = e; } }); return b; };
+  const thick = (r, f = () => 1, far = FAR) => { const F = wish(); if (F?.e && !F.e.dead && up(F.e)) return F.e; if (F?.p && !F.p.gone) return F.p; let b = null, bq = 0; each((e) => { if (e.y > far || !up(e)) return; const n = crowd(e.x, e.y, r, f) * (1.3 - 0.6 * e.y / LEN); if (n > bq) { bq = n; b = e; } }); return b; };
   const pace = (e) => (e.k === undefined || e.stun > 0 || e.ice > 0 || e.y < 16 ? 0 : (KIND[e.k]?.v || 0) * (e.mv || 0));
   function shoot(x, b, o) {
-    const y = 40, over = S.focus && (S.focus.e === b || b.prop), ty = b.y - pace(b) * hyp(b.x - x, b.y - y) / o.v, a = Math.atan2(ty - y, b.x - x) + (o.turn || 0);
+    const y = 40, over = b.prop || S.focus?.e === b || S.mark?.e === b, ty = b.y - pace(b) * hyp(b.x - x, b.y - y) / o.v, a = Math.atan2(ty - y, b.x - x) + (o.turn || 0);
     if (!o.turn && b.due !== undefined) { b.due += o.d; o.to = b; }
     S.shots.push({ x, y, a, vx: Math.cos(a) * o.v, vy: Math.sin(a) * o.v, t: 1.8, hit: new Set(), pierce: 0, over, aim: b, ...o });
   }
@@ -182,20 +177,31 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
   // whatever falls into a black hole stays in it: fire, ice, lightning or oil
   const feed = (p, el, n) => { for (const z of S.zones) if (z.k === 'hole' && hyp(z.x - p.x, z.y - p.y) < z.r * 0.8) { z.fed[el] = Math.min(1, (z.fed[el] || 0) + n); if (z.fed[el] >= 0.35 && !z.told?.includes(el)) { (z.told ||= []).push(el); ev('fed', { x: z.x, y: z.y, el }); } } };
 
-  // ---- the six: what each does by himself; returns the seconds till the next time
+  // a beam to the horizon: whoever stands on the line is burnt through, those on fire far more
+  const along = (x, a, w, f) => { const c = Math.cos(a), n = Math.sin(a); each((e) => { const dx = e.x - x, dy = e.y - 40; if (dx * c + dy * n > 0 && Math.abs(-dx * n + dy * c) < w + e.r * 0.6) f(e); }); };
+  const sear = (e, d, o) => { hurt(e, d * (e.burn > 0 ? 1.9 : 1), 'pylon', { ...o, hit: 1 }); if (has('pylon', 'ember')) heat(e, 9 * might(), 2, 'pylon'); };
+  const slug = (x, a, o) => S.shots.push({ x, y: 40, a, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 1.2, hit: new Set(), pierce: 0, k: 'slug', src: 'gun', ...o });
+
+  // ---- what each does by himself; returns the seconds till the next time
   const SELF = {
-    fire(h) {
-      const b = aim(h.x, (e) => (e.burn > 0.8 ? 90 : 0) - (e.oil > 0 ? 80 : 0)); if (!b) return 0.15; const n = has('fire', 'trio') ? 3 : 1;
-      for (let i = 0; i < n; i++) shoot(h.x, b, { k: 'ball', v: 390, d: (n > 1 ? 19 : 27) * pw(h), splash: 38, src: 'fire', turn: i ? (i === 1 ? -0.2 : 0.2) : 0 }); return 1.05;
-    },
     gun(h) { // short bursts; a shield stops them
-      const b = aim(h.x, (e) => (e.ice > 0 ? -70 : 0) + (e.k === 'shield' && !has('gun', 'pierce') ? 60 : 0)); if (!b) return 0.12; h.n++;
-      shoot(h.x + (h.n % 2 ? 4 : -4), b, { k: 'slug', v: 720, d: 9.5 * pw(h), pierce: has('gun', 'pierce') ? 1 : 0, ap: has('gun', 'pierce'), tracer: has('gun', 'tracer') && h.n % 3 === 0, src: 'gun' });
-      if (has('gun', 'second')) { const c = aim(h.x, (e) => (e === b ? 300 : 0) + R() * 120); if (c && !c.prop) shoot(h.x + 8, c, { k: 'slug', v: 720, d: 6.5 * pw(h), pierce: has('gun', 'pierce') ? 1 : 0, ap: has('gun', 'pierce'), src: 'gun' }); }
-      return h.n % 8 ? 0.13 : 0.62;
+      const b = aim(h.x, (e) => (e.ice > 0 ? -70 : 0) + (e.k === 'shield' ? 40 : 0)); S.eye = b; if (!b) return 0.12; h.n++;
+      shoot(h.x + (h.n % 2 ? 5 : -5), b, { k: 'slug', v: 720, d: 11 * pw(h), src: 'gun' });
+      if (h.second) { const c = aim(h.x, (e) => (e === b ? 300 : 0) + R() * 120); if (c && !c.prop) shoot(h.x + 10, c, { k: 'slug', v: 720, d: 6.5 * pw(h), src: 'gun' }); }
+      return h.n % 9 ? 0.12 : 0.55;
+    },
+    pylon(h) {
+      const w = has('pylon', 'wide') ? 24 : 10; let b = null, bq = 0; const F = wish(), T = F?.e && !F.e.dead ? F.e : null;
+      each((e) => { if (e.y > FAR || !up(e) || T && e !== T) return; const a = Math.atan2(e.y - 40, e.x - h.x); let q = 0; along(h.x, a, w, (p) => { if (up(p) && p.y < LEN) q += weight(p) * (p.burn > 0 ? 1.9 : 1) * (1.2 - 0.5 * p.y / LEN); }); if (q > bq) { bq = q; b = a; } }); if (b === null) return 0.2;
+      ev('ray', { x: h.x, a: b, w }); along(h.x, b, w, (e) => sear(e, 21 * pw(h))); return 1.5;
+    },
+    turret(h) { // long bursts; whoever is frozen gets the worst of it
+      const hot = h.hot > S.t, far = (e) => (hot && hyp(e.x - h.hx, e.y - h.hy) > 95 ? 200 : 0), b = aim(h.x, (e) => far(e) - (e.ice > 0 ? 220 : 0)); if (!b) return 0.15; h.n++; h.a = Math.atan2(b.y - 40, b.x - h.x); const o = { k: 'slug', v: 700, d: (hot ? 13 : 7) * pw(h), pierce: hot || has('turret', 'pierce') ? 1 : 0, ap: has('turret', 'pierce'), cold: 1, act: hot, tally: hot ? h.tally : null, src: 'turret' };
+      shoot(h.x, b, o); if (has('turret', 'twin')) { const c = aim(h.x, (e) => (e === b ? 300 : 0) + R() * 90); if (c && !c.prop) shoot(h.x + 6, c, { ...o, d: o.d * 0.7 }); }
+      return hot ? 0.06 : h.n % 16 ? 0.1 : 1.3;
     },
     frost(h) { const b = thick(44, (e) => (e.ice > 0 ? 0.2 : e.wet > 0 ? 1.8 : 1)); if (!b) return 0.2; h.n++; const n = has('frost', 'needles') ? 3 : 1; for (let i = 0; i < n; i++) shoot(h.x, b.k === 'keg' ? { ...b, prop: b, r: 12, due: 0 } : b, { k: 'ice', v: 440, d: (n > 1 ? 13 : 20) * pw(h), splash: n > 1 ? 30 : 44, cold: 1.05, src: 'frost', turn: i ? (i === 1 ? -0.17 : 0.17) : 0 }); return 1.25; },
-    tesla(h) { const b = aim(h.x, (e) => (e.wet > 0 || e.ice > 0 ? -120 : 0) - (e.k === 'shield' ? 50 : 0)); if (!b) return 0.2; chain(h.x, 60, b, has('tesla', 'fork') ? 7 : 4, 21 * pw(h), 'tesla'); return 1.2; },
+    coil(h) { const b = aim(h.x, (e) => (e.wet > 0 || e.ice > 0 ? -120 : 0) - (e.k === 'shield' ? 50 : 0)); if (!b) return 0.2; chain(h.x, 60, b, has('coil', 'fork') ? 7 : 4, 23 * pw(h), 'coil'); return 1.2; },
     oil(h) { const b = thick(46, (e) => (e.oil > 0 ? 0.4 : KIND[e.k].air ? 0.3 : 1)); if (!b) return 0.2; const n = has('oil', 'flasks') ? 2 : 1; for (let i = 0; i < n; i++) { const x = clamp(b.x + (i ? (R() < 0.5 ? -62 : 62) : 0), 16, W - 16), y = clamp(b.y - pace(b) * 0.7, 22, LEN - 20); ev('lob', { x0: h.x, x, y }); at(0.6, () => spill(x, y, h)); } h.n++; if (has('oil', 'keg') && h.n % 5 === 0 && S.props.length < 6) at(0.3, () => { const e = thick(70); if (e) drop(clamp(e.x + (R() - 0.5) * 60, 20, W - 20), clamp(e.y - 70, 60, 420)); }); return 1.9; },
     void(h) { const n = has('void', 'pair') ? 2 : 1, b = thick(60, (e) => (KIND[e.k].big ? 0.3 : 1)); if (!b) return 0.2; for (let i = 0; i < n; i++) S.zones.push({ k: 'orb', x: h.x, y: 44, tx: clamp(b.x + (i ? (b.x > 195 ? -110 : 110) : 0), 20, W - 20), v: 150, r: 46, t: 3.2, d: 9 * pw(h), src: 'void' }); return 2.7; },
   };
@@ -204,29 +210,50 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
 
   // ---- the blows
   const CAST = {
-    fire(x, y, m, o) { const n = has('fire', 'shower') ? 4 : 1; for (let i = 0; i < n; i++) { const tx = clamp(x + (i ? Math.cos(i * 2.1) * 80 : 0), 12, W - 12), ty = clamp(y + (i ? Math.sin(i * 2.1) * 66 : 0), 20, LEN - 10), r = i ? 56 : 82; at(i * 0.25, () => ev('meteor', { x: tx, y: ty, big: !i })); at(0.65 + i * 0.25, () => { blast(tx, ty, r, (i ? 60 : 125) * m, 'fire', { ...o, heat: 1, push: 14, heavy: i ? 1 : 2, big: !i }); S.zones.push({ k: 'blaze', x: tx, y: ty, r: r * 0.6, t: 3.5, d: 12 * m, src: 'fire', act: 1, tally: o.tally }); feed({ x: tx, y: ty }, 'fire', 0.7); }); } },
-    gun(x, y, m, o, h) { const c = Math.atan2(Math.max(20, y - 40), x - h.x); S.zones.push({ k: 'hail', x: h.x, y: 40, a: c, t: 3.2, d: 15 * m, src: 'gun', tally: o.tally, tick: 0, n: 0 }); if (has('gun', 'turret')) S.zones.push({ k: 'turret', x: clamp(x, 24, W - 24), y: clamp(y - 60, 60, 260), t: 13, d: 11 * m, src: 'gun', tick: 0.6, tally: o.tally }); },
+    volley(x, y, m, o) { S.zones.push({ k: 'hail', x: MID, y: 40, a: Math.atan2(Math.max(20, y - 40), x - MID), t: 3, d: 15 * m, fork: S.fork.volley, tally: o.tally, tick: 0, n: 0 }); },
+    rocket(x, y, m, o) {
+      const f = S.fork.rocket, go = (tx, ty, r, d, heavy, wait) => { at(wait, () => ev('rocket', { x0: MID, x: tx, y: ty, big: f === 'single' })); at(wait + 0.5, () => { blast(tx, ty, r, d * m, 'rocket', { ...o, heat: 1, push: 14, heavy, big: r > 70 }); feed({ x: tx, y: ty }, 'fire', 0.5); }); };
+      if (f === 'cluster') for (let i = 0; i < 7; i++) go(clamp(x + (i ? Math.cos(i * 1.05) * 78 : 0), 12, W - 12), clamp(y + (i ? Math.sin(i * 1.05) * 62 : 0), 20, LEN - 10), 54, 72, 1, i * 0.09); else if (f === 'single') go(x, y, 118, 215, 3, 0.1); else go(x, y, 84, 125, 3, 0);
+    },
+    mark(x, y, m, o) { let b = null, bq = 80; each((e) => { const q = hyp(e.x - x, e.y - y) - (e.k === 'goblin' ? 0 : 20); if (up(e) && q < bq) { bq = q; b = e; } }); if (b) { S.mark = { e: b, t: 7, m, tally: o.tally }; ev('marked', { x: b.x, y: b.y }); } },
+    pylon(x, y, m, o, h) { const a = Math.atan2(Math.max(20, y - 40), x - h.x), n = has('pylon', 'back') ? 2 : 1; for (let i = 0; i < n; i++) at(i * 1.3, () => S.zones.push({ k: 'sweep', x: h.x, y: 40, a: a + (i ? 0.5 : -0.5), to: i ? -1 : 1, w: has('pylon', 'wide') ? 24 : 12, t: 1.2, d: 90 * m, hit: new Set(), tally: o.tally })); },
+    turret(x, y, m, o, h) { h.hot = S.t + (has('turret', 'long') ? 6.5 : 4); h.hx = x; h.hy = y; h.tally = o.tally; h.cd = 0; },
     frost(x, y, m, o) { ev('nova', { x, y, r: 96 }); feed({ x, y }, 'ice', 1); around(x, y, 96, (e) => { hurt(e, 34 * m, 'frost', o); if (e.burn > 0) cool(e, 1); else freeze(e, has('frost', 'deep') ? 4.35 : 2.9); }); for (const e of S.e) if (e.dig > 0 && hyp(e.x - x, e.y - y) < 96) { e.dig = 0; freeze(e, 2.9); ev('unearth', { x: e.x, y: e.y }); } if (has('frost', 'field')) S.zones.push({ k: 'rime', x, y, r: 88, t: 6.5, src: 'frost', tally: o.tally }); },
-    tesla(x, y, m, o) { for (let i = 0; i < 13; i++) at(i * 0.15, () => { const l = []; around(x, y, 108, (e) => { if (up(e)) l.push(e); }); const e = l[Math.floor(R() * l.length)], px = e ? e.x : x + (R() - 0.5) * 150, py = e ? e.y : y + (R() - 0.5) * 120; ev('sky', { x: px, y: py }); feed({ x: px, y: py }, 'volt', 0.15); for (const p of S.props) if (!p.gone && hyp(p.x - px, p.y - py) < 34) burst(p); around(px, py, 32, (p) => { zap(p, 32 * m, 'tesla', o); stun(p, 0.3); }); }); if (has('tesla', 'ball')) S.zones.push({ k: 'spark', x, y: Math.max(40, y - 50), t: 7, d: 14 * m, src: 'tesla', tick: 0, tally: o.tally }); },
+    coil(x, y, m, o) { for (let i = 0; i < 13; i++) at(i * 0.15, () => { const l = []; around(x, y, 108, (e) => { if (up(e)) l.push(e); }); const e = l[Math.floor(R() * l.length)], px = e ? e.x : x + (R() - 0.5) * 150, py = e ? e.y : y + (R() - 0.5) * 120; ev('sky', { x: px, y: py }); feed({ x: px, y: py }, 'volt', 0.15); for (const p of S.props) if (!p.gone && hyp(p.x - px, p.y - py) < 34) burst(p); around(px, py, 32, (p) => { zap(p, 32 * m, 'coil', o); stun(p, 0.3); }); }); if (has('coil', 'ball')) S.zones.push({ k: 'spark', x, y: Math.max(40, y - 50), t: 7, d: 14 * m, src: 'coil', tick: 0, tally: o.tally }); },
     oil(x, y, m, o) { ev('wave', { y }); S.zones.push({ k: 'oil', band: 1, x: W / 2, y, h: 36, r: 60, t: 9, src: 'oil', act: 1, tally: o.tally }); each((e) => { if (Math.abs(e.y - y) < 44 && !KIND[e.k].air) { hurt(e, 22 * m, 'oil', o); oily(e); } }); feed({ x, y }, 'oil', 0.6); },
     void(x, y, m, o) { const big = has('void', 'giant'); S.zones.push({ k: 'hole', x, y, r: big ? 146 : 116, t: big ? 5.2 : 4, m, fed: {}, tick: 0, src: 'void', tally: o.tally }); ev('hole', { x, y }); },
   };
-  S.ready = (i) => { const h = S.heroes[i]; return !!h && !S.over && !S.pause && S.seals > 0 && gate <= 0 && !(h.rest > 0); };
-  const hits = (h, x, y, f) => { const B = BLOW[h.k]; if (B.shape === 'ring') around(x, y, B.r, f); else if (B.shape === 'band') each((e) => { if (Math.abs(e.y - y) < B.h + 8) f(e); }); else { const a = Math.atan2(Math.max(20, y - 40), x - h.x), c = Math.cos(a), n = Math.sin(a); each((e) => { const dx = e.x - h.x, dy = e.y - 40; if (dx * c + dy * n > 0 && Math.abs(-dx * n + dy * c) < B.w) f(e); }); } };
+  S.ready = (i) => { const b = S.blows[i]; return !!b && !S.over && !S.pause && S.seals > 0 && gate <= 0 && !(b.rest > 0); };
+  // where a blow falls: a ring, a band across the field, or a lane and a fan that start at whoever strikes
+  S.reach = (i) => { const { k, x } = S.blows[i], f = S.fork[k]; return { x, ...{
+    volley: f === 'fan' ? { shape: 'fan', a: 0.42 } : { shape: 'lane', w: f === 'lance' ? 22 : 42 }, rocket: { shape: 'ring', r: f === 'cluster' ? 126 : f === 'single' ? 118 : 84 }, mark: { shape: 'ring', r: 30 },
+    pylon: { shape: 'fan', a: 0.5 }, turret: { shape: 'ring', r: 92 }, coil: { shape: 'ring', r: 108 }, oil: { shape: 'band', h: 36 }, frost: { shape: 'ring', r: 96 }, void: { shape: 'ring', r: has('void', 'giant') ? 146 : 116 } }[k] }; };
+  const hits = (i, x, y, f) => { const B = S.reach(i); if (B.shape === 'ring') around(x, y, B.r, f); else if (B.shape === 'band') each((e) => { if (Math.abs(e.y - y) < B.h + 8) f(e); }); else { const a = Math.atan2(Math.max(20, y - 40), x - B.x); if (B.shape === 'lane') along(B.x, a, B.w - 6, f); else each((e) => { if (e.y > 40 && Math.abs(Math.atan2(e.y - 40, e.x - B.x) - a) < B.a) f(e); }); } };
   // how much a blow would do here: a crowd counts, and more so if the elements would meet
-  const LIKE = { fire: (e) => (e.oil > 0 ? 1.8 : e.ice > 0 ? 1.4 : e.burn > 0 ? 0.8 : 1), gun: (e) => (e.ice > 0 ? 1.7 : e.k === 'shield' ? 0.6 : 0.8) * (e.held > S.t ? 1.5 : 1), frost: (e) => (e.ice > 0 ? 0.1 : steady(e) ? 0.3 : e.wet > 0 ? 1.4 : 1), tesla: (e) => (e.wet > 0 || e.ice > 0 ? 1.8 : 0.9), oil: (e) => (KIND[e.k].air ? 0.2 : e.oil > 0 ? 0.3 : e.burn > 0 ? 1.5 : 0.85), void: (e) => (KIND[e.k].big || steady(e) ? 0.3 : 1.05) };
-  S.value = (i, x, y) => { const h = S.heroes[i]; let v = 0; hits(h, x, y, (e) => { if (e.y < LEN - 15) v += weight(e) * (up(e) ? LIKE[h.k](e) : h.k === 'frost' || h.k === 'fire' ? 1.5 : 0) * (e.dome > 0 ? 2 : 1); }); if (h.k !== 'void') for (const z of S.zones) if (z.k === 'hole' && z.t > 0.8 && hyp(z.x - x, z.y - y) < 80) v *= 1.5; if (h.k === 'fire') for (const p of S.props) if (hyp(p.x - x, p.y - y) < 82) v += crowd(p.x, p.y, 80) * 0.6; return v; };
-  S.spot = (i) => { let b = null, bq = 0; const F = S.focus, put = (x, y, q = 1) => { const v = S.value(i, x, y) * q * (1.15 - 0.4 * y / LEN); if (v > bq) { bq = v; b = { x, y, v }; } }; if (F?.e && !F.e.dead && up(F.e)) put(F.e.x, F.e.y, 1.6); if (F?.p && !F.p.gone && S.heroes[i].k === 'fire') return { x: F.p.x, y: F.p.y, v: 5 }; each((e) => { if (e.y < 440) put(e.x, Math.max(26, e.y - pace(e) * (S.heroes[i].k === 'fire' ? 0.65 : 0))); }); return b; };
-  S.strike = (i, x, y) => {
-    if (!S.ready(i)) { const h = S.heroes[i]; if (h && !S.over && !S.pause) ev(S.seals <= 0 ? 'dry' : 'tired', { i }); return false; }
-    if (x === undefined) { const p = S.spot(i); if (!p) { ev('nobody'); return false; } ({ x, y } = p); }
-    x = clamp(x, 10, W - 10); y = clamp(y, 24, LEN - 16); const h = S.heroes[i], T = { n: 0 }; S.seals--; gate = 0.3; h.rest = Q.rest; h.atk = 1; S.stat.blows++; S.lastT = S.t; ev('blow', { k: h.k, i, x, y });
-    CAST[h.k](x, y, might() * (1 + 0.16 * h.perks.length), { act: 1, tally: T }, h); at(3.5, () => { if (T.n > 7) ev('tally', { n: T.n }); }); return true;
+  const LIKE = {
+    volley: (e) => (e.ice > 0 ? 1.6 : e.k === 'shield' && S.fork.volley !== 'lance' ? 0.4 : 0.8) * (e.held > S.t ? 1.4 : 1) * (S.fork.volley === 'fan' ? 0.62 : 1), rocket: (e) => (e.oil > 0 ? 1.8 : e.ice > 0 ? 1.4 : 1.05) * (S.fork.rocket === 'cluster' ? 0.75 : 1),
+    pylon: (e) => (e.burn > 0 ? 1.5 : 0.62), turret: (e) => (e.ice > 0 ? 1.8 : e.k === 'shield' ? 0.4 : 0.85), coil: (e) => (e.wet > 0 || e.ice > 0 ? 1.8 : 0.9), oil: (e) => (KIND[e.k].air ? 0.2 : e.oil > 0 ? 0.3 : e.burn > 0 ? 1.5 : 0.85), frost: (e) => (e.ice > 0 ? 0.1 : steady(e) ? 0.3 : e.wet > 0 ? 1.4 : 1), void: (e) => (KIND[e.k].big || steady(e) ? 0.3 : 1.05),
   };
+  const DIGS = ['rocket', 'frost'];
+  S.value = (i, x, y) => {
+    const k = S.blows[i].k; let v = 0;
+    if (k === 'mark') { let b = null, bq = 40; around(x, y, 40, (e, d) => { if (up(e) && d < bq) { bq = d; b = e; } }); if (!b || b.dome > 0 || S.mark) return 0; return Math.min(9, b.hp / (90 * tough())) + (S.fork.mark ? crowd(b.x, b.y, 80) * 0.4 : 0) + (b.k === 'banner' ? 3 : 0); }
+    hits(i, x, y, (e) => { if (e.y < LEN - 15) v += weight(e) * (up(e) ? LIKE[k](e) : DIGS.includes(k) ? 1.5 : 0) * (e.dome > 0 ? 2 : 1); });
+    if (k !== 'void') for (const z of S.zones) if (z.k === 'hole' && z.t > 0.8 && hyp(z.x - x, z.y - y) < 80) v *= 1.5;
+    if (k === 'rocket') for (const p of S.props) if (hyp(p.x - x, p.y - y) < 82) v += crowd(p.x, p.y, 80) * 0.6; return v;
+  };
+  S.spot = (i) => { let b = null, bq = 0; const F = S.focus, k = S.blows[i].k, put = (x, y, q = 1) => { const v = S.value(i, x, y) * q * (1.15 - 0.4 * y / LEN); if (v > bq) { bq = v; b = { x, y, v }; } }; if (F?.e && !F.e.dead && up(F.e)) put(F.e.x, F.e.y, 1.6); if (F?.p && !F.p.gone && k === 'rocket') return { x: F.p.x, y: F.p.y, v: 5 }; each((e) => { if (e.y < 440) put(e.x, Math.max(26, e.y - pace(e) * (k === 'rocket' ? 0.5 : 0))); }); return b; };
+  S.strike = (i, x, y) => {
+    const b = S.blows[i]; if (!S.ready(i)) { if (b && !S.over && !S.pause) ev(S.seals <= 0 ? 'dry' : 'tired', { i }); return false; }
+    if (x === undefined) { const p = S.spot(i); if (!p) { ev('nobody'); return false; } ({ x, y } = p); }
+    x = clamp(x, 10, W - 10); y = clamp(y, 24, LEN - 16); const h = i > 0 && i < 4 ? S.hero : side(b.k), T = { n: 0 }; S.seals--; gate = 0.3; b.rest = Q.rest; h.atk = 1; S.stat.blows++; ev('blow', { k: b.k, i, x, y });
+    CAST[b.k](x, y, might() * (h === S.hero ? 1 + 0.1 * h.cards + (S.fork[b.k] ? 0.15 : 0) : 1.1 + 0.45 * (h.cards - 1)), { act: 1, tally: T }, h); at(3.5, () => { if (T.n > 7) ev('tally', { n: T.n }); }); return true;
+  };
+  const guard = () => [S.hero, ...S.sides.filter(Boolean)];
   // a tap on the field: everyone turns on that enemy or that barrel
   S.point = (x, y) => {
     let b = null, bq = 34; each((e) => { const q = hyp(e.x - x, e.y + e.r * 0.8 - y) - (e.k === 'goblin' ? 0 : 14); if (up(e) && e.y < LEN && q < bq) { bq = q; b = { e }; } }); for (const p of S.props) { const q = hyp(p.x - x, p.y + 8 - y) - 10; if (!p.gone && q < bq) { bq = q; b = { p }; } }
-    if (!b) return false; S.focus = { ...b, t: b.p ? 3 : 6 }; for (const h of S.heroes) h.cd = Math.min(h.cd, 0.25); ev('focus', { x: (b.e || b.p).x, y: (b.e || b.p).y }); return true;
+    if (!b) return false; S.focus = { ...b, t: b.p ? 3 : 6 }; for (const h of guard()) h.cd = Math.min(h.cd, 0.25); ev('focus', { x: (b.e || b.p).x, y: (b.e || b.p).y }); return true;
   };
 
   // ---- what lies and moves on the field
@@ -240,13 +267,23 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
       else if (z.k === 'hole') {
         around(z.x, z.y, z.r, (e, d) => { if (!up(e)) return; if (steady(e) || KIND[e.k].big) return; const p = Math.min(d, 125 * dt); if (d > 6) { e.x += (z.x - e.x) / d * p; e.y += (z.y - e.y) / d * p; } e.held = S.t + 0.12; });
         for (const p of S.props) { const d = hyp(p.x - z.x, p.y - z.y); if (!p.gone && d < z.r) { if (d > 14) { p.x += (z.x - p.x) / d * 60 * dt; p.y += (z.y - p.y) / d * 60 * dt; } else burst(p); } }
-        if (z.tick <= 0) { z.tick = 0.25; const f = z.fed; around(z.x, z.y, z.r * 0.62, (e) => { hurt(e, 5 * z.m, 'void', o); if (f.fire > 0.3) { hurt(e, 9 * z.m * f.fire, 'fire', o); heat(e, 12 * z.m, 2.5, 'fire', o); } if (f.oil > 0.3 && !(f.fire > 0.3)) oily(e); if (f.ice > 0.3) cool(e, 0.7); if (f.volt > 0.3) zap(e, 6 * z.m * f.volt, 'tesla', { ...o, short: R() < 0.6 }); }); if (f.volt > 0.3) { const l = []; around(z.x, z.y, z.r, (e) => l.push(e)); const e = l[Math.floor(R() * l.length)]; if (e) ev('bolt', { pts: [[z.x, z.y], [e.x, e.y]], thin: 1 }); } }
+        if (z.tick <= 0) { z.tick = 0.25; const f = z.fed; around(z.x, z.y, z.r * 0.62, (e) => { hurt(e, 5 * z.m, 'void', o); if (f.fire > 0.3) { hurt(e, 9 * z.m * f.fire, z.src, o); heat(e, 12 * z.m, 2.5, z.src, o); } if (f.oil > 0.3 && !(f.fire > 0.3)) oily(e); if (f.ice > 0.3) cool(e, 0.7); if (f.volt > 0.3) zap(e, 6 * z.m * f.volt, 'coil', { ...o, short: R() < 0.6 }); }); if (f.volt > 0.3) { const l = []; around(z.x, z.y, z.r, (e) => l.push(e)); const e = l[Math.floor(R() * l.length)]; if (e) ev('bolt', { pts: [[z.x, z.y], [e.x, e.y]], thin: 1 }); } }
         if (z.t <= 0 && has('void', 'crush')) blast(z.x, z.y, 88, 80 * z.m, 'void', { act: 1, push: 12, tally: z.tally, big: 1 });
-      } else if (z.k === 'hail') { if (z.tick <= 0) { z.tick = 0.055; z.n++; const a = z.a + Math.sin(z.n * 0.5) * 0.11 + (R() - 0.5) * 0.05; S.shots.push({ x: z.x, y: z.y, a, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 1.2, hit: new Set(), pierce: has('gun', 'pierce') ? 3 : 1, ap: has('gun', 'pierce'), k: 'slug', act: 1, d: z.d, src: 'gun', tally: z.tally, tracer: has('gun', 'tracer') && z.n % 3 === 0 }); const h = hero('gun'); if (h) h.atk = 1; } }
-      else if (z.k === 'turret') { if (z.tick <= 0) { z.tick = 0.17; let b = null, bq = 230; each((e) => { const g = hyp(e.x - z.x, e.y - z.y); if (up(e) && g < bq) { bq = g; b = e; } }); if (b) { const a = Math.atan2(b.y - z.y, b.x - z.x); z.a = a; z.shot = S.t; S.shots.push({ x: z.x, y: z.y + 6, a, vx: Math.cos(a) * 680, vy: Math.sin(a) * 680, t: 0.5, hit: new Set(), pierce: 0, k: 'slug', ap: has('gun', 'pierce'), tracer: has('gun', 'tracer') && R() < 0.3, d: z.d, src: 'gun', tally: z.tally }); } } }
-      else if (z.k === 'spark') { z.y += 13 * dt; z.x = clamp(z.x + Math.sin(S.t * 2) * 30 * dt, 20, W - 20); if (z.tick <= 0) { z.tick = 0.4; const l = []; around(z.x, z.y, 92, (e, d) => { if (up(e)) l.push([d, e]); }); l.sort((a, b) => a[0] - b[0]); for (const [, e] of l.slice(0, 4)) { ev('bolt', { pts: [[z.x, z.y + 12], [e.x, e.y]], thin: 1 }); zap(e, z.d, 'tesla', { act: 1, tally: z.tally }); } } }
+      } else if (z.k === 'hail') { if (z.tick <= 0) { z.tick = 0.05; z.n++; S.hero.atk = 1; const o2 = { act: 1, d: z.d, tally: z.tally, pierce: 1 }; if (z.fork === 'lance') slug(z.x + (z.n % 2 ? 6 : -6), z.a + (R() - 0.5) * 0.03, { ...o2, d: z.d * 1.35, pierce: 9, ap: 1 }); else if (z.fork === 'fan') for (const q of [-1, 1]) slug(z.x, z.a + q * (0.2 + Math.sin(z.n * 0.45) * 0.2) + (R() - 0.5) * 0.05, o2); else slug(z.x, z.a + Math.sin(z.n * 0.5) * 0.11 + (R() - 0.5) * 0.05, o2); } }
+      else if (z.k === 'sweep') { z.a += z.to * dt / 1.2; along(z.x, z.a, z.w, (e) => { if (z.hit.has(e) || !up(e)) return; z.hit.add(e); sear(e, z.d, { act: 1, tally: z.tally }); }); }
+      else if (z.k === 'spark') { z.y += 13 * dt; z.x = clamp(z.x + Math.sin(S.t * 2) * 30 * dt, 20, W - 20); if (z.tick <= 0) { z.tick = 0.4; const l = []; around(z.x, z.y, 92, (e, d) => { if (up(e)) l.push([d, e]); }); l.sort((a, b) => a[0] - b[0]); for (const [, e] of l.slice(0, 4)) { ev('bolt', { pts: [[z.x, z.y + 12], [e.x, e.y]], thin: 1 }); zap(e, z.d, 'coil', { act: 1, tally: z.tally }); } } }
     }
     S.zones = S.zones.filter((z) => z.t > 0);
+  }
+
+  // ---- the drones: they shoot where the hero shoots; the third way is to dive, burst and be replaced
+  function drone(d, dt) {
+    if (d.gone > 0) { if ((d.gone -= dt) <= 0) { d.cd = 0.8 + d.i * 0.25; d.since = S.t; } return; }
+    d.atk = Math.max(0, d.atk - dt * 5); const m = 1.2 + 0.15 * (S.rank - 1), b = S.eye && (S.eye.prop ? !S.eye.prop.gone : !S.eye.dead && up(S.eye)) ? S.eye : null;
+    if (d.dive) { d.dive.t += dt; const e = d.dive.e; if (!e.dead && e.x !== undefined) { d.dive.x = e.x; d.dive.y = e.y; } if (d.dive.t >= 0.5) { const { x, y } = d.dive; d.dive = null; d.gone = 3; blast(x, y, 62, 62 * m, 'drone', { act: 1, push: 7 }); } return; }
+    if ((d.cd -= dt) > 0 || !b) return; d.atk = 1;
+    if (S.path === 'kami') { d.dive = { t: 0, e: b, x: b.x, y: b.y }; ev('dive', { x: d.x }); return; }
+    d.cd = S.path ? 0.8 : 0.42; shoot(d.x, b, S.path === 'fire' ? { k: 'spit', v: 520, d: 10 * m, src: 'drone' } : S.path === 'ice' ? { k: 'chip', v: 520, d: 9 * m, src: 'drone' } : { k: 'slug', v: 680, d: 7 * m, src: 'drone' });
   }
 
   // ---- the king: calls his own, then shuts himself under a dome that only blows and reactions crack; cracked, he is soft
@@ -257,25 +294,34 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
     if (e.show > 0) e.show -= dt; return e.dome > 0 ? 0.35 : 1;
   }
 
-  // ---- the cards. The first asks who begins; then newcomers at 2, 4 and 7, always out of those not yet on the wall
-  const JOIN = [1, 2, 4, 7];
-  const fits = (k, p) => PERKS[k][p].with.filter((w) => hero(w));
-  function makeOffer() {
-    const n = S.picks + 1, left = HEROES.filter((k) => !hero(k)); if (JOIN.includes(n) && S.heroes.length < 4) return mix(left).slice(0, 3).map((k) => ({ t: 'hero', k }));
-    const all = S.heroes.map((h) => mix(Object.keys(PERKS[h.k]).filter((p) => !h.perks.includes(p))).sort((a, b) => fits(h.k, b).length - fits(h.k, a).length || R() - 0.5).map((p) => ({ t: 'perk', k: h.k, p, fits: fits(h.k, p) }))).filter((l) => l.length), out = [];
-    const team = mix(TEAM.filter((p) => !S.team[p] && (p !== 'mend' || S.wall < 75))); const seats = mix(all); for (let i = 0; i < 4; i++) for (const l of seats) if (l[i] && out.length < 3) out.push(l[i]);
-    if (team.length && (n % 3 === 0 || out.length < 3)) out.splice(Math.min(2, out.length), 1, { t: 'team', p: S.wall < 45 && team.includes('mend') ? 'mend' : team[0] });
-    return mix(out);
-  }
-  function recruit(k) { const h = { k, x: SEATS[S.heroes.length], cd: 0.4, rest: 0, perks: [], atk: 0, n: 0, since: S.t }; S.heroes.push(h); ev('joined', { x: h.x, k }); }
-  S.pick = (i) => {
-    const c = S.offer[i]; if (!c) return; S.offer = []; S.pause = null; S.picks++; S.taken.push(c);
-    if (c.t === 'hero') recruit(c.k); else if (c.t === 'perk') { const h = hero(c.k); h.perks.push(c.p); ev('grown', { x: h.x, k: h.k }); } else { S.team[c.p] = 1; if (c.p === 'charge') S.cap = 4; if (c.p === 'mend') S.wall = Math.min(100, S.wall + 45); ev('team', { p: c.p }); }
+  // ---- the cards: six for the hero, three for the drones, two for each side. No order is set, but one card is always the hero's
+  const DECK = {
+    hero() { const l = []; for (const k of ['rocket', 'mark']) if (!S.blows[BLOWS.indexOf(k) + 1]) l.push([{ t: 'blow', k }]); for (const b of S.blows.slice(1, 4)) if (b && !S.fork[b.k]) l.push(mix(FORK[b.k]).map((p) => ({ t: 'fork', k: b.k, p }))); if (!S.hero.second) l.push([{ t: 'gun', k: 'gun', p: 'second' }]); return l; },
+    drone() { const l = []; if (!S.drones.length) return [[{ t: 'drone', k: 'drone', p: 'two' }]]; if (S.drones.length < 4) l.push([{ t: 'drone', k: 'drone', p: 'four' }]); if (!S.path) l.push(mix(PATHS).map((p) => ({ t: 'path', k: 'drone', p }))); return l; },
+    side() { const l = []; if (S.sides.includes(null)) l.push(mix(SIDES.filter((k) => !side(k))).map((k) => ({ t: 'side', k }))); for (const h of S.sides) if (h && !h.perk) l.push(mix(PERKS[h.k]).map((p) => ({ t: 'perk', k: h.k, p }))); return l; },
   };
-  if (first) { recruit(first); S.picks = 1; } else { S.offer = makeOffer(); S.pause = 'card'; }
-  const breath = () => (S.rank < 2 ? 4 : Q.breath);   // the second hero comes before the first hard wave
-  S.fill = () => (S.rise ? 1 : Math.min(1, S.xp / S.need, S.since / breath())); S.progress = () => (S.wave - 1 + Math.min(1, S.wt / 22)) / WAVES;
-  S.canGrow = () => S.heroes.some((h) => h.perks.length < 4) || TEAM.some((p) => !S.team[p]);
+  const onWall = () => ['gun', 'volley', ...S.blows.slice(2, 4).filter(Boolean).map((b) => b.k), ...S.sides.filter(Boolean).map((h) => h.k), ...(S.path ? [S.path] : [])];
+  const fits = (k) => { const w = onWall(); return PAIRS.filter(([a, b]) => a === k && w.includes(b) || b === k && w.includes(a)).map(([a, b]) => (a === k ? b : a)); };
+  // a fork, a way and a side place come as two cards side by side, so that there is something to choose between
+  function makeOffer() {
+    const H = mix(DECK.hero()).sort((a, b) => (R() < 0.75 ? (b[0].t === 'blow') - (a[0].t === 'blow') : 0)), D = mix(DECK.drone()), B = mix(DECK.side()), out = [], put = (l, n) => { for (const c of (l || []).slice(0, n)) if (out.length < 3 && !out.some((o) => o.t === c.t && o.k === c.k && o.p === c.p)) out.push(c); };
+    const rest = mix([D, B].filter((l) => l.length)), pair = R(); if (H.length && H[0].length > 1 && (pair < 0.4 || !rest.length)) put(H[0], 2); else put(H[0], 1);
+    if (rest[0] && pair >= 0.4 && pair < 0.65 && rest[0][0].length > 1) put(rest[0][0], 2); for (const l of rest) put(l[0], 1);
+    for (const l of [...rest, H]) for (const g of l) put(g, 3); return mix(out).map((c) => ({ ...c, fits: c.t === 'side' ? fits(c.k) : c.t === 'path' ? fits(c.p) : c.t === 'blow' ? fits(c.k) : [] }));
+  }
+  const nest = (n) => { for (let i = S.drones.length; i < n; i++) S.drones.push({ i, x: NEST[i], cd: 0.5 + i * 0.12, atk: 0, gone: 0, since: S.t }); };
+  S.take = (c) => {
+    if (c.t === 'side') { const i = S.sides.indexOf(null), h = { k: c.k, i, x: SIDE_X[i], cd: 0.4, cards: 1, perk: null, atk: 0, n: 0, since: S.t }; S.sides[i] = h; S.blows[i ? 4 : 0] = { k: c.k, x: h.x, rest: 0 }; ev('joined', { x: h.x, k: c.k }); return; }
+    if (c.t === 'perk') { const h = side(c.k); h.perk = c.p; h.cards++; ev('grown', { x: h.x }); return; }
+    if (c.t === 'drone') { nest(c.p === 'two' ? 2 : 4); for (const d of S.drones) if (d.since === S.t) ev('joined', { x: d.x, k: 'drone' }); return; }
+    if (c.t === 'path') { S.path = c.p; for (const d of S.drones) ev('grown', { x: d.x }); return; }
+    S.hero.cards++; if (c.t === 'blow') S.blows[BLOWS.indexOf(c.k) + 1] = { k: c.k, x: MID, rest: 0 }; else if (c.t === 'fork') S.fork[c.k] = c.p; else S.hero.second = 1; ev(c.t === 'blow' ? 'joined' : 'grown', { x: MID, k: c.k });
+  };
+  S.deal = makeOffer; S.pick = (i) => { const c = S.offer[i]; if (!c) return; S.offer = []; S.pause = null; S.picks++; S.taken.push(c); S.take(c); };
+  S.blows[1] = { k: 'volley', x: MID, rest: 0 };
+  const breath = () => (S.rank < 3 ? 5 : Q.breath);   // the first cards come before the first hard wave
+  S.fill = () => (S.rise ? 1 : S.canGrow() ? Math.min(1, S.xp / S.need, S.since / breath()) : 1); S.progress = () => (S.wave - 1 + Math.min(1, S.wt / 22)) / WAVES;
+  S.canGrow = () => Object.values(DECK).some((f) => f().length);
   function nextWave() {
     S.wave++; S.wt = 0; if (S.wave > 1) S.wall = Math.min(100, S.wall + Q.mend); const w = waves[S.wave - 1]; S.name = w.name; queue = w.list.map((g) => ({ ...g })); ev('wave!', { name: w.name, n: S.wave });
     const want = (S.wave % 2 ? 2 : 1) - (grade >= 3 ? 1 : 0), L = S.props.length; for (let i = L; i < Math.min(4, L + want); i++) { const b = S.bridges[(i + S.wave) % S.bridges.length]; at(0.5 + i * 0.5, () => drop(clamp(b.x + (R() - 0.5) * 50, 24, W - 24), RIVER.y + (R() < 0.6 ? 1 : -1) * (48 + R() * 30))); }
@@ -286,9 +332,10 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
   S.step = () => {
     if (S.over || S.pause) return; const dt = DT; S.t += dt; S.wt += dt; gate -= dt; S.since += dt;
     const due = later.filter((l) => l.at <= S.t); later = later.filter((l) => l.at > S.t); for (const l of due) if (!S.over) l.f();
-    if (S.seals < S.cap) { S.mana += dt / (S.team.charge ? Q.seal * 0.7 : Q.seal); if (S.mana >= 1) { S.mana = 0; S.seals++; ev('seal'); } } else S.mana = 0;
+    if (S.seals < S.cap) { S.mana += dt / Q.seal; if (S.mana >= 1) { S.mana = 0; S.seals++; ev('seal'); } } else S.mana = 0;
     if (S.focus && ((S.focus.t -= dt) <= 0 || S.focus.e?.dead || S.focus.p?.gone)) S.focus = null;
-    for (const h of S.heroes) { h.rest = Math.max(0, h.rest - dt); h.atk = Math.max(0, h.atk - dt * 4); }
+    if (S.mark) { const M = S.mark, { e } = M; M.t -= dt; if (e.dead) { S.mark = null; const o = { act: 1, tally: M.tally }; if (S.fork.mark === 'burst') blast(e.x, e.y, 86, 105 * M.m, 'mark', { ...o, push: 10, big: 1 }); else if (S.fork.mark === 'jump') { let b = null, bq = 1e9; each((p) => { const q = hyp(p.x - e.x, p.y - e.y) - weight(p) * 14; if (up(p) && p.y < FAR + 60 && q < 170 && q < bq) { bq = q; b = p; } }); if (b) { S.mark = { ...M, e: b, t: Math.max(M.t, 2) }; ev('marked', { x: b.x, y: b.y, from: [e.x, e.y] }); } } } else if (M.t <= 0) S.mark = null; }
+    for (const b of S.blows) if (b) b.rest = Math.max(0, b.rest - dt); for (const h of guard()) h.atk = Math.max(0, h.atk - dt * 4);
     if (!S.rise && !S.done && S.xp >= S.need && S.since >= breath() && S.canGrow()) { S.rise = 0.4; ev('rank', { n: S.rank + 1 }); }
     else if (S.rise > 0 && (S.rise -= dt) <= 0) { S.rise = 0; if (!S.done) { S.xp -= S.need; S.since = 0; S.rank++; S.need = Q.need + Q.needUp * (S.rank - 1); S.offer = makeOffer(); if (S.offer.length) { S.pause = 'card'; ev('card'); return; } } }
     while (queue.length && queue[0].at <= S.wt) group(queue.shift());
@@ -303,7 +350,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
       if (e.sumT > 0 && (e.sumT -= dt) <= 0 || e.dead && e.sum) { if (e.sum > (e.sumAct ? 55 : 130) * might()) ev('num', { x: e.x, y: e.y, n: Math.round(e.sum), act: e.sumAct }); e.sum = 0; e.sumAct = 0; e.sumT = 0; }
       if (e.dead) { e.dead += dt; continue; }
       const K = KIND[e.k]; e.hit = Math.max(0, e.hit - dt * 6); e.age += dt; for (const s of ['slow', 'oil', 'wet', 'sour']) if (e[s] > 0) e[s] -= dt; e.chill = Math.max(0, e.chill - dt * 0.35); e.mv = 0;
-      if (e.burn > 0) { e.burn -= dt; hurt(e, e.hot * dt * (has('fire', 'white') ? (K.big ? 2.6 : 1.5) : 1), e.burnSrc, { soft: 1, tally: e.tally }); if (e.burn <= 0) { e.hot = 0; e.tally = null; } if (e.dead) continue; }
+      if (e.burn > 0) { e.burn -= dt; hurt(e, e.hot * dt, e.burnSrc, { soft: 1, tally: e.tally }); if (e.burn <= 0) { e.hot = 0; e.tally = null; } if (e.dead) continue; }
       if (e.kx || e.ky) { e.x += e.kx * dt; e.y = clamp(e.y + e.ky * dt, 12, LEN + 60); const q = Math.exp(-6 * dt); e.kx *= q; e.ky *= q; if (Math.abs(e.kx) + Math.abs(e.ky) < 1) e.kx = e.ky = 0; }
       if (inRiver(e)) { e.wet = 3.5; e.burn = 0; e.oil = 0; }
       if (e.ice > 0) { e.ice -= dt; continue; } if (e.stun > 0) { e.stun -= dt; continue; }
@@ -321,8 +368,8 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
     }
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (a.dig > 0 || b.dig > 0 || !!KIND[a.k].air !== !!KIND[b.k].air) continue; const m = (a.r + b.r) * (a.held > S.t && b.held > S.t ? 0.5 : 0.8), dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > m || Math.abs(dy) > m) continue; const d = hyp(dx, dy) || 0.1; if (d >= m) continue; const q = (m - d) / d * 0.3, wa = b.r / (a.r + b.r), wb = 1 - wa; a.x -= dx * q * wa * 1.6; a.y -= dy * q * wa; b.x += dx * q * wb * 1.6; b.y += dy * q * wb; }
     for (const e of A) e.x = clamp(e.x, e.r, W - e.r);
-    for (const h of S.heroes) if ((h.cd -= dt) <= 0) { const c = SELF[h.k](h); if (c > 0.3 || c === 0.13) { h.atk = 1; ev('shot', { k: h.k, x: h.x }); } h.cd = c; }
-    for (const s of S.shots) fly(s, A, dt);
+    for (const h of guard()) if ((h.cd -= dt) <= 0) { const c = SELF[h.k](h); if (c > 0.3 || c < 0.12 || h.k === 'gun' && S.eye) { h.atk = 1; ev('shot', { k: h.k, x: h.x }); } h.cd = c; }
+    for (const d of S.drones) drone(d, dt); for (const s of S.shots) fly(s, A, dt);
     for (const s of S.shots) if (s.t <= 0 && s.to) { s.to.due -= s.d; s.to = null; } S.shots = S.shots.filter((s) => s.t > 0); S.e = S.e.filter((e) => !(e.dead > 0.5));
   };
   function fly(s, A, dt) {
@@ -337,18 +384,20 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
   }
   function land(s, e) {
     const o = { act: s.act, tally: s.tally, hit: 1 }; if (s.to === e) { e.due -= s.d; s.to = null; }
-    if (s.splash) { feed(e, s.k === 'ice' ? 'ice' : 'fire', 0.12); ev(s.k === 'ice' ? 'chill' : 'puff', { x: e.x, y: e.y, r: s.splash }); around(e.x, e.y, s.splash, (p) => { hurt(p, s.d * (p === e ? 1 : 0.6) * (p.k === 'shield' && p === e ? 0.5 : 1), s.src, o); if (s.k === 'ice') cool(p, s.cold * (p === e ? 1.4 : 1)); else heat(p, 9 * pw(hero('fire') || { perks: [] }), 2.6, 'fire'); }); if (s.k === 'ball') kindle(e.x, e.y, s.splash * 0.6); return; }
-    const stop = e.k === 'shield' && !s.ap && !(e.ice > 0 || e.stun > 0); ev(stop ? 'clang' : 'hit', { x: e.x, y: e.y }); hurt(e, s.d * (stop ? 0.22 : 1), s.src, { ...o, hard: s.act }); if (s.tracer) { heat(e, 8 * might(), 2, 'gun'); kindle(e.x, e.y, 10); }
+    if (s.splash) { feed(e, 'ice', 0.12); ev('chill', { x: e.x, y: e.y, r: s.splash }); around(e.x, e.y, s.splash, (p) => { hurt(p, s.d * (p === e ? 1 : 0.6) * (p.k === 'shield' && p === e ? 0.5 : 1), s.src, o); cool(p, s.cold * (p === e ? 1.4 : 1)); }); return; }
+    if (s.k === 'spit') { ev('puff', { x: e.x, y: e.y, r: 18 }); hurt(e, s.d, 'drone', o); heat(e, 9 * might(), 2.4, 'drone'); kindle(e.x, e.y, 14); feed(e, 'fire', 0.08); return; }
+    if (s.k === 'chip') { ev('chill', { x: e.x, y: e.y, r: 18 }); hurt(e, s.d, 'drone', o); cool(e, 1.15, 'drone'); feed(e, 'ice', 0.08); return; }
+    const stop = e.k === 'shield' && !s.ap && !(e.ice > 0 || e.stun > 0); ev(stop ? 'clang' : 'hit', { x: e.x, y: e.y }); hurt(e, s.d * (stop ? 0.22 : 1) * (s.cold && e.ice > 0 ? 1.6 : 1), s.src, { ...o, hard: s.act || s.src === 'gun' && e.ice > 0 });
   }
   function wound(d, k) { if (S.over || S.done) return; S.wall -= d * (1 + 0.1 * (grade - 1)); S.stat.lost[k] = (S.stat.lost[k] || 0) + d; ev('hurt', { d }); if (S.wall <= 0) { S.wall = 0; S.over = 'lost'; ev('lost'); } }
   return S;
 }
 
-// ---- players for the check: takes cards only; presses whatever is ready; waits for a crowd and for elements to meet; the same without aimed taps
-const take = (S) => { if (S.pause !== 'card') return false; let b = Math.floor(S.t * 31 + S.kills + S.seed) % S.offer.length; if (S.want) { const i = S.offer.findIndex((c) => c.t === 'hero' && S.want.includes(c.k)); if (i >= 0) b = i; } S.pick(b); return true; };
-const smart = (S) => { if (take(S)) return; const g = S.e.find((e) => !e.dead && e.y < 560 && !(e.dig > 0) && (e.k === 'banner' || e.k === 'hive')); const near = S.e.filter((e) => !e.dead && e.y < 110).length; if (g && !S.focus && near < 4) S.point(g.x, g.y + 10); if (!S.focus && near < 4) for (const p of S.props) { let n = 0; for (const e of S.e) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 80) n++; if (n >= 5) { S.point(p.x, p.y); break; } } calm(S); };
-const calm = (S) => { if (S.seals < 1) return; let b = null, bv = 0; S.heroes.forEach((h, i) => { if (!S.ready(i)) return; const p = S.spot(i); if (!p) return; const v = S.value(i, p.x, p.y); if (v > bv) { bv = v; b = [i, p.x, p.y]; } }); const low = S.e.filter((e) => !e.dead && e.y < 90).length, dome = S.e.some((e) => e.dome > 0); if (b && (low > 4 || dome || bv >= (S.seals >= S.cap ? 2 : 5))) S.strike(...b); };
+// ---- players for the check: takes cards only; presses whatever is ready; waits for a crowd and for elements to meet; the same with a finger on the field
+const take = (S) => { if (S.pause !== 'card') return false; let b = Math.floor(S.t * 31 + S.kills + S.seed) % S.offer.length; if (S.want) { const i = S.offer.findIndex((c) => S.want.includes(c.k) || S.want.includes(c.p)); if (i >= 0) b = i; } S.pick(b); return true; };
+const smart = (S) => { if (take(S)) return; const near = S.e.filter((e) => !e.dead && e.y < 110).length, g = S.e.find((e) => !e.dead && e.y < 560 && !(e.dig > 0) && (e.k === 'banner' || e.k === 'hive')); if (g && !S.focus && near < 4) S.point(g.x, g.y + 10); if (!S.focus && near < 4) for (const p of S.props) { let n = 0; for (const e of S.e) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 80) n++; if (n >= 5) { S.point(p.x, p.y); break; } } calm(S); };
+const calm = (S) => { if (S.seals < 1) return; let b = null, bv = 0; S.blows.forEach((_, i) => { if (!S.ready(i)) return; const p = S.spot(i); if (!p) return; const v = S.value(i, p.x, p.y); if (v > bv) { bv = v; b = [i, p.x, p.y]; } }); const low = S.e.filter((e) => !e.dead && e.y < 90).length, dome = S.e.some((e) => e.dome > 0); if (b && (low > 4 || dome || bv >= (S.seals >= S.cap ? 2 : 5))) S.strike(...b); };
 export const PLAYERS = {
-  none(S) { take(S); }, spam(S) { if (take(S) || S.seals < 1) return; for (let i = 0; i < S.heroes.length; i++) { const j = (i + S.stat.blows) % S.heroes.length; if (S.ready(j)) { S.strike(j); return; } } },
+  none(S) { take(S); }, spam(S) { if (take(S) || S.seals < 1) return; for (let i = 0; i < 5; i++) { const j = (i + S.stat.blows) % 5; if (S.ready(j)) { S.strike(j); return; } } },
   plain(S) { if (!take(S)) calm(S); }, good: smart,
 };
