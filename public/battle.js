@@ -166,7 +166,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
   // what an explosion of his brings: fire till another way is chosen
   const brand = () => (deck.way === 'ice' ? { cold: wl('ice') } : deck.way === 'volt' ? { volt: 1 } : { heat: 1 });
   function lay(x, y, r, t, d, src, o, crawl) { // what is left burning, freezing or sparkling on the ground
-    if (deck.way === 'ice') S.zones.push({ k: 'rime', x, y, r: Math.min(130, r), t: t + 1, src }); else if (deck.way === 'volt') S.zones.push({ k: 'spark', x, y: Math.max(40, y - 30), t: t + 1, d: d * 0.7, src, tick: 0 });
+    if (deck.way === 'ice') S.zones.push({ k: 'rime', x, y, r: Math.min(130, r), t: t + 1, src }); else if (deck.way === 'volt') S.zones.push({ k: 'spark', x, y: Math.max(40, y - 30), t: t + 1, d: d * 0.7, wide: r > 80, src, tick: 0 });
     else { S.zones.push({ k: 'blaze', x, y, r, t, d, src, tally: o.tally }); ev('blaze', { x, y, r }); }
     S.zones[S.zones.length - 1].crawl = crawl;
   }
