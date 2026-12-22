@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, PLAYERS, COME, KIND, GRADES } from '../public/battle.js';
-import { CARDS, PERKS, SIDES } from '../public/cards.js';
+import { CARDS, LINES, SIDES, WAYS, TOP, ROOM, makeDeck } from '../public/cards.js';
 import en from '../public/lang/en.js';
 
 const run = (S, who, till = 30 * 600) => { const seen = []; let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); seen.push(...S.ev.splice(0)); } return seen; };
@@ -21,15 +21,34 @@ test('a battle ends in every stage, builds a dozen cards, and its numbers stay n
   }
 });
 
-test('the first stage forgives; playing well beats doing nothing', () => {
-  let good = 0, idle = 0; for (let seed = 1; seed <= 4; seed++) { for (const who of ['good', 'idle']) { const S = makeBattle({ seed }); run(S, who); if (S.over === 'won') who === 'good' ? good++ : idle++; } }
-  assert.ok(good >= 3, `good won ${good} of 4`); assert.ok(good >= idle);
+test('the choice tells: cards taken with sense win where cards and blows at random do not', () => {
+  let good = 0, wild = 0, idle = 0; for (let seed = 1; seed <= 4; seed++) for (const who of ['good', 'wild', 'idle']) { const S = makeBattle({ seed, grade: 2 }); run(S, who); if (S.over === 'won') who === 'good' ? good++ : who === 'wild' ? wild++ : idle++; }
+  assert.ok(good >= 3, `good won ${good} of 4`); assert.ok(good > wild, `wild won ${wild}`); assert.ok(good > idle, `idle won ${idle}`);
 });
 
-test('the big blow: a rocket and a volley in turn, only when it is ready', () => {
-  const S = makeBattle({ seed: 3 }); until(S, () => S.charge >= 1 && !S.pause); S.ev.length = 0;
-  const first = S.next; S.tap(195, 250); const e = S.ev.find((o) => o.type === 'strike'); assert.equal(e?.k, first); assert.ok(S.charge < 1); assert.notEqual(S.next, first);
-  S.ev.length = 0; S.tap(195, 250); assert.ok(!S.ev.some((o) => o.type === 'strike'), 'not ready: no blow');
+test('the big blow is always a rocket, and only when it is ready; the volley he fires himself', () => {
+  const S = makeBattle({ seed: 3 }); for (let n = 0; n < 3; n++) {
+    until(S, () => S.charge >= 1 && !S.pause); S.ev.length = 0; S.tap(195, 250); assert.equal(S.ev.find((o) => o.type === 'strike')?.k, 'rocket'); assert.ok(S.charge < 1);
+    S.ev.length = 0; S.tap(195, 250); assert.ok(!S.ev.some((o) => o.type === 'strike'), 'not ready: no blow');
+  }
+  let n = 0; const Q = makeBattle({ seed: 3 }); for (let i = 0; i < 30 * 60; i++) { if (Q.pause) PLAYERS.plan(Q); Q.step(); n += Q.ev.splice(0).filter((e) => e.type === 'volley').length; } assert.ok(n > 1, `${n} volleys in a minute without a tap`);
+});
+
+test('the way comes first and closes the other two', () => {
+  const S = makeBattle({ seed: 9 }); assert.equal(S.pause, 'card'); assert.deepEqual(S.offer.map((c) => c.id).sort(), WAYS.map((p) => `way.${p}`).sort()); assert.equal(S.reroll(), false);
+  S.pick(0); const way = S.deck.way; assert.ok(way); assert.equal(S.pause, null); assert.ok(S.taken.length === 1);
+  for (let i = 0; i < 40; i++) { const o = S.deck.deal(); for (const c of o) assert.ok(c.of !== 'way' || c.p === way); }
+});
+
+test('a deck: levels go to three, room for six lines and two helpers, one summit, and only by its road', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    let r = seed; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, d = makeDeck(R); let tops = 0;
+    for (let i = 0; i < 80 && d.left(); i++) {
+      const o = d.deal(); if (!o.length) break; assert.equal(new Set(o.map((c) => c.id)).size, o.length); const c = o[Math.floor(R() * o.length)], n = d.lv(c.id);
+      if (c.gold) { tops++; assert.ok(c.line.some((id) => d.lv(id) === TOP) && d.lv(`side.${c.side}`) >= 2, c.id); } else assert.equal(c.lv, n + 1); d.take(c.id); if (!c.gold) assert.equal(d.lv(c.id), n + 1);
+    }
+    for (const id of Object.keys(d.own)) assert.ok(d.lv(id) <= TOP); assert.ok(Object.keys(d.own).filter((id) => !CARDS[id].gold && CARDS[id].of !== 'way').length <= ROOM); assert.ok(d.sides.length <= 2); assert.ok(tops <= 1);
+  }
 });
 
 test('a tap on a barrel is free', () => {
@@ -43,19 +62,20 @@ test('every kind arrives in its own way, and nobody is hit before he is there', 
   assert.ok(hows.size >= 5, [...hows].join(' '));
 });
 
-test('cards: an offer has no twins, golden ones follow their road, every card has its words', () => {
-  for (let seed = 1; seed <= 6; seed++) {
+test('cards: an offer has no twins in a battle, every card and every level has its words', () => {
+  for (let seed = 1; seed <= 4; seed++) {
     const S = makeBattle({ seed }); let k = 0;
     for (let i = 0; i < 30 * 300 && !S.over; i++) {
       if (S.pause === 'card') { assert.ok(S.offer.length >= 1); const ids = S.offer.map((c) => c.id); assert.equal(new Set(ids).size, ids.length); for (const id of ids) assert.ok(CARDS[id], id); k++; }
       if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); S.ev.length = 0;
     }
-    assert.ok(k >= 8); assert.equal(new Set(S.taken).size, S.taken.length, 'a card is taken once'); assert.ok(S.sides.filter(Boolean).length <= 2);
+    assert.ok(k >= 8); assert.ok(S.sides.filter(Boolean).length <= 2);
   }
-  for (const id of Object.keys(CARDS)) { assert.ok(en[`c.${id}`], `c.${id}`); assert.ok(en[`c.${id}.d`], `c.${id}.d`); }
-  assert.ok(SIDES.every((k) => PERKS[k]));
+  for (const id of LINES) { assert.ok(en[`c.${id}`], id); for (let n = 1; n <= TOP; n++) assert.ok(en[`c.${id}.${n}`], `${id} ${n}`); }
+  for (const id of Object.keys(CARDS)) if (CARDS[id].gold) assert.ok(en[`c.${id}`] && en[`c.${id}.d`], id);
+  for (const k of SIDES) assert.ok(en[`who.${k}`], k); for (const k of Object.keys(en)) if (k.startsWith('c.')) assert.ok(CARDS[k.split('.').slice(1, 3).join('.')], `${k}: no such card`);
 });
 
 test('other cards: as many times as there are rolls', () => {
-  const S = makeBattle({ seed: 5 }); until(S, () => S.pause === 'card'); const n = S.rolls; assert.ok(n > 0); for (let i = 0; i < n; i++) assert.ok(S.reroll()); assert.equal(S.reroll(), false);
+  const S = makeBattle({ seed: 5 }); until(S, () => S.pause === 'card' && S.deck.way); const n = S.rolls; assert.ok(n > 0); for (let i = 0; i < n; i++) assert.ok(S.reroll()); assert.equal(S.reroll(), false);
 });

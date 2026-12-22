@@ -3,11 +3,13 @@
 A tower defence held upright in one hand: the horde comes from above, the Gunner stands on his crashed rocket and shoots
 by himself. A battle takes some four minutes and is all about what is built in it.
 
-- **Cards** are the heart of it: every level offers three (some fifteen in a battle), and each changes how the battle
-  looks and works: the machine gun grows barrels, the rocket splits, a pylon, a turret or a mage takes one of the two
-  places beside the Gunner, drones arrive. A road of cards ends in a golden one; what fits together is marked.
-- **The big blow** is the one thing for the finger: a tap on the field, every seven or eight seconds, a rocket and a
-  volley in turn. A moment worth it is lit on the enemies. A tap on a barrel is free.
+- **Cards** are the heart of it: every level offers three, some sixteen in a battle. A card is a line of three levels, and
+  the third turns it into something else. First comes the way of the Gunner (fire, ice or current; it closes the other
+  two), then there is room for six lines, two of them those who stand beside him. A line at III and its own helper at II
+  open a **summit**, once in a battle. Strength comes from the cards, not from time: waves 6 and 9 ask what has been
+  built, and cards taken at random lose. The end names the build and tells what did the work.
+- **The big blow** is the one thing for the finger: a tap on the field, every seven or eight seconds, is a rocket. The
+  volley he fires himself when a crowd is worth it. A moment worth a blow is lit on the enemies. A tap on a barrel is free.
 - **Elements meet**: fire on ice is steam, a hit breaks the frozen, lightning runs along the wet and the cold.
 - **The horde** has ten kinds, each arrives in its own way (a gate, a flash, a ship's beam, from the sky, from under the
   ground; the king falls) and four of them ask for an answer: a shield, a mole, a banner, a hive.
@@ -32,7 +34,7 @@ by himself. A battle takes some four minutes and is all about what is built in i
 ## Develop
 
 ```sh
-npm start                      # http://localhost:8080 (?go=1 straight into a battle, &grade=1…5&seed=N&cards=side.pylon,…&at=60&bot=1&perf)
+npm start                      # http://localhost:8080 (?go=1 straight into a battle, &grade=1…5&seed=N&cards=way.fire,side.pylon,…&at=60&bot=1&perf)
 node --test test/*.test.js
 node tools/release.mjs --assets   # after adding or removing a file in public/
 ```

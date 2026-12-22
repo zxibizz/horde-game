@@ -21,7 +21,6 @@ export const KIND = {
 // how each kind arrives, and how long the first of a squad takes: out of a gate, in a flash, down a ship's beam, from the
 // sky, from under the ground, and the king simply falls. Till he has arrived nobody can hit him and he hits nobody
 export const COME = { goblin: ['gate', 0.8], troll: ['gate', 1], runner: ['beam', 0.7], banner: ['beam', 0.8], shield: ['ship', 1.5], bomber: ['ship', 1.5], saucer: ['sky', 1.2], hive: ['sky', 1.8], mole: ['dig', 0.7], boss: ['fall', 1.6] };
-export const BLOWS = ['rocket', 'volley'];
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
 export const TUNE = { hp: 1.25, up: 0.95, up2: 0.17, step: 0.24, boss: 1, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.08, 0.26, 0.7], pair: 0.15, test: 1.5, side: 1, charge: 7.5, cast: 13, salvo: 8, need: 9, needUp: 5, breath: 12, mend: 2 };
 export const TESTS = [6, 9];   // the waves that ask what has been built by now
@@ -120,7 +119,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
     const { x, y } = e;
     if (e.ice > 0) at(0.05, () => { told('shatter', e); const top = has('gold.ice'), far = sl('frost') > 2 || wl('ice') > 2, r = top ? 118 : far ? 84 : 56; ev('shards', { x, y, r }); around(x, y, r, (p) => { hurt(p, (top ? 52 : far ? 34 : 26) * might(), cold(), { react: 1, hit: 1 }); if (top) freeze(p, 1.6); else cool(p, 0.5); }); });
     else if (e.sour > 0 && lv('oil.acid') > 2 && !S.done && R() < 0.5 && S.zones.length < 24) at(0.1, () => spill(x, y));
-    if (!(e.ice > 0) && e.burn > 0 && wl('fire') > 2 && !S.done) at(0.1, () => { if (has('gold.fire')) blast(x, y, 64, 46 * might(), 'way', { heat: 1, push: 18, react: 1 }); else { ev('pop', { x, y, r: 50 }); around(x, y, 50, (p) => { hurt(p, 12 * might(), 'way', { react: 1 }); heat(p, 11 * might(), 2.4, 'way'); }); } });
+    if (!(e.ice > 0) && e.burn > 0 && wl('fire') > 2 && !S.done) at(0.1, () => { if (has('gold.fire')) blast(x, y, 64, 46 * might(), 'way', { heat: 1, push: 18, react: 1 }); else { ev('pop', { x, y, r: 50 }); around(x, y, 50, (p) => { hurt(p, 18 * might(), 'way', { react: 1 }); heat(p, 14 * might(), 2.4, 'way'); }); } });
     if (o.zap && (sl('coil') > 2 || wl('volt') > 2)) at(0.08, () => { ev('pop', { x, y, r: 48 }); around(x, y, 48, (p) => hurt(p, 20 * might(), src, { react: 1 })); });
     if (e.k === 'bomber') at(0.12, () => blast(x, y, 66, 62 * tough(), 'field', { push: 30, heat: 1 }));
     if (KIND[e.k].boss && !S.e.some((p) => KIND[p.k].boss && !p.dead)) { S.done = 1; queue = []; ev('bossdead', { x, y }); let i = 0; each((p) => { p.dig = p.come = 0; at(0.4 + i++ * 0.05, () => hurt(p, 1e7, 'field', { boom: 1 })); }); }
@@ -160,7 +159,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
   // the way: what his bullets, rockets and drones carry. n is how much of it, one bullet is 1
   function imbue(e, n, o = {}) {
     const p = deck.way, l = p && wl(p); if (!l) return;
-    if (p === 'fire') { heat(e, (3 + 3 * l) * might(), 1.6 + 0.5 * l, 'way', o); if (l > 1) kindle(e.x, e.y, 14); feed(e, 'fire', 0.04 * n); }
+    if (p === 'fire') { heat(e, (4 + 4.5 * l) * might(), 1.6 + 0.5 * l, 'way', o); if (l > 1) kindle(e.x, e.y, 14); feed(e, 'fire', 0.04 * n); }
     else if (p === 'ice') { cool(e, [0, 0.24, 0.42, 0.62][l] * n, 'way'); feed(e, 'ice', 0.04 * n); }
     else if ((S.spark += n) >= [0, 7, 5, 4][l]) { S.spark = 0; const top = has('gold.volt'); chain(e.x, e.y, e, [0, 3, 5, 8][l] + (top ? 5 : 0), Q.gun * pw() * [0, 0.9, 1.1, 1.4][l], 'way', { tally: o.tally }); }
   }
@@ -258,7 +257,7 @@ export function makeBattle({ seed = 1, grade = 1 } = {}) {
     ev('rocket', { x0: MID, x, y, big: n });
     at(0.42, () => {
       blast(x, y, r, d, 'rocket', { ...o, ...B, blow: 1, push: 58, heavy: 3, big: 1 }); if (B.heat) { feed({ x, y }, 'fire', 0.5); kindle(x, y, r, o); }
-      if (nap) lay(x, y, r * [0, 0.75, 1, 1][nap], [0, 5, 8, 9][nap], [0, 18, 24, 32][nap] * m, 'rocket', o, nap > 2);
+      if (nap) lay(x, y, r * [0, 0.75, 1, 1][nap], [0, 5, 8, 9][nap], [0, 26, 36, 50][nap] * m, 'rocket', o, nap > 2);
       const k = [0, 5, 8, 8][cut]; for (let i = 0; i < k; i++) {
         const a = i * TAU / k + 0.5, X = clamp(x + Math.cos(a) * r * 1.05, 12, W - 12), Y = clamp(y + Math.sin(a) * r * 0.9, 18, LEN - 10); ev('bomblet', { x0: x, y0: y, x: X, y: Y });
         at(0.36 + i * 0.05, () => { blast(X, Y, 52, 62 * m, 'rocket', { ...o, ...B, blow: 1, push: 34 }); if (cut > 2) for (let j = 0; j < 3; j++) { const c = a + (j - 1) * 0.9, U = clamp(X + Math.cos(c) * 62, 12, W - 12), V = clamp(Y + Math.sin(c) * 54, 18, LEN - 10); ev('bomblet', { x0: X, y0: Y, x: U, y: V }); at(0.36, () => blast(U, V, 40, 40 * m, 'rocket', { ...o, ...B, blow: 1, push: 20 })); } });

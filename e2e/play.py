@@ -1,7 +1,8 @@
-"""The game in Chromium: pwpy e2e/play.py [game-kit checkout] [flow|sizes]
+"""The game in Chromium: pwpy e2e/play.py [game-kit checkout] [flow|sizes|sizes:1/3]
 
 - the home screen: a bot's battle behind the title, one button; a tap begins the battle;
-- the big blow falls where a finger touches the field, then it has to load; the hint about it goes and does not return;
+- the way is chosen first: three cards, no others;
+- the rocket falls where a finger touches the field, then it has to load; the hint about it goes and does not return;
 - the cards: three, a tap takes one and the battle goes on; the pause stands still and shows what was taken;
 - a won battle opens the next stage, a lost one offers the same again; the stage is kept over a reload;
 - the stage reached in 0.9 (`horde4.*`) and the settings are taken over;
@@ -20,7 +21,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 GAME = pathlib.Path(__file__).resolve().parents[1]
 OUT = shots(GAME)
-FIT = '''() => [...document.querySelectorAll('button, .pick b, .pick small, h1, h2')].filter((e) => e.offsetParent && !e.closest('[hidden]')).flatMap((e) => {
+FIT = '''() => [...document.querySelectorAll('button, .pick b, .pick small, .pick em, #endBuild b, #endRows span, h1, h2')].filter((e) => e.offsetParent && !e.closest('[hidden]')).flatMap((e) => {
   const r = e.getBoundingClientRect(), n = e.id || e.textContent.slice(0, 20); return r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 ? [n + ' off'] : !e.matches('.pick') && e.scrollWidth > e.clientWidth + 1 ? [n + ' wide'] : []; })'''
 
 
@@ -46,6 +47,11 @@ def main():
             ev = page.evaluate
             c.ok(ev("__horde.mode === 'home' && !!__horde.S.demo"), 'home: a battle goes on behind the title')
             page.tap('#btnPlay')
+            page.wait_for_function("__horde.mode === 'cards'")
+            page.wait_for_timeout(700)
+            c.ok(page.locator('#picks button').count() == 3 and page.locator('#btnOther').is_hidden(), 'the way is chosen first')
+            page.screenshot(path=OUT / 'way.png')
+            page.locator('#picks button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'play' && __horde.S.charge >= 1 && !document.getElementById('hint').hidden && __horde.S.e.some((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50))", timeout=25000)
             at = ev("(() => { const e = __horde.S.e.find((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)), p = __horde.screenAt(e.x, e.y); return [__horde.left + p.x, p.y]; })()")
             page.touchscreen.tap(*at)
@@ -58,18 +64,23 @@ def main():
             c.ok(page.locator('#picks button').count() == 3, 'three cards')
             page.screenshot(path=OUT / 'cards.png')
             page.locator('#picks button').nth(1).tap()
-            page.wait_for_function("__horde.mode === 'play' && __horde.S.taken.length === 1")
+            page.wait_for_function("__horde.mode === 'play' && __horde.S.taken.length === 2")
             page.tap('#btnPause')
             t0 = ev('__horde.S.t')
             page.wait_for_timeout(400)
-            c.ok(ev('__horde.S.t') == t0 and page.locator('#gotAll .got').count() == 1, 'the pause stands still and shows the card taken')
+            c.ok(ev('__horde.S.t') == t0 and page.locator('#gotAll .got').count() == ev('Object.keys(__horde.S.deck.own).length'), 'the pause stands still and shows what was taken')
             page.tap('#btnResume')
             page.wait_for_function(f'__horde.S.t > {t0}')
             ev("__horde.S.over = 'won'")
             page.wait_for_selector('#btnNext', state='visible')
+            page.screenshot(path=OUT / 'end.png')
+            c.ok(page.locator('#endBuild b').inner_text() != '', 'the end names what was built')
             c.ok(ev('__horde.progress.open') == 2, 'a victory opens the next stage')
             page.tap('#btnNext')
-            page.wait_for_function("__horde.mode === 'play' && __horde.S.grade === 2")
+            page.wait_for_function("__horde.mode === 'cards' && __horde.S.grade === 2")
+            page.wait_for_timeout(500)
+            page.locator('#picks button').nth(1).tap()
+            page.wait_for_function("__horde.mode === 'play'")
             ev("__horde.S.over = 'lost'")
             page.wait_for_selector('#btnNext', state='visible')
             page.tap('#btnEndHome')
@@ -85,10 +96,11 @@ def main():
             got = page.evaluate('[__horde.progress.open, __horde.progress.grade, __horde.settings.vol, __horde.settings.haptic]')
             c.ok(got == [3, 2, 0.2, False], f'0.9 is taken over: {got}')
 
-        if part != 'sizes':
+        k, n = (int(v) for v in part.split(':')[1].split('/')) if ':' in part else (1, 1)   # a share of the sizes, to run side by side
+        if not part.startswith('sizes'):
             flow()
-        for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt')) if part != 'flow' else ():
-            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=70')
+        for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part != 'flow' else ():
+            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=130')
             bad = page.evaluate(FIT)
             page.evaluate('__horde.step(9000, (s) => s.pause === "card"); __horde.cards()')
             page.wait_for_timeout(650)
@@ -99,7 +111,12 @@ def main():
             page.wait_for_function("__horde.mode === 'play'")
             page.screenshot(path=OUT / f'play-{w}x{h}.png')
             page.tap('#btnPause')
+            page.screenshot(path=OUT / f'pause-{w}x{h}.png')
             bad += page.evaluate(FIT)
+            page.evaluate("__horde.end()")
+            page.wait_for_timeout(200)
+            bad += page.evaluate(FIT)
+            page.screenshot(path=OUT / f'end-{w}x{h}.png')
             page.evaluate("__horde.home()")
             page.wait_for_timeout(200)
             bad += page.evaluate(FIT)

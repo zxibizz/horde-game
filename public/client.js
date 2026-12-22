@@ -2,7 +2,7 @@
 // the sounds in sounds.js. The shell (window, sound, saving, updates, languages, settings) comes from kit/.
 //
 // A battle lasts some five minutes and stands still while a card is being picked. What the player builds out of the cards
-// is the battle; the finger has one thing: a tap on the field is the big blow, a rocket and a volley in turn. What stays:
+// is the battle; the finger has one thing: a tap on the field sends a rocket there. What stays:
 // the stage reached. On the home screen a bot plays behind the title.
 import './lang.js';   // first: it puts the words into the page
 import { VERSION } from './version.js';
@@ -14,8 +14,8 @@ import { initUpdate, home as updateHome } from './kit/update.js';
 import { addIcons } from './kit/icons.js';
 import { $, on, langSheet, settingsSheet, anySheetOpen, closeTopSheet, versionLabel } from './kit/ui.js';
 import { perfStrip } from './kit/perf.js';
-import { makeBattle, PLAYERS, DT, W, WAVES, GRADES, BLOWS } from './battle.js';
-import { CARDS, SIDES } from './cards.js';
+import { makeBattle, PLAYERS, DT, W, WAVES, GRADES } from './battle.js';
+import { CARDS, SIDES, TOP } from './cards.js';
 import { V0, fit, field, screenAt, scene, tell, draw, cardArt, mini, face } from './view.js';
 import { hear, tick } from './sounds.js';
 
@@ -34,7 +34,7 @@ const plain = (k) => { try { return +localStorage.getItem(k) || 0; } catch { ret
 const progress = { open: clamp(plain('horde4.open') || 1, 1, GRADES), grade: clamp(plain('horde4.grade') || 1, 1, GRADES), taught: [], ...load(SAVE_KEY, 1, {}) };
 { const n = (v) => clamp(Math.floor(+v) || 1, 1, GRADES); progress.open = n(progress.open); progress.grade = n(progress.grade); if (!Array.isArray(progress.taught)) progress.taught = []; }   // a spoiled save is not a spoiled game
 progress.grade = Math.min(progress.grade, progress.open);
-// for the checks: ?go=1 begins at once, &grade=N&seed=N&bot=good&cards=gun.twin,side.oil&at=60; the player's progress stays as it was
+// for the checks: ?go=1 begins at once, &grade=N&seed=N&bot=good&cards=way.fire,gun.twin,gun.twin,side.oil&at=60; the player's progress stays as it was
 const trial = ['go', 'bot', 'grade'].some((k) => query.has(k)), keep = () => { if (!trial) save(SAVE_KEY, progress); };
 initAudio(settings, { tracks: ['meadow', 'night'] });
 
@@ -69,13 +69,13 @@ let pend = [], hintT = 0, first = 0;
 const known = (k) => progress.taught.includes(k), learn = (k) => { if (!known(k)) { progress.taught.push(k); keep(); } };
 const WITH = { shield: 'shield', mole: 'mole', banner: 'banner', hive: 'hive', troll: 'troll', dome: 'boss' };
 function notice(e) {
-  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { learn(e.k === 'rocket' ? 'tap' : 'volley'); if (hintK === 'tap' || hintK === 'volley') hintT = 0; }
+  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { learn('tap'); if (hintK === 'tap') hintT = 0; } else if (e.type === 'test' && !S.bot) { pend = pend.filter((k) => k !== 'test'); pend.unshift('test'); if (hintK !== 'tap') hintT = 0; }
 }
 let hintK = ''; const later = (k) => { if (!known(k) && !pend.includes(k) && !S.bot) pend.push(k); };
 function hints(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0 || !hintT) $('hint').hidden = true;
-  const need = S.charge >= 1 && !known(S.next === 'rocket' ? 'tap' : 'volley') && !S.bot ? (S.next === 'rocket' ? 'tap' : 'volley') : null;
-  if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need) learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini(S.next, 44) : k === 'keg' ? mini('field', 44) : face(WITH[k], 44, 44), t(`hint.${k}`)); $('hint').hidden = false; } }
+  const need = S.charge >= 1 && !known('tap') && !S.bot ? 'tap' : null;
+  if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need && k !== 'test') learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini('rocket', 44) : k === 'keg' ? mini('field', 44) : face(k === 'test' ? 'troll' : WITH[k], 44, 44), t(`hint.${k}`)); $('hint').classList.toggle('test', k === 'test'); $('hint').hidden = false; } }
   // the finger shows where a first blow would tell
   let at = null; if (need) { let b = 0; for (const e of S.e) if (!e.dead && !(e.come > 0) && e.y < 520 && !S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)) { let n = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 70) n++; if (n > b) { b = n; at = e; } } }
   $('finger').hidden = !at; if (at) { const p = screenAt(at.x, at.y); $('finger').style.transform = `translate(${(left + p.x).toFixed(0)}px, ${p.y.toFixed(0)}px)`; }
@@ -88,18 +88,25 @@ function hud() {
 
 // ---------- the cards ----------
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false)); return e; }, svg = (id) => { const s = document.createElement('span'); s.className = 'i'; s.innerHTML = `<svg><use href="#i-${id}"/></svg>`; return s; };
-const kind = (id) => { const [of, p] = id.split('.'); return of === 'side' ? p : of; }, small = (id, s = 40) => { const e = el('span', `got ${kind(id)}${CARDS[id].gold ? ' gold' : ''}`, cardArt(id, s, s * 0.9)); e.title = t(`c.${id}`); return e; };
+const ROME = ['', 'I', 'II', 'III'], kind = (id) => { const [of, p] = id.split('.'); return of === 'side' || of === 'way' ? p : of === 'gold' ? CARDS[id].side : of; };
+// one of those taken, with its level
+const small = (id, s = 40) => { const n = S.deck.lv(id), gold = CARDS[id].gold, e = el('span', `got ${kind(id)}${gold || n >= TOP ? ' gold' : ''}`, cardArt(id, s, s * 0.9, n), gold ? null : el('i', '', ROME[n])); e.title = t(`c.${id}`); return e; }, mine = (s) => Object.keys(S.deck.own).map((id) => small(id, s));
+// what a card is on its way to: the steps done, whom or what else it needs, the crown
+function roadTo(c) {
+  const r = S.deck.road(c.id); if (!r) return null; const side = c.of === 'side', n = r.n + (side && c.lv > 2 ? 0 : 1), done = side ? S.deck.lv(r.line) >= TOP : S.deck.lv(`side.${r.side}`) > 1;
+  return el('span', 'road', ...Array.from({ length: r.of }, (_, j) => el('i', j < n ? (j === n - 1 && n > r.n ? 'on now' : 'on') : '')), el('span', 'with', done ? null : '+', done ? null : side ? mini(kind(r.line), 24) : face(r.side, 24, 27), svg('crown')));
+}
 let openedAt = 0;
 function cards() {
   if (S.bot || mode === 'cards' && !S.offer.length) return; mode = 'cards'; openedAt = performance.now(); $('hint').hidden = $('finger').hidden = true; if (hintT > 5) hintT = 0;
   const w = Math.min(cv.clientWidth - 24, 470), art = Math.min(118, (w - 20) / 3 - 14);
-  $('pickLevel').textContent = `${t('level')} ${S.rank}`; $('picks').replaceChildren(...S.offer.map((c, i) => {
-    const road = S.deck.road(c.id), n = road ? road.n + 1 : 0, isNew = c.of === 'side' || c.id === 'drone.two';
-    const b = el('button', `pick ${kind(c.id)}${c.gold ? ' gold' : ''}`, el('em', '', c.gold ? t('golden') : isNew ? t('new') : t(`who.${c.of}`)), cardArt(c.id, art, art * 0.88), el('b', '', t(`c.${c.id}`)), el('small', '', t(`c.${c.id}.d`)),
-      el('span', 'foot', c.fits.length ? el('span', 'pair', svg('star'), ...c.fits.slice(0, 3).map((k) => mini(k, 24))) : null, road ? el('span', 'road', ...Array.from({ length: road.of }, (_, j) => el('i', j < n ? (j === n - 1 ? 'on now' : 'on') : '')), svg('crown')) : null));
-    if (c.fits.length) b.title = t('pair'); b.style.animationDelay = `${i * 70}ms`; b.onclick = () => { if (mode !== 'cards' || performance.now() - openedAt < 380) return; tick(); mode = 'play'; S.pick(i); const l = S.ev.splice(0); for (const e of l) { tell(e); hear(e); } show(null); }; return b;
+  const first = !S.deck.way; $('pickLevel').textContent = first ? t('way') : `${t('level')} ${S.rank}`; $('picks').replaceChildren(...S.offer.map((c, i) => {
+    const own = c.of === 'side' ? (c.lv > 1 ? c.p : 'side') : c.of, b = el('button', `pick ${kind(c.id)}${c.gold ? ' gold' : c.lv >= TOP ? ' top' : ''}`, el('em', '', c.gold ? t('golden') : t(`who.${own}`)), cardArt(c.id, art, art * 0.88, c.lv),
+      c.gold ? null : el('span', 'lv', ...ROME.slice(1).map((r, j) => el('i', j < c.lv ? (j === c.lv - 1 ? 'on now' : 'on') : '', r))), el('b', '', t(`c.${c.id}`)), el('small', '', t(`c.${c.id}.${c.gold ? 'd' : c.lv}`)),
+      el('span', 'foot', c.fits.length ? el('span', 'pair', svg('star'), ...c.fits.slice(0, 3).map((k) => mini(k, 24))) : null, first ? null : roadTo(c)));
+    if (c.fits.length) b.title = t('pair'); b.style.animationDelay = `${i * 70}ms`; b.onclick = () => { if (mode !== 'cards' || performance.now() - openedAt < 380) return; tick(); mode = 'play'; S.pick(i); const l = S.ev.splice(0); for (const e of l) { tell(e); hear(e); } if (c.gold || c.lv >= TOP) S.cry = { s: `${t(`c.${c.id}`)}${c.gold ? '!' : ' III'}`, gold: c.gold, t: 0 }; show(null); if (S.pause === 'card') cards(); }; return b;
   }));
-  $('btnOther').hidden = S.rolls < 1; $('rolls').textContent = `×${S.rolls}`; $('gotRow').replaceChildren(...S.taken.map((id) => small(id, 34))); show('choose');
+  $('btnOther').hidden = first || S.rolls < 1; $('rolls').textContent = `×${S.rolls}`; $('gotRow').replaceChildren(...mine(34)); show('choose');
 }
 on('btnOther', () => { if (mode === 'cards' && performance.now() - openedAt > 380 && S.reroll()) { tick(); cards(); } });
 
@@ -133,16 +140,19 @@ function home() { mode = 'home'; muffleMusic(false); show('home'); homeWords(); 
 const stage = (d) => { progress.grade = clamp(progress.grade + d, 1, progress.open); tick(); keep(); homeWords(); };
 on('btnLess', () => stage(-1)); on('btnMore', () => stage(1));
 let overT = 0;
-function pause() { if (mode !== 'play' || S.over) return; mode = 'pause'; $('finger').hidden = true; $('mine').hidden = !S.taken.length; $('gotAll').replaceChildren(...S.taken.map((id) => small(id, 46))); show('pause'); }
+function pause() { if (mode !== 'play' || S.over) return; mode = 'pause'; $('finger').hidden = true; $('mine').hidden = !S.taken.length; $('gotAll').replaceChildren(...mine(46)); show('pause'); }
 function resume() { if (mode !== 'pause') return; mode = 'play'; show(null); lastT = undefined; }
 // the end: what did the work, and what was built
 function end() {
   mode = 'end'; const won = S.over === 'won', st = S.stat, up = won && S.grade === progress.open && progress.open < GRADES && !trial; if (up) { progress.open++; keep(); } if (!won) muffleMusic(true);
   $('endWord').textContent = t(won ? 'won' : 'lost'); $('end').classList.toggle('won', won); $('endStage').textContent = `${t('stage')} ${S.grade}`; $('endWave').textContent = `${t('wave')} ${S.wave}/${WAVES}`;
-  const by = {}; for (const [k, v] of Object.entries(st.by)) { const own = k === 'gun' || BLOWS.includes(k) || k === 'drone' || k === 'field' || S.sides.some((h) => h?.k === k) ? k : k === 'frost' && S.drones.length ? 'drone' : 'field'; by[own] = (by[own] || 0) + v; }
-  const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1, rows = Object.entries(by).filter(([, v]) => v / sum > 0.015).sort((a, b) => b[1] - a[1]).slice(0, 6), top = rows[0]?.[1] || 1;
-  $('endRows').replaceChildren(...rows.map(([k, v]) => { const bar = el('i'); bar.style.transform = `scaleX(${(v / top).toFixed(3)})`; return el('li', '', SIDES.includes(k) ? face(k, 34, 38) : mini(k, 34), el('span', '', t(`who.${k}`), el('u', '', bar)), el('b', 'num', `${Math.round(v / sum * 100)}%`)); }));
-  $('endGot').replaceChildren(...S.taken.map((id) => small(id, 36))); $('nextWord').textContent = up ? `${t('stage')} ${S.grade + 1}` : t('again'); $('btnNext').onclick = () => { if (up) { progress.grade = progress.open; keep(); } start(); }; show('end');
+  const by = {}; for (const [k, v] of Object.entries(st.by)) { const own = ['gun', 'rocket', 'volley', 'drone', 'way'].includes(k) || S.sides.some((h) => h?.k === k) ? k : 'field'; by[own] = (by[own] || 0) + v; }
+  const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1, rows = Object.entries(by).filter(([, v]) => v / sum > 0.015).sort((a, b) => b[1] - a[1]).slice(0, 6), top = rows[0]?.[1] || 1, way = S.deck.way, name = (k) => t(k === 'way' ? `c.way.${way}` : `who.${k}`), pic = (k, s = 34) => (SIDES.includes(k) ? face(k, s, s * 1.1) : mini(k === 'way' ? way : k, s));
+  // what was built: the summit gives it its name, or else the way and the line that has gone the furthest; and the two that did the most together
+  const crown = S.deck.top, chief = S.deck.chief(), got = crown || chief || (way && `way.${way}`), two = rows.slice(0, 2);
+  $('endBuild').hidden = !got; if (got) { $('endBuild').className = crown ? 'gold' : ''; $('endBuild').replaceChildren(cardArt(got, 76, 68, crown ? 1 : S.deck.lv(got)), el('span', '', el('b', '', crown ? t(`c.${crown}`) : [way && t(`c.way.${way}`), chief && t(`c.${chief}`)].filter(Boolean).join(' · ')), two.length > 1 ? el('small', '', `${name(two[0][0])} + ${name(two[1][0])} — ${Math.round((two[0][1] + two[1][1]) / sum * 100)}% ${t('damage')}`) : null)); }
+  $('endRows').replaceChildren(...rows.map(([k, v]) => { const bar = el('i'); bar.style.transform = `scaleX(${(v / top).toFixed(3)})`; return el('li', '', pic(k), el('span', '', name(k), el('u', '', bar)), el('b', 'num', `${Math.round(v / sum * 100)}%`)); }));
+  $('endGot').replaceChildren(...mine(36)); $('nextWord').textContent = up ? `${t('stage')} ${S.grade + 1}` : t('again'); $('btnNext').onclick = () => { if (up) { progress.grade = progress.open; keep(); } start(); }; show('end');
 }
 on('btnPlay', () => start()); on('btnPause', pause); on('btnResume', resume); on('btnHome', home); on('btnEndHome', home);
 const langs = langSheet({ beforeReload: keep }), sets = settingsSheet(settings, { save: () => save(SET_KEY, settings), music: true });
