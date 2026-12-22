@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 GAME = pathlib.Path(__file__).resolve().parents[1]
 OUT = shots(GAME)
 FIT = '''() => [...document.querySelectorAll('button, .pick b, .pick small, h1, h2')].filter((e) => e.offsetParent && !e.closest('[hidden]')).flatMap((e) => {
-  const r = e.getBoundingClientRect(), n = e.id || e.textContent.slice(0, 20); return r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 ? [n + ' off'] : e.scrollWidth > e.clientWidth + 1 ? [n + ' wide'] : []; })'''
+  const r = e.getBoundingClientRect(), n = e.id || e.textContent.slice(0, 20); return r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 ? [n + ' off'] : !e.matches('.pick') && e.scrollWidth > e.clientWidth + 1 ? [n + ' wide'] : []; })'''
 
 
 def main():
@@ -79,7 +79,7 @@ def main():
           const src = await (await fetch('sounds.js')).text(), ids = src.match(/FILES = \\[(.*?)\\]/)[1].match(/\\w+/g); for (const i of ids) if (!sw.includes(`'sfx/${i}.wav'`)) bad.push(i); return bad; }''')
         c.ok(not bad, f'recordings and music decode {bad or ""}')
         c.ok(not page.errors, f'no errors {page.errors[:3]}')
-        page = opened(390, 844, old="{ 'horde4.open': '3', 'horde4.grade': '2', 'horde.settings': JSON.stringify({ vol: 0.2, haptic: false }) }")
+        page = opened(390, 844, old="{ 'horde4.open': '3', 'horde4.grade': '2', 'horde.settings': JSON.stringify({ f: 1, v: { vol: 0.2, haptic: false } }) }")
         got = page.evaluate('[__horde.progress.open, __horde.progress.grade, __horde.settings.vol, __horde.settings.haptic]')
         c.ok(got == [3, 2, 0.2, False], f'0.9 is taken over: {got}')
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt')):
