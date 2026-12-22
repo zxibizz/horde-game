@@ -399,6 +399,6 @@ const take = (S) => { if (S.pause !== 'card') return false; let b = Math.floor(S
 const smart = (S) => { if (take(S)) return; const near = S.e.filter((e) => !e.dead && e.y < 110).length, g = S.e.find((e) => !e.dead && e.y < 560 && !(e.dig > 0) && (e.k === 'banner' || e.k === 'hive')); if (g && !S.focus && near < 4) S.point(g.x, g.y + 10); if (!S.focus && near < 4) for (const p of S.props) { let n = 0; for (const e of S.e) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 80) n++; if (n >= 5) { S.point(p.x, p.y); break; } } calm(S); };
 const calm = (S) => { let b = null, bv = 0; S.blows.forEach((_, i) => { if (!S.ready(i)) return; const p = S.spot(i); if (!p) return; const v = S.value(i, p.x, p.y); if (v > bv) { bv = v; b = [i, p.x, p.y]; } }); const low = S.e.filter((e) => !e.dead && e.y < 90).length, dome = S.e.some((e) => e.dome > 0); if (b && (low > 4 || dome || bv >= 4)) S.strike(...b); };
 export const PLAYERS = {
-  none(S) { take(S); }, spam(S) { if (take(S)) return; for (let i = 0; i < 5; i++) { const j = (i + S.stat.blows) % 5; if (S.ready(j)) { S.strike(j); return; } } },
+  none(S) { take(S); }, spam(S) { if (take(S)) return; for (let i = 0; i < 5; i++) { const j = (i + S.stat.blows) % 5; if (S.ready(j) && S.strike(j)) return; } },
   plain(S) { if (!take(S)) calm(S); }, good: smart,
 };
