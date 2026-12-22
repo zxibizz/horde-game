@@ -146,7 +146,7 @@ export function makeBattle({ seed = 1, grade = 1, first = null } = {}) {
   function blast(x, y, r, d, src, o = {}) {
     ev('blast', { x, y, r, ice: o.ice, big: o.big });
     for (const e of S.e) if (e.dig > 0 && !e.dead && hyp(e.x - x, e.y - y) < r + 8) { e.dig = 0; e.stun = 1.6; ev('unearth', { x: e.x, y: e.y }); }
-    around(x, y, r, (e, q) => { hurt(e, d * (1 - 0.35 * q / r), src, { act: o.act, react: o.react, tally: o.tally, hit: 1, hard: 1 }); if (o.push) push(e, o.push, (e.x - x) * 0.18); if (o.heat) heat(e, 10 * might(), 2.6, src, o); });
+    around(x, y, r, (e, q) => { hurt(e, d * (1 - 0.35 * q / r), src, { act: o.act, react: o.react, tally: o.tally, hit: 1, hard: !o.heat }); if (o.push) push(e, o.push, (e.x - x) * 0.18); if (o.heat) heat(e, 10 * might(), 2.6, src, o); });
     if (o.heat) kindle(x, y, r, o);
     for (const p of S.props) if (!p.gone && hyp(p.x - x, p.y - y) < r + 10) at(0.1, () => burst(p));
     if (o.heavy) for (const b of S.bridges) if (!b.down && Math.abs(y - RIVER.y) < 46 && Math.abs(x - b.x) < S.w + r * 0.35) { b.hp -= o.heavy; if (b.hp <= 0) { b.down = 15; ev('bridge', { x: b.x, y: RIVER.y, down: 1 }); } }

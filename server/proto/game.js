@@ -42,7 +42,7 @@ function hud() {
   set('hp', Math.ceil(S.wall), (v) => { $('hp').querySelector('span').textContent = v; }); set('rank', S.rank, (v) => { $('xp').querySelector('b').textContent = v; }); set('wave', S.wave, (v) => { $('xp').querySelector('span').textContent = T.wave(v, WAVES); }); set('fill', round(S.fill() * 100), (v) => { $('xp').firstChild.style.transform = `scaleX(${v / 100})`; });
   set('boss', S.boss ? max(0, round(S.boss.hp / S.boss.max * 200)) : -1, (v) => { $('boss').hidden = v < 0; $('hint').style.marginTop = v < 0 ? '' : '20px'; $('boss').firstChild.style.transform = `scaleX(${v / 200})`; });
   set('cap', S.cap, (n) => { $('pow').replaceChildren(...Array.from({ length: n }, () => el('i'))); shown.seals = null; }); set('seals', `${S.seals}|${round(S.mana * 20)}`, () => { [...$('pow').children].forEach((c, i) => { c.className = i < S.seals ? 'full' : ''; c.style.setProperty('--m', i === S.seals ? S.mana : 0); }); });
-  S.heroes.forEach((h, i) => { const r = h.rest > 0 ? round(h.rest / 11 * 40) / 40 : 0; set(`r${i}`, r, (v) => { btn[i].children[1].style.transform = `scaleY(${v})`; }); set(`on${i}`, !r && S.seals > 0, (v) => btn[i].classList.toggle('on', v)); });
+  S.heroes.forEach((h, i) => { const r = h.rest > 0 ? round(h.rest / 11 * 40) / 40 : 0; set(`r${i}`, r, (v) => { btn[i].querySelector('s').style.transform = `scaleY(${v})`; }); set(`on${i}`, !r && S.seals > 0, (v) => btn[i].classList.toggle('on', v)); });
 }
 let ripeT = 0; function ripe() { let b = -1, bv = 13; if (S.seals > 0) S.heroes.forEach((h, i) => { if (h.rest > 0) return; const p = S.spot(i); if (!p) return; const v = S.value(i, p.x, p.y); if (v > bv) { bv = v; b = i; } }); btn.forEach((q, i) => q.classList.toggle('ripe', i === b)); }   // one button at the most calls: its crowd has gathered
 
@@ -62,6 +62,7 @@ function cards() {
     const pairs = h ? REACTS.filter(([a, b]) => a === c.k && S.heroes.some((q) => q.k === b) || b === c.k && S.heroes.some((q) => q.k === a)) : [], b = el('button', 'card', ico, el('div', 'txt', el('em', '', h ? T.new : c.t === 'perk' ? HERO[c.k].name : T.team), el('b', '', name), el('small', '', text), pairs.length ? el('div', 'fits', ...pairs.flatMap(([a, z, t]) => [pic(a === c.k ? z : a, 22), t])) : c.fits?.length ? el('div', 'fits', T.works, ...c.fits.map((k) => pic(k, 22))) : null));
     b.style.setProperty('--c', TINT[c.k || 'team']); b.style.animationDelay = `${i * 60}ms`; b.onclick = () => { hide(); S.pick(i); seats(); hear(); last = 0; }; return b;
   });
+  $('word').className = '';
   screen('', el('div', 'fill'), el('h1', '', !S.heroes.length ? T.first : S.offer[0].t === 'hero' ? T.join : T.level(S.rank)), ...l, el('div', 'fill'));
 }
 function pause() { if (!live()) return; drop(); paused = true; screen('', el('div', 'fill'), el('h1', '', T.pause), big(T.on, () => { hide(); paused = false; last = 0; }), big(mute ? T.soundOn : T.soundOff, () => { mute = !mute; keep('proto.mute', mute ? '1' : '0'); paused = false; pause(); }, 'calm'), big(T.again, start, 'calm'), big(T.home, home, 'calm'), el('div', 'fill')); }
