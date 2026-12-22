@@ -25,7 +25,7 @@
   html, body { font-family: Nunito, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
   body { background: linear-gradient(#1a1747, #4a2f86 14%, #2f7a72 15%, #3f8f66); }
   /* everything lives in the battle's own column, on wide screens too */
-  .hud, .screen, #bossBar { padding-left: calc(var(--gap) + var(--left) + 12px); padding-right: calc(var(--gap) + var(--right) + 12px); }
+  .hud, #home, #choose, #pause, #end, #bossBar { padding-left: calc(var(--gap) + var(--left) + 12px); padding-right: calc(var(--gap) + var(--right) + 12px); }
   .plank { height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 15px; background: #fff; color: var(--ink); font-weight: 900; font-size: 17px; border: 3px solid var(--line); box-shadow: 0 3px 0 var(--line); pointer-events: none; }
   .hud .ib, #home .bar .ib:not(.upd) { border-radius: 15px; background: #fff; color: var(--ink); border: 3px solid var(--line); box-shadow: 0 3px 0 var(--line); box-sizing: border-box; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .hud { gap: 8px; align-items: flex-start; } .hud .ib { flex: none; }

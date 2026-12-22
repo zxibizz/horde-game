@@ -132,7 +132,7 @@ function home() { mode = 'home'; muffleMusic(false); show('home'); homeWords(); 
 const stage = (d) => { progress.grade = clamp(progress.grade + d, 1, progress.open); tick(); keep(); homeWords(); };
 on('btnLess', () => stage(-1)); on('btnMore', () => stage(1));
 let overT = 0;
-function pause() { if (mode !== 'play' || S.over) return; mode = 'pause'; $('mine').hidden = !S.taken.length; $('gotAll').replaceChildren(...S.taken.map((id) => small(id, 46))); show('pause'); }
+function pause() { if (mode !== 'play' || S.over) return; mode = 'pause'; $('finger').hidden = true; $('mine').hidden = !S.taken.length; $('gotAll').replaceChildren(...S.taken.map((id) => small(id, 46))); show('pause'); }
 function resume() { if (mode !== 'pause') return; mode = 'play'; show(null); lastT = undefined; }
 // the end: what did the work, and what was built
 function end() {
