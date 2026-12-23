@@ -99,7 +99,7 @@ test('the Glutton swallows most of the blow of any arm; a silent king stops the 
 const OWN = ['way.fire', 'gun.twin', 'gun.twin', 'side.oil', 'gun.boom', 'side.pylon'], odd = (kind, o = {}) => makeBattle({ seed: 4, cards: OWN, ...o, stop: { hop: 1, threat: 'runner', danger: 1, kind, arena: kind === 'rush' ? 'space' : 'valley' } });
 test('every kind of battle is won by a sensible player and lost by an idle one', () => {
   for (const kind of KINDS.filter((k) => k !== 'raid')) {
-    const S = odd(kind); run(S, 'good'); assert.equal(S.over, 'won', kind); assert.ok(S.t > (kind === 'duel' ? 12 : 20) && S.t < 200, `${kind} ${S.t}`);
+    const S = odd(kind); run(S, 'good'); assert.equal(S.over, 'won', kind); assert.ok(S.t > (kind === 'duel' ? 12 : 25) && S.t < 200, `${kind} ${S.t}`);
     const L = odd(kind, { cards: ['way.fire'], hull: 20 }); for (let i = 0; i < 30 * 200 && !L.over; i++) { L.hero.cd = 1e9; if (L.pause) L.pick(0); L.step(); } assert.equal(L.over, 'lost', `${kind}: nobody shoots`);
   }
 });
