@@ -88,3 +88,8 @@ test('the saw goes from one to the next and stops where nobody is near; the ram,
   const [B, b] = at(['arm.rail', 'way.ice'], [[195, 250]], { mods: ['echo'] }); B.tap(195, 250); go(B, 0.6); const one = b[0].hp; Object.assign(b[0], { x: 90, y: 330 }); go(B, 1); assert.ok(b[0].hp < one, 'the echo finds the one it was aimed at');
   const all = (own) => { const [Q, q] = at(['arm.swarm', 'way.ice', ...own], line); Q.tap(195, 300); go(Q, 1.2); return q.reduce((a, e) => a + e.max - e.hp, 0); }; assert.ok(all(full('swarm')) > all([]), 'flock');
 });
+
+test('the gun strikes not once but with a squall: the hero holds the lane, and whoever steps into it is hit too', () => {
+  const [S, l] = at(['arm.gun', 'way.ice'], [[195, 250], [300, 250]]); S.tap(195, 250); go(S, 0.2); const [a, b] = l, one = a.max - a.hp; assert.ok(one > 0); assert.equal(b.hp, b.max); assert.ok(S.hold.t > S.t);
+  b.x = a.x; b.y = a.y + 60; const seen = go(S, 1); assert.ok(a.max - a.hp > one * 2, 'it goes on'); assert.ok(b.hp < b.max); assert.ok(seen.filter((e) => e.type === 'mow').length >= 8); assert.ok(S.hold.t < S.t);
+});
