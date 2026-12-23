@@ -381,7 +381,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
           ev('mow', { to: [...l].map((e) => [e.x, e.y]) }); for (const e of l) { const had = met.has(e); if (!had) { met.add(e); crack(e); imbue(e, 2, o); } hurt(e, d * (had ? part : Math.max(part, FRESH)), k, { ...go, tick: !anew && had, dx: e.x - MID, dy: 20 }); if (e.dead) continue; push(e, 3, e.x - MID, e.y - OY); }   // a shield loses one plate to it, not one a bullet
         };
         mow(0.28); gale.led = 1; for (let i = 1; i < 10; i++) at(i * 0.08, () => mow(0.08)); const more = [0, 1, 2, 4][lv('blow.burst')];
-        for (let j = 0; j < more; j++) at(SQUALL - 0.2 + j * 0.28, () => { hail(gale, 0.32); for (let i = 0; i < 3; i++) at(i * 0.09, () => mow(0.4 / 3, !i && !j)); });
+        for (let j = 0; j < more; j++) at(SQUALL - 0.2 + j * 0.28, () => { if (!mark(gale, soon)) return; hail(gale, 0.32); for (let i = 0; i < 3; i++) at(i * 0.09, () => mow(0.4 / 3, !i && !j)); });
       } else {
         for (const e of hits) {
           const slippery = k === 'laser' && oil && e.oil > 0; crack(e); hurt(e, d, k, { ...go, dx: e.x - MID, dy: 20 }); imbue(e, 2, o);
@@ -399,8 +399,9 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     const l = []; each((e) => { if (ok(e) && e.y < TP + 10) l.push([e, point(MID, e.x, e.y), hyp(e.x - MID, e.y - OY)]); }); let b = null, bq = 0;
     for (const [e, a, far] of l) { let n = 0; for (const [p, u, v] of l) if (v * Math.abs(bend(a, u)) < 26) n += weight(p); const q = Math.sqrt(n) * (1.3 - 0.6 * dist(e) / LEN) / (0.2 + Math.abs(bend(g.a, a)) + 20 / (far + 60)); if (q > bq) { bq = q; b = e; } } return b;
   }
+  const soon = (e) => !(e.dig > 0);   // still coming out, or about to ride in from the side
   function steer(dt) {
-    for (let i = gales.length; i--;) { const g = gales[i]; if (g.t <= S.t) { gales.splice(i, 1); continue; } if (g.led) { if (!g.e || g.e.dead || !up(g.e)) g.e = mark(g); const e = g.e || mark(g, (p) => p.come > 0); if (!e) { g.t = S.t; continue; } { const q = bend(g.a, point(MID, e.x, e.y)); g.a += clamp(q, -TURN * dt, TURN * dt); } } if (g === S.hold) S.hero.a = g.a; }
+    for (let i = gales.length; i--;) { const g = gales[i]; if (g.t <= S.t) { gales.splice(i, 1); continue; } if (g.led) { if (!g.e || g.e.dead || !up(g.e)) g.e = mark(g); const e = g.e || mark(g, soon); if (!e) { g.t = S.t; continue; } { const q = bend(g.a, point(MID, e.x, e.y)); g.a += clamp(q, -TURN * dt, TURN * dt); g.a = bend(0, g.a); } } if (g === S.hold) S.hero.a = g.a; }
   }
   // what is seen the moment one of these leaves the ship
   function fling(k, x, y, l, thin = 0) {
