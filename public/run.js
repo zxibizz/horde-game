@@ -58,6 +58,6 @@ export function leave(run) { if (run.at !== 'dock') return false; run.hop++; run
 export function whole(r) {
   const num = (v) => Number.isFinite(v); try {
     if (!r || r.v !== 1 || !['map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills].every(num) || r.hop < 0 || r.hop >= HOPS || r.hull <= 0 || !KINGS.includes(r.king)) return null;
-    if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || typeof r.by !== 'object' || !r.stops.every((s) => ARENAS.includes(s.arena)) || r.at === 'dock' !== !!r.shop || r.at === 'fight' && !r.stop) return null; return r;
+    if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => ARENAS.includes(s.arena) && (s.threat === 'boss' || THREATS.flat().includes(s.threat))) || r.at === 'dock' !== !!r.shop || r.shop && !(r.shop.cards.every((c) => CARDS[c]) && r.shop.mods.every((m) => MODS[m]) && [r.shop.fix, r.shop.roll, r.shop.n].every(num)) || r.at === 'fight' && !r.stop) return null; return r;
   } catch { return null; }
 }

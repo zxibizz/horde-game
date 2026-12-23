@@ -77,8 +77,10 @@ function fresh() {
 }
 // where the flight stands: the fork, the dock, a battle broken off (it begins anew, the same one)
 function go() { if (!run) fresh(); if (run.at === 'dock') toDock(); else if (run.at === 'fight') start(); else toMap(); }
-function toMap() { mode = 'map'; muffleMusic(false); show('map'); map(run, () => { log(); start(); }); }
-function toDock() { mode = 'dock'; show('dock'); dock(run, log, toMap); }
+// a finger still busy with the battle must not buy or choose anything
+function calm(id) { const c = $(id).classList; c.add('calm'); setTimeout(() => c.remove('calm'), 450); }
+function toMap() { mode = 'map'; muffleMusic(false); show('map'); calm('map'); map(run, () => { log(); start(); }); }
+function toDock() { mode = 'dock'; show('dock'); calm('dock'); dock(run, log, toMap); }
 function start() {
   if (!run) fresh(); if (run.at === 'map') depart(run, 0); if (run.at !== 'fight') return; begin(battleOf(run));
   if (trial) for (const at = +query.get('at') || 0; S.t < at && !S.over;) { if (S.pause) PLAYERS.plan(S); PLAYERS.good(S); S.step(); S.ev.length = 0; S.wall = 100; }

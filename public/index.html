@@ -64,6 +64,7 @@
   #gotRow { min-height: 36px; }
   /* the flight: open space, the map with its fork, the dock */
   #map, #dock { --gap: 0px; justify-content: flex-start; gap: 10px; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; background: radial-gradient(circle at 18% 12%, #fff 0 1.2px, transparent 1.8px) 0 0 / 97px 113px, radial-gradient(circle at 70% 60%, rgba(255, 255, 255, .7) 0 1px, transparent 1.6px) 0 0 / 71px 83px, radial-gradient(circle at 12% 30%, rgba(255, 90, 170, .28), transparent 42%), radial-gradient(circle at 90% 70%, rgba(70, 150, 255, .28), transparent 46%), linear-gradient(#1a1747, #33277a 62%, #57379a); } #map > *, #dock > * { flex: none; }
+  .calm button { pointer-events: none; }
   #map canvas, #dock canvas, #end canvas, #pause canvas { position: static; flex: none; display: block; }
   .top { display: flex; gap: 8px; width: min(470px, 100%); } .top .ib { flex: none; border-radius: 15px; background: #fff; color: var(--ink); border: 3px solid var(--line); box-shadow: 0 3px 0 var(--line); box-sizing: border-box; } .hullBar { flex: 1; min-width: 0; } .hullBar svg { color: #ff4f43; font-size: 23px; flex: none; } .hullBar .tube i { background: linear-gradient(#ff8a78, #f0453a); } .hullBar.low { background: #ffd0ca; } .hullBar b { min-width: 26px; text-align: right; }
   .coins { display: inline-flex; align-items: center; gap: 3px; font-weight: 900; } h2.say { margin: 0; color: #fff; font-weight: 900; font-size: 24px; line-height: 1.05; text-align: center; }

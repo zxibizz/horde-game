@@ -82,3 +82,10 @@ test('an arena, a module and a habit of the king change the rules', () => {
   assert.ok(all(at({ stop: { hop: 5, threat: 'boss', king: 'mute', danger: 1 } })).some((e) => e.type === 'mute')); assert.ok(all(at({ mods: ['pull'], stop: { hop: 1, threat: 'runner', danger: 1 } })).some((e) => e.type === 'hole'));
   const B = at({ hull: 41, stop: { hop: 1, threat: 'runner', danger: 1 } }); assert.equal(B.wall, 41); assert.equal(B.brought, 3); assert.equal(B.deck.way, 'fire'); assert.equal(B.pause, null);
 });
+
+test('the Glutton swallows a rocket once and is not healed by its fire; a silent king stops the second lines too', () => {
+  const boss = (king, o = {}) => { const S = makeBattle({ seed: 4, cards: ['way.fire', 'rocket.napalm', 'rocket.napalm'], ...o, stop: { hop: 5, threat: 'boss', king, danger: 1 } }); until(S, () => S.boss && !(S.boss.come > 0) && S.boss.y < 440); return S; };
+  const S = boss('maw'), b = S.boss; assert.ok(b); b.hp = b.max / 2; S.charge = 1; S.hero.cd = 1e9; S.salvo = 1e9; const e0 = b.hp; S.tap(b.x, b.y); let ate = 0;
+  for (let i = 0; i < 90; i++) { S.step(); ate += S.ev.splice(0).filter((e) => e.type === 'eaten').length; } assert.ok(ate >= 1 && ate <= 3, `${ate}`); assert.ok(b.hp > e0 && b.hp <= e0 + b.max * 0.061, `${b.hp / b.max}`);
+  const M = boss('mute', { cards: ['way.volt', 'side.coil', 'coil.ball', 'coil.ball'] }); M.zones.length = 0; M.mute = M.t + 60; for (let i = 0; i < 30 * 12 && !M.over; i++) { if (M.pause) PLAYERS.plan(M); M.mute = M.t + 60; M.step(); assert.ok(!M.zones.some((z) => z.k === 'spark')); }
+});
