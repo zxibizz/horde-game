@@ -17,6 +17,7 @@ const by = (l, f) => { const m = new Map(); for (const v of l) { const k = f(v);
 export function flights(records) {
   const out = new Map(), sorted = [...records].sort((a, b) => a.at - b.at), seen = new Set();
   for (const r of sorted) {
+    if (r.type === 'battle' && !['hull', 'line', 'offers', 'blows', 'frames', 'fork', 'cards'].every((k) => Array.isArray(r[k])) || r.type === 'battle' && !r.stop || r.type === 'dock' && !(Array.isArray(r.did) && Array.isArray(r.shelf) && Array.isArray(r.scrap))) continue;   // the address is open to anyone
     const k = `${r.dev} ${r.k}`; if (seen.has(k)) continue; seen.add(k);   // sent twice
     if (!out.has(r.id)) out.set(r.id, { id: r.id, dev: r.dev, vers: new Set(), grade: r.grade, at: r.at, start: null, battles: new Map(), docks: new Map(), end: null, far: null, quit: null });
     const f = out.get(r.id); f.vers.add(r.ver);

@@ -29,7 +29,8 @@ export function createTelemetry({ storage = globalThis.localStorage, post = null
     const go = async () => { for (let i = 0; i < 10; i++) { const b = batch(BYTES); if (!b.length) return; let s; try { s = await send(JSON.stringify(b)); } catch { return; } if (s >= 200 && s < 300 || s === 400 || s === 413) drop(b); else return; } };
     chain = chain.then(go, go); return chain;
   }
-  const away = () => { if (!on || !globalThis.navigator?.sendBeacon) return; const b = batch(BEACON); try { if (b.length && navigator.sendBeacon(URL_, new Blob([JSON.stringify(b)], { type: 'application/json' }))) drop(b); } catch { /* next time */ } };
+  // a beacon says nothing of how it ended, so the records stay and go once more the next time; the reader drops the second copy
+  const away = () => { if (!on || !globalThis.navigator?.sendBeacon) return; const b = batch(BEACON); try { if (b.length) navigator.sendBeacon(URL_, new Blob([JSON.stringify(b)], { type: 'application/json' })); } catch { /* next time */ } };
 
   function closeFight(run, cut) {
     const f = fight; if (!f) return; const S = f.S; if (!cut) fight = null;

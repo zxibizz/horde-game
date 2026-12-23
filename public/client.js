@@ -85,7 +85,7 @@ function calm(id) { const c = $(id).classList; c.add('calm'); setTimeout(() => c
 function toMap() { tele.map(); mode = 'map'; muffleMusic(false); show('map'); calm('map'); map(run, () => { log(); start(); }); }
 function toDock() { mode = 'dock'; show('dock'); calm('dock'); tele.dock(run); dock(run, () => { log(); tele.deal(run); }, toMap); }
 function start() {
-  if (!run) fresh(); if (run.at === 'map') depart(run, 0); if (run.at !== 'fight') return; begin(battleOf(run)); tele.battle(run, S);
+  if (!run) fresh(); if (run.at === 'map') depart(run, 0); if (run.at !== 'fight') return; begin(battleOf(run)); tele.battle(run, S); if (!trial && !run.tid) { run.tid = `${run.seed}-${Date.now().toString(36)}`; log(); }   // a flight saved before 0.21
   if (trial) for (const at = +query.get('at') || 0; S.t < at && !S.over;) { if (S.pause) PLAYERS.plan(S); PLAYERS.good(S); S.step(); S.ev.length = 0; S.wall = 100; }
   S.shown = 1; mode = 'play'; hintT = 0; pend = []; $('bossSign').replaceChildren(...(S.habit ? [kingArt(S.habit, 40)] : S.lead ? [face(S.lead, 46, 42)] : S.kind === 'duel' ? [face('ace', 52, 40)] : S.kind === 'raid' ? [nutArt(34), el('b', 'num')] : [])); $('bossBar').hidden = true; $('pips').replaceChildren(...Array.from({ length: S.waves }, () => el('i'))); muffleMusic(false); show(null); hud(); if (S.kind) { S.cry = { s: t(`kind.${S.kind}`), t: 0 }; later(S.kind); } if (S.pause === 'card') cards();
 }

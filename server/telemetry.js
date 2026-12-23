@@ -6,6 +6,8 @@
 //                         $TELEMETRY_TOKEN (no token set: no reading at all). For tools/sessions.mjs.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 const TYPES = new Set(['start', 'battle', 'dock', 'end', 'far', 'quit']), BODY = 256 * 1024, BATCH = 100, PER_MIN = 600, DAY_CAP = 50 * 1024 * 1024;
@@ -38,7 +40,7 @@ export function telemetry({ dir = process.env.TELEMETRY_DIR, token = process.env
     if (!token || !same(req.headers.authorization || '', `Bearer ${token}`)) return reply(res, 401);
     const from = url.searchParams.get('from') || '0000-00-00', to = url.searchParams.get('to') || '9999-99-99';
     let days = []; try { days = (await fs.readdir(dir)).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f) && f.slice(0, 10) >= from && f.slice(0, 10) <= to).sort(); } catch { /* nothing yet */ }
-    res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' }); for (const f of days) res.write(await fs.readFile(path.join(dir, f))); res.end();
+    res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' }); for (const f of days) await pipeline(createReadStream(path.join(dir, f)), res, { end: false }); res.end();
   }
-  return (req, res, url) => { handle(req, res, url).catch((e) => { console.error('telemetry', e.message); if (!res.headersSent) reply(res, 500); else res.end(); }); };
+  return (req, res, url) => { handle(req, res, url).catch((e) => { console.error('telemetry', e.message); if (!res.headersSent) reply(res, 500); else res.destroy(); }); };
 }
