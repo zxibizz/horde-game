@@ -59,7 +59,7 @@ function resize() {
 // ---------- a battle ----------
 function begin(o) { S = makeBattle(o); S.bot = bot; acc = 0; scene(S); still = 2; }
 // behind the title: the middle of somebody's flight
-const SHOW = [['arm.rocket', 'way.fire', 'gun.boom', 'side.oil', 'side.frost', 'blow.split'], ['arm.gun', 'way.ice', 'side.frost', 'blow.burst', 'side.turret', 'drone.wing'], ['arm.grav', 'way.volt', 'side.coil', 'side.pylon', 'blow.hole', 'gun.spin'], ['arm.laser', 'way.fire', 'side.coil', 'side.void', 'blow.cross', 'blow.trail']];
+const SHOW = [['arm.rocket', 'way.fire', 'gun.boom', 'side.oil', 'side.frost', 'blow.split'], ['arm.gun', 'way.ice', 'side.frost', 'blow.burst', 'side.turret', 'drone.wing'], ['arm.grav', 'way.volt', 'side.coil', 'side.pylon', 'blow.hole', 'gun.spin'], ['arm.laser', 'way.fire', 'side.coil', 'side.void', 'blow.cross', 'blow.trail'], ['arm.wave', 'way.ice', 'side.frost', 'side.coil', 'blow.ram', 'gun.twin'], ['arm.saw', 'way.fire', 'side.void', 'blow.back', 'side.frost', 'gun.spin'], ['arm.rail', 'way.volt', 'side.coil', 'blow.shrap', 'side.pylon', 'drone.wing'], ['arm.swarm', 'way.fire', 'side.oil', 'blow.flock', 'side.void', 'gun.boom']];
 function demo() {
   const n = Math.floor(Math.random() * 1e6), own = SHOW[n % SHOW.length]; begin({ seed: 1 + n, cards: [...own, ...own.filter((c) => !c.startsWith('arm')).slice(0, 3)], stop: { hop: 2, arena: ARENAS[n % 2], threat: ['troll', 'banner', 'mole'][n % 3], danger: 1 } });
   S.demo = 1; S.bot = PLAYERS.good; for (let i = 0; i < 30 * (12 + (n % 20)) && !S.over; i++) once(false);
@@ -121,7 +121,7 @@ function roadTo(c) {
 let openedAt = 0;
 function cards() {
   if (S.bot || mode === 'cards' && !S.offer.length) return; mode = 'cards'; openedAt = performance.now(); $('hint').hidden = $('finger').hidden = true; if (hintT > 5) hintT = 0;
-  const w = Math.min(cv.clientWidth - 24, 470), art = S.offer.length > 3 ? clamp(win.h * 0.15, 74, 116) : Math.min(118, (w - 20) / 3 - 14);
+  const w = Math.min(cv.clientWidth - 24, 470), art = S.offer.length > 4 ? (win.h < 431 ? 62 : clamp(win.h * 0.105, 46, 96)) : S.offer.length > 3 ? clamp(win.h * 0.15, 74, 116) : Math.min(118, (w - 20) / 3 - 14);
   const free = S.offer[0]?.free, first = free || !S.deck.way; $('pickLevel').textContent = t(free ? `pick.${S.offer[0].of}` : first ? 'way' : 'pick'); $('picks').className = `${free ? 'free' : ''} n${S.offer.length}`; $('picks').replaceChildren(...S.offer.map((c, i) => {
     const own = c.of === 'side' ? (c.lv > 1 ? c.p : 'side') : c.of, b = el('button', `pick ${kind(c.id)}${c.gold ? ' gold' : c.lv >= TOP ? ' top' : ''}`, el('em', '', c.gold ? t('golden') : t(`who.${own}`)), cardArt(c.id, art, art * 0.88, c.lv),
       c.gold || c.free ? null : el('span', 'lv', ...ROME.slice(1).map((r, j) => el('i', j < c.lv ? (j === c.lv - 1 ? 'on now' : 'on') : '', r))), el('b', '', t(`c.${c.id}`)), el('small', '', t(`c.${c.id}.${c.gold ? 'd' : c.lv}`)),

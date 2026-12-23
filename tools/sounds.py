@@ -58,6 +58,10 @@ def effects():
     t = t_(.3); sfx('beam', sweep(500 + 1100 * (t / .3) ** 2) * np.sin(np.pi * t / .3) * (1 + .5 * np.sin(T * 28 * t)))
     t = t_(.55); sfx('launch', filt(noise(.55), 250, 3800) * np.minimum(1, t / .06) * np.exp(-t / .2) + .35 * sweep(180 + 500 * t) * np.exp(-t / .2))
     t = t_(.5); sfx('saucer', sweep(620 + 90 * np.sin(T * 9 * t) - 300 * t) * np.sin(np.pi * t / .5))
+    # the front of air, the toothed disc on its way, the shot out of the rails
+    t = t_(.6); sfx('gust', filt(noise(.6), 90, 1500) * np.minimum(1, t / .05) * np.exp(-t / .17) + .5 * filt(noise(.6), 900, 4200) * np.minimum(1, t / .12) * np.exp(-t / .13) + .6 * sweep(60 + 90 * np.exp(-t / .1)) * env(t, .01, .16))
+    t = t_(.5); f = 1250 - 500 * t; sfx('saw', (np.sign(sweep(f)) * .35 + sweep(f * 2.76) * .3 + filt(noise(.5), 2500, 8500) * .5) * (.55 + .45 * np.sin(T * 46 * t)) * np.minimum(1, t / .02) * np.exp(-t / .19))
+    t = t_(.8); sfx('rail', np.tanh(2 * sweep(70 + 1900 * np.exp(-t / .028)) * env(t, .001, .16)) + .9 * filt(noise(.8), 1500, 9000) * env(t, .0008, .03) + .25 * sweep(3100 - 1500 * t) * env(t, .002, .22) + .3 * filt(noise(.8), 60, 500) * env(t, .01, .25))
 
 # ---------- music: a small band (bass, plucks, a soft lead, drums), a loop with its tail folded onto its head ----------
 def hz(n): return 440 * 2 ** ((n - 69) / 12)
