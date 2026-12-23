@@ -8,9 +8,9 @@ export const HOPS = 6, SLOTS = 3, SHELF = 3, ARENAS = ['valley', 'lava'];
 export const MODS = { pull: 16, tenth: 18, edge: 16, refill: 16, flood: 14, greed: 12, tandem: 18, blood: 18, prism: 20, close: 14, near: 16, echo: 18 };
 // what the king does to one's habits: ash does not burn, maw swallows rockets, mute silences the helpers
 export const KINGS = ['ash', 'maw', 'mute'];
-// who flies: the class is a card like the others; 'near' is of use to the Gunner alone
-export const classOf = (run) => run.cards.find((c) => c.startsWith('be.'))?.slice(3) || null;
-const suits = (run, k) => k !== 'near' || classOf(run) === 'gun';
+// the arm chosen first; the one that pulls has no use for a module that pulls
+export const armOf = (run) => run.cards.find((c) => c.startsWith('arm.'))?.slice(4) || null;
+const suits = (run, k) => k !== 'pull' || armOf(run) !== 'grav';
 const THREATS = [['runner', 'shield', 'bomber'], ['mole', 'banner'], ['hive', 'troll']];
 const WIDER = [18, 30, 42];   // a flight begins with SLOTS places for modules, each further one costs more
 export const FIX = 25, MEND = 20;   // what a stop's gift mends, and what a repair in the dock does
@@ -64,7 +64,7 @@ export function whole(r) {
   const num = (v) => Number.isFinite(v); try {
     if (r && r.slots === undefined) r.slots = 4;   // 0.13 had four places from the start
     if (!r || !(r.slots >= SLOTS && r.slots <= SLOTS + WIDER.length) || r.v !== 1 || !['map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills].every(num) || r.hop < 0 || r.hop >= HOPS || r.hull <= 0 || !KINGS.includes(r.king)) return null;
-    if (Array.isArray(r.cards) && r.cards.length && !r.cards.some((c) => c.startsWith('be.'))) r.cards.unshift('be.gun');   // before 0.16 there was nobody but the Gunner
+    if (Array.isArray(r.cards) && r.cards.length && !r.cards.some((c) => `${c}`.startsWith('arm.'))) r.cards = ['arm.rocket', ...r.cards.filter((c) => CARDS[c] && !CARDS[c].who)];   // before 0.17 there were classes: they go on with the rocket
     if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => (s.kind === 'rush' ? s.arena === 'space' : ARENAS.includes(s.arena)) && (s.kind === undefined || KINDS.includes(s.kind)) && (s.threat === 'boss' || THREATS.flat().includes(s.threat))) || r.at === 'dock' !== !!r.shop || r.shop && !(r.shop.mods.every((m) => MODS[m]) && [r.shop.fix, r.shop.roll, r.shop.n].every(num)) || r.at === 'fight' && !r.stop) return null; return r;
   } catch { return null; }
 }
