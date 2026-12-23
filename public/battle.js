@@ -164,7 +164,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (mod('close') && dist(e) < 125) { S.wall = Math.min(100, S.wall + 0.6); ev('mended', { x: e.x }); } if (mod('blood')) charge(1 / 13 / slow());
     if (mod('tenth') && S.kills % 10 === 0) at(0.25, () => { const b = thick(70, undefined, 480); if (b) shell(b.x, b.y, { act: 1, tally: { n: 0 } }); }); if (o.tally) S.stat.best = Math.max(S.stat.best, ++o.tally.n);
     const how = e.ice > 0 ? 'ice' : o.boom ? 'boom' : o.zap ? 'zap' : o.burn || e.burn > 0 && o.soft ? 'fire' : src === 'void' ? 'void' : 'shot';
-    ev('dead', { x: e.x, y: e.y, k: e.k, v: e.id % 3, v2: e.id % 2, how, dx: o.dx ?? 0, dy: o.dy ?? 1 });
+    ev('dead', { x: e.x, y: e.y, k: e.k, way: e.way, v: e.id % 3, v2: e.id % 2, how, dx: o.dx ?? 0, dy: o.dy ?? 1 });
     const { x, y } = e;
     if (e.ice > 0) at(0.05, () => { told('shatter', e); const top = has('gold.ice'), far = sl('frost') > 2 || wl('ice') > 2, r = top ? 118 : far ? 84 : 56; ev('shards', { x, y, r }); around(x, y, r, (p) => { hurt(p, (top ? 52 : far ? 34 : 26) * might(), cold(), { react: 1, hit: 1 }); if (top) freeze(p, 1.6); else cool(p, 0.5); }); });
     else if (e.sour > 0 && lv('oil.acid') > 2 && !S.done && R() < 0.5 && S.zones.length < 24) at(0.1, () => spill(x, y));
@@ -675,7 +675,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (e.kx || e.ky) { e.x += e.kx * dt; e.y = clamp(e.y + e.ky * dt, BT + 12, TP + 60); const q = Math.exp(-6 * dt); e.kx *= q; e.ky *= q; if (Math.abs(e.kx) + Math.abs(e.ky) < 1) e.kx = e.ky = 0; if (e.y > RIVER.y + RIVER.h) e.file = clamp(e.x, LX + e.r, RX - e.r); }
     if (e.fly > 0) { if ((e.fly -= dt) <= 0) { e.fly = 0; e.lie = 0.5; e.stun = Math.max(e.stun, 0.5); ev('land', { x: e.x, y: e.y }); } return; } if (e.lie > 0) e.lie -= dt;
     if (inRiver(e)) { if (lava) heat(e, 15 * tough(), 1.8, 'field'); else if (icy) cool(e, dt * 1.5, 'field'); else if (tar) { if (!e.tarred) { e.tarred = 1; oily(e); } } else { e.wet = 3.5; e.burn = 0; e.oil = 0; } }
-    if (mod('flood') && !river && !e.soaked) { e.soaked = 1; e.wet = 6; }   // no river to wade through: they come wet as they are
+    if (mod('flood') && (!river || icy) && !e.soaked) { e.soaked = 1; e.wet = 6; }   // no river to wade through: they come wet as they are
     if (e.tow) { const w = e.tow, q = Math.min(1, (w.t += dt) / 0.32); e.x = w.x0 + (w.x - w.x0) * q * q; e.y = w.y0 + (w.y - w.y0) * q * q; e.file = e.x; if (q >= 1) e.tow = null; return; }
     if (e.ice > 0) { e.ice -= dt; return; } if (e.stun > 0) { e.stun -= dt; return; }
     const go = K.boss ? king(e, dt) : 1; e.fast = !K.lead && flags.some((b) => b !== e && hyp(b.x - e.x, b.y - e.y) < KIND[b.k].aura);

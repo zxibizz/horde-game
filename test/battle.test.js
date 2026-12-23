@@ -139,6 +139,11 @@ test('one held far off for ever, with a gun that strikes only up close, does not
   for (const seed of [1, 2]) { const S = makeBattle({ seed, cards, mods: ['echo', 'close', 'pull', 'blood', 'near'], stop: { hop: 6, arena: 'swamp', threat: 'troll', danger: 3 } }); run(S, 'good', 30 * 240); assert.ok(S.over, `goes on after four minutes: ${S.e.map((e) => e.k)}`); }
 });
 
+test('without bridges: over the ice they come wet, as where there is no river', () => {
+  const wet = (mods) => { const S = makeBattle({ seed: 4, cards: ['way.volt'], mods, stop: { hop: 1, threat: 'runner', danger: 1, arena: 'ice' } }); let n = 0; for (let i = 0; i < 300; i++) { if (S.pause) S.pick(0); S.step(); S.ev.length = 0; n += S.e.filter((e) => e.wet > 0).length; } return n; };
+  assert.ok(wet(['flood']) > 0); assert.equal(wet([]), 0);
+});
+
 test('a rush ends with a jump, whoever is still alive, and stones break', () => {
   const S = odd('rush'), seen = run(S, 'good'); assert.ok(seen.some((e) => e.type === 'jump')); assert.ok(S.wall > 0 && !S.e.some((e) => !e.dead)); assert.ok(!seen.some((e) => e.k === 'mole' && e.type === 'came'));
   assert.ok(seen.some((e) => e.type === 'dead' && e.k === 'rock') && seen.some((e) => e.type === 'dead' && e.k === 'boulder'));

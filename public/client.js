@@ -93,7 +93,7 @@ let pend = [], hintT = 0;
 const known = (k) => progress.taught.includes(k), learn = (k) => { if (!known(k)) { progress.taught.push(k); keep(); } };
 const WITH = { shield: 'shield', mole: 'mole', banner: 'banner', hive: 'hive', troll: 'troll', chief: 'chief', queen: 'queen', dome: 'boss' };
 function notice(e) {
-  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { learn(e.k); if (hintK === e.k) hintT = 0; } else if (['vent', 'eaten', 'mute'].includes(e.type) && !e.gas) later(e.type);
+  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome' && S.kind !== 'duel') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { learn(e.k); if (hintK === e.k) hintT = 0; } else if (['vent', 'eaten', 'mute'].includes(e.type) && !e.gas) later(e.type);
 }
 let hintK = ''; const later = (k) => { if (!known(k) && !pend.includes(k) && !S.bot) pend.push(k); };
 function hints(dt) {

@@ -96,7 +96,7 @@ const beam = (X, a, w) => { const c = cos(a), n = sin(a), pt = (d, m) => { const
 
 // how one falls depends on what has felled him
 function fall(f, X, Y, s) {
-  const u = f.t / f.life, big = KIND[f.kind].big, v = f.kind === 'goblin' ? f.v : f.kind === 'troll' ? f.v2 : 0, im = (t) => body(f.kind, v, 0, 0, t), h = TALL[f.kind] * 1.1, z = s * 1.16;
+  const u = f.t / f.life, big = KIND[f.kind].big, v = f.kind === 'goblin' ? f.v : f.kind === 'troll' ? f.v2 : KIND[f.kind].loot && f.way < 0 ? 1 : 0, im = (t) => body(f.kind, v, 0, 0, t), h = TALL[f.kind] * 1.1, z = s * 1.16;
   if (big) { // a big one sways, goes down and shakes the ground
     const q = min(1, u * 1.7), a = q * q * 1.35 * (f.v % 2 ? 1 : -1); x.globalAlpha = min(1, 3.2 - 3.2 * u); lay(im(f.how === 'ice' ? 'rgba(150,215,255,.7)' : u < 0.08 ? '#fff' : f.how === 'fire' ? 'rgba(40,20,30,.6)' : ''), X, Y, z, 1, a); if (q >= 1 && !f.bang) { f.bang = 1; quake(6); add('dust', 0.5, { x: f.x + (f.v % 2 ? 50 : -50), y: f.y }); mark(f.x, f.y, 24, 'soot'); } return;
   }
