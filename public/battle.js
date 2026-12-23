@@ -313,7 +313,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     const more = lv('blow.again'), been = [[x, y]]; if (first) for (let i = 0; i < more; i++) at(0.55 + i * 0.3, () => { const b = thick(70, (e) => (been.some(([u, v]) => hyp(e.x - u, e.y - v) < 80) ? 0.15 : 1), 480); if (b) { been.push([b.x, b.y]); strike(b.x, b.y, o, 0.6, 0); } });
   }
   function blow(x, y, o, q, first) {
-    const k = S.arm, m = might() * (S.mix === 'pure' ? Q.sole : S.mix ? Q.mixed : Q.pure) * q, d = Q.arm[k] * m, B = brand(), go = { ...o, hit: 1, hard: 1 }, r = reach2(), oil = side('oil') && mine('oil') * answer('oil'); let hits = [];
+    const k = S.arm, m = might() * (S.mix === 'pure' ? Q.sole : S.mix ? Q.mixed : Q.pure) * q, d = Q.arm[k] * m, B = brand(), go = { ...o, hit: 1, hard: 1 }, r = reach2(), oil = !(S.t < S.mute) && side('oil') && mine('oil') * answer('oil'); let hits = [];
     if (k === 'grav') { hits = struck(k, x, y); ev('pull', { x, y, from: hits.map((e) => [e.x, e.y]) }); hits.forEach((e, i) => tow(e, x, y, i)); S.core = { x, y, t: S.t + 2.2 }; }
     else ev(k === 'rocket' ? 'rocket' : k === 'gun' ? 'lane' : 'cut', { x0: MID, x, y, w: wide(), big: k === 'rocket' ? lv('blow.wide') : 0, cross: k === 'laser' ? lv('blow.cross') : 0 });
     at(k === 'rocket' ? 0.42 : k === 'grav' ? 0.34 : 0.14, () => {
@@ -323,7 +323,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
         if (oil) for (const z of S.zones) if (z.k === 'oil' && hyp(z.x - x, z.y - y) < r + z.r) { ev('blast', { x: z.x, y: z.y, r: 58 }); around(z.x, z.y, 58, (e) => hurt(e, Q.soak * oil, 'oil', { react: 1, hit: 1, re: 'oil' })); }
         let wet = 0; for (const e of hits) { crack(e); if (!(e.oil > 0)) continue; if (oil && wet++ < 5) { const { x: u, y: v } = e; ev('blast', { x: u, y: v, r: 44 }); around(u, v, 44, (p) => hurt(p, Q.soak * 0.4 * oil, 'oil', { react: 1, hit: 1, re: 'oil' })); } heat(e, 10 * m, 2, 'rocket', { ...o, re: 'oil' }); }
         blast(x, y, r, d, 'rocket', { ...o, ...B, blow: 1, push: mod('pull') ? 0 : 58, heavy: 3, big: 1 }); if (B.heat) feed({ x, y }, 'fire', 0.5); kindle(x, y, r, o); split(x, y, r, m, o, B); if (first && has('gold.rain')) rain(x, y, m, o, B);
-      } else if (k === 'grav') { clash(hits.filter((e) => !(e.ice > 0)), x, y, d, go); for (const e of hits.slice(0, 5)) imbue(e, 1, o); const n = lv('blow.hole'); if (n) { pit(x, y, 100 + n * 14, [0, 1.2, 2, 2.6][n]); if (n > 2) at(2.6, () => blast(x, y, 120, 150 * m, 'grav', { ...o, ...B, blow: 1, push: 50, big: 1 })); } }
+      } else if (k === 'grav') { hits.forEach(crack); clash(hits.filter((e) => !(e.ice > 0)), x, y, d, go); for (const e of hits.slice(0, 5)) imbue(e, 1, o); const n = lv('blow.hole'); if (n) { pit(x, y, 100 + n * 14, [0, 1.2, 2, 2.6][n]); if (n > 2) at(2.6, () => blast(x, y, 120, 150 * m, 'grav', { ...o, ...B, blow: 1, push: 50, big: 1 })); } }
       else {
         for (const e of hits) {
           const slippery = k === 'laser' && oil && e.oil > 0; crack(e); hurt(e, d, k, { ...go, dx: e.x - MID, dy: 20 }); imbue(e, 2, o);
@@ -376,7 +376,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   const mire = (x, y, r, t, shape) => { S.zones.push({ k: 'mire', x, y, r, t, shape, src: 'void' }); ev('mire', { x, y, r, shape }); };
   const mired = (z, e) => (z.shape === 'laser' ? Math.abs(e.y - z.y) < z.r * 0.6 : z.shape === 'gun' ? beside(e, { x: MID, y: OY }, lane(z.x, z.y)) < z.r * 0.52 + e.r * 0.4 : hyp(e.x - z.x, e.y - z.y) < z.r + e.r * 0.4);
   // a blow breaks the frozen: the splinters go for those beside
-  function chip(e) { if (!sl('frost') || S.t < (e.chipped || 0)) return; e.chipped = S.t + 1; const { x, y } = e; at(0.05, () => { ev('shards', { x, y, r: 58 }); around(x, y, 58, (p) => { hurt(p, Q.chip * (p === e ? 1 : 0.5) * mine('frost') * answer('frost'), 'frost', { react: 1, hit: 1, re: 'frost' }); }); }); }
+  function chip(e) { if (!sl('frost') || S.t < S.mute || S.t < (e.chipped || 0)) return; e.chipped = S.t + 1; const { x, y } = e; at(0.05, () => { ev('shards', { x, y, r: 58 }); around(x, y, 58, (p) => { hurt(p, Q.chip * (p === e ? 1 : 0.5) * mine('frost') * answer('frost'), 'frost', { react: 1, hit: 1, re: 'frost' }); }); }); }
 
   // a tap on the field; near a barrel it is a shot at the barrel
   S.tap = (x, y) => {

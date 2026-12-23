@@ -59,12 +59,13 @@ export function restock(run) { if (run.at !== 'dock' || run.scrap < run.shop.rol
 export const worth = (id) => Math.floor(MODS[id] / 2);
 export function sell(run, id) { const i = run.mods.indexOf(id); if (run.at !== 'dock' || i < 0) return false; run.mods.splice(i, 1); run.scrap += worth(id); return true; }
 export function leave(run) { if (run.at !== 'dock') return false; run.hop++; run.shop = null; run.stop = null; run.at = 'map'; run.stops = stops(run); return true; }
+const WAS = { 'rocket.split': 'blow.split', 'rocket.nuke': 'blow.wide', 'rocket.double': 'blow.again', 'rocket.napalm': 'blow.trail' };
 // a saved flight that can be flown on; anything else is as good as none
 export function whole(r) {
   const num = (v) => Number.isFinite(v); try {
     if (r && r.slots === undefined) r.slots = 4;   // 0.13 had four places from the start
     if (!r || !(r.slots >= SLOTS && r.slots <= SLOTS + WIDER.length) || r.v !== 1 || !['map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills].every(num) || r.hop < 0 || r.hop >= HOPS || r.hull <= 0 || !KINGS.includes(r.king)) return null;
-    if (Array.isArray(r.cards) && r.cards.length && !r.cards.some((c) => `${c}`.startsWith('arm.'))) r.cards = ['arm.rocket', ...r.cards.filter((c) => CARDS[c] && !CARDS[c].who)];   // before 0.17 there were classes: they go on with the rocket
+    if (Array.isArray(r.cards) && r.cards.length && !r.cards.some((c) => `${c}`.startsWith('arm.'))) r.cards = ['arm.rocket', ...r.cards.map((c) => WAS[c] || c).filter((c) => CARDS[c] && (CARDS[c].who || ['rocket']).includes('rocket'))];   // before 0.17 there were classes: they go on with the rocket
     if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => (s.kind === 'rush' ? s.arena === 'space' : ARENAS.includes(s.arena)) && (s.kind === undefined || KINDS.includes(s.kind)) && (s.threat === 'boss' || THREATS.flat().includes(s.threat))) || r.at === 'dock' !== !!r.shop || r.shop && !(r.shop.mods.every((m) => MODS[m]) && [r.shop.fix, r.shop.roll, r.shop.n].every(num)) || r.at === 'fight' && !r.stop) return null; return r;
   } catch { return null; }
 }

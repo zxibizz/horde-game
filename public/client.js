@@ -116,7 +116,7 @@ function hud() {
 // what a card is on its way to: the steps done, whom or what else it needs, the crown
 function roadTo(c) {
   const r = S.deck.road(c.id); if (!r) return null; const side = c.of === 'side', n = r.n + (side && c.lv > 2 ? 0 : 1), done = side ? S.deck.lv(r.line) >= TOP : S.deck.lv(`side.${r.side}`) > 1;
-  return el('span', 'road', ...Array.from({ length: r.of }, (_, j) => el('i', j < n ? (j === n - 1 && n > r.n ? 'on now' : 'on') : '')), el('span', 'with', done ? null : '+', done ? null : side ? mini(kind(r.line), 24) : face(r.side, 24, 27), svg('crown')));
+  return el('span', 'road', ...Array.from({ length: r.of }, (_, j) => el('i', j < n ? (j === n - 1 && n > r.n ? 'on now' : 'on') : '')), el('span', 'with', done ? null : '+', done ? null : side ? mini(r.line.startsWith('blow.') ? S.arm : kind(r.line), 24) : face(r.side, 24, 27), svg('crown')));
 }
 let openedAt = 0;
 function cards() {

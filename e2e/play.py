@@ -153,6 +153,17 @@ def main():
             got = page.evaluate('[__horde.progress.open, __horde.progress.grade, __horde.settings.vol, __horde.settings.haptic]')
             c.ok(got == [3, 2, 0.2, False], f'0.9 is taken over: {got}')
 
+        def offers():
+            """Whatever the deck deals, with any arm, the screen of the choice draws it."""
+            for arm in ('gun', 'rocket', 'grav', 'laser'):
+                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop=1&at=1&cards=arm.{arm},way.fire')
+                page.wait_for_function('!!__horde.S')
+                seen = page.evaluate("""() => { const s = __horde.S, seen = new Set(); for (let run = 0; run < 160 && s.deck.left(); run++) {
+                    s.offer = s.deck.deal(); if (!s.offer.length) break; s.pause = 'card'; __horde.cards(); for (const c of s.offer) seen.add(c.id);
+                    if (run % 10 === 9) s.take(s.offer[run % s.offer.length].id); } return seen.size; }""")
+                c.ok(seen > 15, f'{arm}: every card dealt is drawn ({seen})')
+                page.context.close()
+
         def kinds():
             for kind, own in (('rush', 'way.volt,side.coil,side.void'), ('ring', 'way.ice,side.frost,side.pylon,drone.wing'), ('nest', 'way.fire,side.oil,side.turret'),
                               ('ring', 'arm.grav,way.volt,mix.rocket,blow.hole,blow.wide,side.coil'), ('nest', 'arm.gun,way.fire,mix.pure,blow.burst,blow.trail,side.turret'), ('front', 'arm.laser,way.ice,mix.gun,blow.cross,blow.cross,side.void'), ('rush', 'arm.laser,way.fire,mix.grav,blow.again,side.oil')):
@@ -171,6 +182,7 @@ def main():
         if not part.startswith('sizes'):
             flow()
             kinds()
+            offers()
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part != 'flow' else ():
             page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,blow.trail,drone.wing&mods=close,tandem,near')
             bad = page.evaluate(FIT)

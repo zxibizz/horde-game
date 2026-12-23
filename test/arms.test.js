@@ -63,6 +63,12 @@ test('those at the sides answer the tap, each on a condition of his own', () => 
   const oil = (k, set) => tap([`arm.${k}`, 'way.ice', 'side.oil'], [[195, 250], [205, 255]], set)[1].stat.re.oil || 0; for (const k of ['rocket', 'laser', 'grav']) { assert.ok(oil(k, { oil: 5 }) > 0, k); assert.equal(oil(k, null), 0, `${k}: no oil`); }
 });
 
+test('the Silent King silences the answers too, and gravity shatters the ice', () => {
+  const re = (arm, k, set, mute) => { const [S, l] = at([`arm.${arm}`, 'way.fire', `side.${k}`], [[195, 250], [205, 255]]); for (const e of l) Object.assign(e, set); S.stat.re = {}; if (mute) S.mute = S.t + 5; S.tap(195, 250); go(S, 1.2); return S.stat.re[k] || 0; };
+  for (const arm of ['gun', 'rocket', 'grav', 'laser']) { assert.ok(re(arm, 'frost', { ice: 3 }) > 0, arm); assert.equal(re(arm, 'frost', { ice: 3 }, 1), 0, `${arm} hushed`); }
+  for (const arm of ['rocket', 'laser']) { assert.ok(re(arm, 'oil', { oil: 5 }) > 0, arm); assert.ok(re(arm, 'oil', { oil: 5 }, 1) < re(arm, 'oil', { oil: 5 }) / 2, `${arm} hushed: only what burns by itself`); }
+});
+
 test('a flight saved in the times of the classes goes on with the rocket', () => {
-  const r = newRun(5); assert.equal(armOf(r), null); r.cards = ['be.tech', 'way.fire', 'gun.twin', 'post.more', 'rocket.split']; const w = whole(JSON.parse(JSON.stringify(r))); assert.equal(armOf(w), 'rocket'); assert.deepEqual(w.cards, ['arm.rocket', 'way.fire', 'gun.twin']); depart(w, 0); assert.equal(makeBattle(battleOf(w)).arm, 'rocket'); for (const c of w.cards) assert.ok(CARDS[c]);
+  const r = newRun(5); assert.equal(armOf(r), null); r.cards = ['be.tech', 'way.fire', 'gun.twin', 'post.more', 'rocket.split']; const w = whole(JSON.parse(JSON.stringify(r))); assert.equal(armOf(w), 'rocket'); assert.deepEqual(w.cards, ['arm.rocket', 'way.fire', 'gun.twin', 'blow.split']); depart(w, 0); assert.equal(makeBattle(battleOf(w)).arm, 'rocket'); for (const c of w.cards) assert.ok(CARDS[c]);
 });
