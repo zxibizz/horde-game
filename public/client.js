@@ -121,7 +121,7 @@ function roadTo(c) {
 let openedAt = 0;
 function cards() {
   if (S.bot || mode === 'cards' && !S.offer.length) return; mode = 'cards'; openedAt = performance.now(); $('hint').hidden = $('finger').hidden = true; if (hintT > 5) hintT = 0;
-  const w = Math.min(cv.clientWidth - 24, 470), art = S.offer.length > 4 ? (win.h < 431 ? 62 : clamp(win.h * 0.105, 46, 96)) : S.offer.length > 3 ? clamp(win.h * 0.15, 74, 116) : Math.min(118, (w - 20) / 3 - 14);
+  const w = Math.min(cv.clientWidth - 24, 470), art = S.offer.length > 4 ? (win.h < 431 ? 54 : win.h < 700 ? clamp(win.h * 0.15 - 45, 36, 60) : clamp(win.h * 0.105, 60, 96)) : S.offer.length > 3 ? clamp(win.h * 0.15, 74, 116) : Math.min(118, (w - 20) / 3 - 14);
   const free = S.offer[0]?.free, first = free || !S.deck.way; $('pickLevel').textContent = t(free ? `pick.${S.offer[0].of}` : first ? 'way' : 'pick'); $('picks').className = `${free ? 'free' : ''} n${S.offer.length}`; $('picks').replaceChildren(...S.offer.map((c, i) => {
     const own = c.of === 'side' ? (c.lv > 1 ? c.p : 'side') : c.of, b = el('button', `pick ${kind(c.id)}${c.gold ? ' gold' : c.lv >= TOP ? ' top' : ''}`, el('em', '', c.gold ? t('golden') : t(`who.${own}`)), cardArt(c.id, art, art * 0.88, c.lv),
       c.gold || c.free ? null : el('span', 'lv', ...ROME.slice(1).map((r, j) => el('i', j < c.lv ? (j === c.lv - 1 ? 'on now' : 'on') : '', r))), el('b', '', t(`c.${c.id}`)), el('small', '', t(`c.${c.id}.${c.gold ? 'd' : c.lv}`)),

@@ -12,8 +12,9 @@ himself. A flight is six stops, six battles of a minute or two, and is all about
 - **Modules** (a dozen of them; three places, up to three more for scrap) change the rules: a blow pulls before it lands, the bridges are gone,
   helpers strike only together with a rocket. **The king** at the end has a habit known from the start: he does not burn,
   he swallows your main blow or he silences the helpers.
-- **One hero, four arms**: the first card of a flight is free and says how he strikes. The *gun* rakes a lane, the *rocket*
-  blows up a spot, *gravity* pulls the crowd together and knocks it against itself, the *laser* cuts a strip across. The third
+- **One hero, eight arms**: the first card of a flight is free and says how he strikes. The *gun* rakes a lane, the *rocket*
+  blows up a spot, *gravity* pulls the crowd together and knocks it against itself, the *laser* cuts a strip across,
+  the *wave* throws the crowd back into itself, the *saw* leaps from one to the next, the *railgun* breaks one tough foe and sprays those behind, the *swarm* gives everyone in a circle a small rocket. The third
   battle offers, free as well, a second arm that works on those the first has struck, or more of the same one. Each helper
   at the sides answers the blow on a condition of his own, so the pair is worth choosing.
 - **Two arenas**: a valley with a river, and fields of lava, where the river burns, cracks explode and ice is weaker.
