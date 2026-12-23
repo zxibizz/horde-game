@@ -26,6 +26,8 @@ const gold = (p, line, side, who) => add('gold', p, { gold: 1, line, side, who }
 gold('fire', ['way.fire'], 'oil'); gold('ice', ['way.ice'], 'frost'); gold('volt', ['way.volt'], 'coil');
 gold('gun', ['gun.spin', 'gun.twin', 'gun.bounce', 'gun.boom'], 'turret', ['gun']); gold('ray', ['gun.pierce', 'gun.crit'], 'pylon', ['gun']); gold('rain', ROCKET.map((p) => `rocket.${p}`), 'void', ['gun']);
 gold('grid', POST.map((p) => `post.${p}`), 'pylon', ['tech']); gold('meteor', LEAP.map((p) => `leap.${p}`), 'void', ['leap']);
+// DRAFT of 0.17: which helpers answer an arm well; an arm shuts the lines of the old rocket and volley
+export const SUITS = { gun: ['coil', 'frost', 'void'], rocket: ['oil', 'frost', 'void'], grav: ['pylon', 'oil', 'turret'], laser: ['coil', 'frost', 'void'] };
 export const LINES = Object.keys(CARDS).filter((id) => !CARDS[id].gold);
 // who makes the most of whom; both here: everything hits harder, and a card says so beforehand
 export const PAIRS = [['fire', 'oil'], ['fire', 'pylon'], ['fire', 'void'], ['ice', 'frost'], ['ice', 'turret'], ['ice', 'coil'], ['volt', 'coil'], ['volt', 'frost'], ['volt', 'void'], ['oil', 'coil'], ['oil', 'pylon'], ['frost', 'turret'], ['frost', 'coil'], ['void', 'oil']];
@@ -33,12 +35,13 @@ export const PAIRS = [['fire', 'oil'], ['fire', 'pylon'], ['fire', 'void'], ['ic
 // the deck of one battle: own — the level of every line taken; deal() gives three cards to choose from
 const FREE = ['be', 'spec', 'way'], free = (id) => FREE.includes(CARDS[id].of);
 export function makeDeck(R, hop = 0) {
-  const own = {}, seen = {}, sides = [], lv = (id) => own[id] || 0, has = (id) => lv(id) > 0; let way = null, top = null, cls = null, spec = null;
+  const own = {}, seen = {}, sides = [], lv = (id) => own[id] || 0, has = (id) => lv(id) > 0; let way = null, top = null, cls = null, spec = null, arm = null;
   const count = () => Object.keys(own).filter((id) => !free(id) && !CARDS[id].gold).length;
   const total = () => Object.keys(own).reduce((a, id) => a + (['be', 'spec'].includes(CARDS[id].of) ? 0 : own[id]), 0);   // a summit is for the second half of a battle
   const best = (c) => c.line.reduce((a, b) => (lv(b) > lv(a) ? b : a));   // the line of a summit that has gone the furthest
-  const mine = (c) => !c.who || c.who.includes(cls), due = () => !cls || !spec && hop >= SPEC_AT;
+  const mine = (c) => !c.who || c.who.includes(cls), due = () => !cls || !arm && !spec && hop >= SPEC_AT;
   const open = (c) => {
+    if (arm && ['spec', 'rocket', 'volley'].includes(c.of) || arm && c.id === 'gold.rain') return false;
     if (c.of === 'be') return !cls; if (!mine(c)) return false; if (c.of === 'spec') return !spec && hop >= SPEC_AT;
     if (c.gold) return !top && total() >= 8 && lv(best(c)) >= TOP && lv(`side.${c.side}`) >= 2;
     if (c.of === 'way') return way === c.p && lv(c.id) < TOP;
@@ -48,7 +51,7 @@ export function makeDeck(R, hop = 0) {
   const here = () => [way, ...sides];
   const pairs = () => { const h = here(); return PAIRS.filter(([a, b]) => h.includes(a) && h.includes(b)); };
   // what a new one goes well with among those already here
-  const fits = (c) => { if (c.of !== 'side' || has(c.id)) return []; const h = here(); return PAIRS.filter(([a, b]) => (a === c.p && h.includes(b)) || (b === c.p && h.includes(a))).map(([a, b]) => (a === c.p ? b : a)); };
+  const fits = (c) => { if (c.of !== 'side' || has(c.id)) return []; const h = here(), own = arm && SUITS[arm].includes(c.p) ? ['arm'] : []; return own.concat(PAIRS.filter(([a, b]) => (a === c.p && h.includes(b)) || (b === c.p && h.includes(a))).map(([a, b]) => (a === c.p ? b : a))); };
   // the summit a card leads to: { id, line, side, n steps done, of }. Of several, the nearest one still within reach
   function road(id) {
     if (top || CARDS[id].gold) return null; let out = null; const p = id.startsWith('side.') ? id.slice(5) : null;
@@ -81,5 +84,5 @@ export function makeDeck(R, hop = 0) {
   }
   // the line that has gone the furthest, for the name of what has been built: a helper only if he has gone further than the rest
   const chief = () => { const l = Object.keys(own).filter((id) => !CARDS[id].gold && !free(id)), q = (id) => lv(id) + (CARDS[id].of === 'side' ? 0 : 0.5); return l.length ? l.reduce((a, b) => (q(b) > q(a) ? b : a)) : null; };
-  return { own, sides, lv, has, deal, take, can: (id) => open(CARDS[id]), road, pairs, chief, due, get cls() { return cls; }, get spec() { return spec; }, get way() { return way; }, get top() { return top; }, left: () => !way || Object.values(CARDS).some(open) };
+  return { own, sides, lv, has, deal, take, can: (id) => open(CARDS[id]), road, pairs, chief, due, get cls() { return cls; }, get arm() { return arm; }, set arm(v) { arm = v; }, get spec() { return spec; }, get way() { return way; }, get top() { return top; }, left: () => !way || Object.values(CARDS).some(open) };
 }
