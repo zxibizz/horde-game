@@ -168,7 +168,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (e.ice > 0 || e.chill > 1.5) { if (ready(e)) { told('steam', e); const { x, y } = e; ev('steam', { x, y, r: 56 }); e.ice = 0; e.chill = 0; e.wet = 2; around(x, y, 56, (p) => { hurt(p, 30 * m, src, { react: 1, tally: o.tally }); stun(p, 0.6); }); } return; }
     if (e.oil > 0) { e.oil = 0; if (ready(e, 0.4)) { told('blast', e); const { x, y } = e; at(0.05 + R() * 0.12, () => blast(x, y, 52, 32 * m * (o.act ? 1.7 : 1), src, { react: 1, heat: 1, push: 16, tally: o.tally, re: o.re })); } }
     if (e.wet > 0) { e.wet = 0; return; }
-    if (habit === 'maw' && src === 'rocket' && KIND[e.k].boss) return;   // what he swallowed does not burn on him
+    if (habit === 'maw' && (src === 'rocket' || src === 'swarm') && KIND[e.k].boss) return;   // what he swallowed does not burn on him
     e.burn = Math.max(e.burn, t); if (dps >= e.hot) { e.hot = dps; e.burnSrc = src; e.tally = o.tally; }
   }
   function cool(e, n, src = cold()) {
@@ -372,7 +372,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     },
     saw(x, y, hits, d, m, o, go, oil, crack) {
       const n = lv('blow.back'), cut = (e, q, first) => { if (e.dead) return; if (first) { crack(e); imbue(e, 2, o); } ev('cutby', { x: e.x, y: e.y }); hurt(e, d * q, 'saw', { ...go, dx: e.x - MID, dy: 14 }); }, run = (l, t, q, first) => l.forEach((e, i) => at(t + i * 0.045, () => cut(e, q, first)));
-      run(hits, 0, 1, 1); if (n && hits.length) { const t = hits.length * 0.045 + 0.1; at(t, () => { const l = hits.filter((e) => !e.dead).reverse(); if (l.length) ev('disc', { pts: l.map((e) => [e.x, e.y]), thin: 1 }); run(l, 0, 0.5); }); }
+      run(hits, 0, 1, 1); if (n && hits.length) { const t = hits.length * 0.045 + 0.1; at(t, () => { const l = hits.filter((e) => !e.dead).reverse(); if (l.length) ev('disc', { pts: [hits[hits.length - 1], ...l].map((e) => [e.x, e.y]), thin: 1 }); run(l, 0, 0.5); }); }
       if (n > 2 && hits.length) { const l = hops(hits[0], 7, 120, new Set(hits)); if (l.length) { ev('disc', { pts: [hits[0], ...l].map((e) => [e.x, e.y]), thin: 1 }); run(l, 0.06, 0.8, 1); } }
     },
     rail(x, y, hits, d, m, o, go, oil, crack) {
@@ -447,7 +447,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (b) { const T = { n: 0 }; b.shot = 1; S.hero.a = Math.atan2(b.y - OY, b.x - MID); ev('snipe', { x: b.x, y: b.y }); at(0.1, () => burst(b, T)); tell(T, 2); return 'keg'; }
     if (S.charge < 1) { ev('tired', { x, y }); return null; }
     x = clamp(x, LX + 10, RX - 10); y = clamp(y, BT + 24, TP - 16); const T = { n: 0 }, o = { act: 1, tally: T }, k = S.arm; S.charge -= 1; S.ripe = null; S.stat.blows++; S.hero.atk = 1; ev('strike', { k, x, y });
-    strike(x, y, o); along2(x, y, o, () => strike(x, y, o, 1, 0)); tell(T, 3); return k;
+    const aim = k === 'saw' || k === 'rail' ? under(x, y) : null;   // these two go for one, so the echo goes after the same one
+    strike(x, y, o); along2(x, y, o, () => (aim && !aim.dead ? strike(aim.x, aim.y, o, 1, 0) : strike(x, y, o, 1, 0))); tell(T, 3); return k;
   };
   // what comes by itself on a clock of its own: the second lines of the helpers and the mines
   const clock = {}, every = (k, t, dt, f) => { clock[k] = (clock[k] ?? t * 0.4) - dt; if (clock[k] <= 0 && f() !== false) clock[k] = t; };

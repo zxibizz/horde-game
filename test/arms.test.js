@@ -84,5 +84,7 @@ test('the saw goes from one to the next and stops where nobody is near; the ram,
   const line = [[195, 250], [195, 300], [180, 335], [212, 340]], full = (k) => Array(3).fill(`blow.${ONLY[k]}`);
   assert.ok(pain('rail', full('rail'), line, [195, 250], { hp: 60 }) > pain('rail', [], line, [195, 250], { hp: 60 }), 'shards'); assert.ok(pain('rail', [], line, [195, 250], { hp: 60 }) > 0, 'what is left over flies on'); assert.equal(pain('rail', [], line, [195, 250]), 0, 'nothing left over');
   assert.ok(pain('wave', full('wave'), line, [195, 260]) > pain('wave', [], line, [195, 260]), 'ram'); assert.ok(pain('saw', full('saw'), line) > pain('saw', [], line), 'back');
+  const [A, a] = at(['arm.saw', 'way.ice', 'blow.back'], [[195, 250]]); A.tap(195, 250); const discs = go(A, 1).filter((e) => e.type === 'disc'); assert.equal(discs.length, 2); assert.ok(discs.every((e) => e.pts.length > 1), 'a way back even with one left'); assert.ok(a[0].hp < a[0].max);
+  const [B, b] = at(['arm.rail', 'way.ice'], [[195, 250]], { mods: ['echo'] }); B.tap(195, 250); go(B, 0.6); const one = b[0].hp; Object.assign(b[0], { x: 90, y: 330 }); go(B, 1); assert.ok(b[0].hp < one, 'the echo finds the one it was aimed at');
   const all = (own) => { const [Q, q] = at(['arm.swarm', 'way.ice', ...own], line); Q.tap(195, 300); go(Q, 1.2); return q.reduce((a, e) => a + e.max - e.hp, 0); }; assert.ok(all(full('swarm')) > all([]), 'flock');
 });
