@@ -8,6 +8,9 @@ export const HOPS = 6, SLOTS = 3, SHELF = 3, ARENAS = ['valley', 'lava'];
 export const MODS = { pull: 16, tenth: 18, edge: 16, refill: 16, flood: 14, greed: 12, tandem: 18, blood: 18, prism: 20, close: 14, near: 16, echo: 18 };
 // what the king does to one's habits: ash does not burn, maw swallows rockets, mute silences the helpers
 export const KINGS = ['ash', 'maw', 'mute'];
+// who flies: the class is a card like the others; 'near' is of use to the Gunner alone
+export const classOf = (run) => run.cards.find((c) => c.startsWith('be.'))?.slice(3) || null;
+const suits = (run, k) => k !== 'near' || classOf(run) === 'gun';
 const THREATS = [['runner', 'shield', 'bomber'], ['mole', 'banner'], ['hive', 'troll']];
 const WIDER = [18, 30, 42];   // a flight begins with SLOTS places for modules, each further one costs more
 export const FIX = 25, MEND = 20;   // what a stop's gift mends, and what a repair in the dock does
@@ -22,14 +25,14 @@ export function newRun(seed, grade = 1, hop = 0) {
 // the fork: calm and poor, or dangerous and rich; the prize is seen beforehand
 function stops(run) {
   const R = dice(run, 1), last = run.hop === HOPS - 1; if (last) return [{ arena: ARENAS[Math.floor(R() * 2)], threat: 'boss', danger: 2, king: run.king, scrap: 0, gift: null }];
-  const who = mix(R, threats(run.hop)), where = mix(R, [...ARENAS, ARENAS[Math.floor(R() * 2)]]), mods = mix(R, Object.keys(MODS).filter((k) => !run.mods.includes(k)));
+  const who = mix(R, threats(run.hop)), where = mix(R, [...ARENAS, ARENAS[Math.floor(R() * 2)]]), mods = mix(R, Object.keys(MODS).filter((k) => suits(run, k) && !run.mods.includes(k)));
   // the first battle is an ordinary one; then a fork of three other kinds and a fork with one of them take turns
   const kinds = !run.hop ? [] : run.hop % 2 ? mix(R, KINDS) : mix(R, [mix(R, KINDS)[0], null, null]), dry = who.find((k, i) => i > 2 && k !== 'mole') || 'runner';
   return mix(R, run.hop ? [1, 2, 3] : [1, 2]).map((danger, i) => ({ ...(kinds[i] ? { kind: kinds[i] } : {}), arena: kinds[i] === 'rush' ? 'space' : where[i], threat: kinds[i] === 'rush' && who[i] === 'mole' ? dry : who[i], danger, scrap: 8 + danger * 5 + run.hop, gift: danger === 3 || danger === 2 && !run.hop ? mods[0] : danger === 2 ? 'card' : run.hop && R() < 0.6 ? 'fix' : null }));
 }
 export function depart(run, i) { const s = run.stops[i]; if (run.at !== 'map' || !s) return false; run.stop = s; run.at = 'fight'; return true; }
 export const battleOf = (run) => ({ seed: run.seed + run.hop * 101, grade: run.grade, hull: run.hull, cards: run.cards, mods: run.mods, stop: { ...run.stop, hop: run.hop } });
-export function deckOf(run, R = dice(run, 2)) { const d = makeDeck(R); for (const id of run.cards) d.take(id); return d; }
+export function deckOf(run, R = dice(run, 2)) { const d = makeDeck(R, run.hop); for (const id of run.cards) d.take(id); return d; }
 
 // the battle is over: its cards, damage and hull go into the flight
 export function finish(run, S) {
@@ -41,7 +44,7 @@ export function finish(run, S) {
   if (MODS[gift]) { if (run.mods.length < run.slots) run.mods.push(gift); else run.shop.gift = gift; } stock(run); return run.at;
 }
 function stock(run) {
-  const R = dice(run, 10 + run.shop.n), gift = run.shop.gift; run.shop.mods = [...(gift ? [gift] : []), ...mix(R, Object.keys(MODS).filter((k) => !run.mods.includes(k) && k !== gift)).slice(0, gift ? SHELF - 1 : SHELF)];
+  const R = dice(run, 10 + run.shop.n), gift = run.shop.gift; run.shop.mods = [...(gift ? [gift] : []), ...mix(R, Object.keys(MODS).filter((k) => suits(run, k) && !run.mods.includes(k) && k !== gift)).slice(0, gift ? SHELF - 1 : SHELF)];
 }
 export const price = (run, id) => (id === run.shop.gift ? 0 : MODS[id]);
 export function buy(run, id) {
@@ -61,6 +64,7 @@ export function whole(r) {
   const num = (v) => Number.isFinite(v); try {
     if (r && r.slots === undefined) r.slots = 4;   // 0.13 had four places from the start
     if (!r || !(r.slots >= SLOTS && r.slots <= SLOTS + WIDER.length) || r.v !== 1 || !['map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills].every(num) || r.hop < 0 || r.hop >= HOPS || r.hull <= 0 || !KINGS.includes(r.king)) return null;
+    if (Array.isArray(r.cards) && r.cards.length && !r.cards.some((c) => c.startsWith('be.'))) r.cards.unshift('be.gun');   // before 0.16 there was nobody but the Gunner
     if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => (s.kind === 'rush' ? s.arena === 'space' : ARENAS.includes(s.arena)) && (s.kind === undefined || KINDS.includes(s.kind)) && (s.threat === 'boss' || THREATS.flat().includes(s.threat))) || r.at === 'dock' !== !!r.shop || r.shop && !(r.shop.mods.every((m) => MODS[m]) && [r.shop.fix, r.shop.roll, r.shop.n].every(num)) || r.at === 'fight' && !r.stop) return null; return r;
   } catch { return null; }
 }

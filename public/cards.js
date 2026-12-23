@@ -1,34 +1,45 @@
 // The cards: what the player builds a battle out of. A card is a line of three levels: taken again it grows, and the
 // third level turns it into something else. The way (fire, ice or current) is chosen before the first wave and closes the
 // other two. Besides it there is room for six lines, two of them those who stand at the sides, so a battle is a choice of
-// what to leave out. A summit (gold) opens for one line at III together with its own helper at II, once in a battle.
+// what to leave out. Before all of them comes who he is (be.*): the finger does another thing in each, and most lines belong
+// to one of them (who). Half-way he goes one of two ways further (spec.*). Both are free and take no room. A summit (gold) opens for one line at III together with its own helper at II, once in a battle.
 export const TOP = 3, ROOM = 6;
+export const CLASSES = ['gun', 'tech', 'leap'], SPECS = { gun: ['storm', 'battery'], tech: ['fort', 'belt'], leap: ['ram', 'ward'] }, SPEC_AT = 2;
+export const POST = ['more', 'boom', 'pierce', 'hot', 'wire'], LEAP = ['slam', 'fist', 'stay', 'hop', 'trail', 'shot'];
 export const WAYS = ['fire', 'ice', 'volt'], SIDES = ['pylon', 'turret', 'coil', 'oil', 'frost', 'void'];
 export const GUN = ['twin', 'bounce', 'pierce', 'boom', 'spin', 'crit'], ROCKET = ['split', 'nuke', 'double', 'napalm'];
 // the second line of everybody at the sides: it opens once he is here
+export const HELP = { gun: SIDES, tech: ['pylon', 'coil', 'oil', 'frost'], leap: ['turret', 'coil', 'oil', 'frost', 'void'] };
 export const OWN = { pylon: 'fan', turret: 'shell', coil: 'ball', oil: 'acid', frost: 'hail', void: 'star' };
-// id → { id, of: whose, p: which, gold, line: [any of these at III], side: with whom }
+// id → { id, of: whose, p: which, who: the classes it is for (none: for all), gold, line: [any of these at III], side: with whom }
 export const CARDS = {};
 const add = (of, p, o = {}) => { const id = `${of}.${p}`; CARDS[id] = { id, of, p, ...o }; };
 for (const p of WAYS) add('way', p);
-for (const p of GUN) add('gun', p);
-for (const p of ROCKET) add('rocket', p);
-add('volley', 'wide'); add('volley', 'long'); add('field', 'keg'); add('field', 'mine'); add('wall', 'armor'); add('hero', 'quick'); add('drone', 'wing');
-for (const p of SIDES) { add('side', p); add(p, OWN[p], { after: `side.${p}` }); }
-const gold = (p, line, side) => add('gold', p, { gold: 1, line, side });
+for (const p of CLASSES) { add('be', p); for (const q of SPECS[p]) add('spec', q, { who: [p] }); }
+for (const p of GUN) add('gun', p, { who: ['gun'] });
+for (const p of ROCKET) add('rocket', p, { who: ['gun'] });
+for (const p of POST) add('post', p, { who: ['tech'] });
+for (const p of LEAP) add('leap', p, { who: ['leap'] });
+add('volley', 'wide', { who: ['gun'] }); add('volley', 'long', { who: ['gun'] }); add('field', 'keg'); add('field', 'mine'); add('wall', 'armor'); add('hero', 'quick'); add('drone', 'wing');
+for (const p of SIDES) { const who = CLASSES.filter((c) => HELP[c].includes(p)); add('side', p, { who }); add(p, OWN[p], { after: `side.${p}`, who }); }
+const gold = (p, line, side, who) => add('gold', p, { gold: 1, line, side, who });
 gold('fire', ['way.fire'], 'oil'); gold('ice', ['way.ice'], 'frost'); gold('volt', ['way.volt'], 'coil');
-gold('gun', ['gun.spin', 'gun.twin', 'gun.bounce', 'gun.boom'], 'turret'); gold('ray', ['gun.pierce', 'gun.crit'], 'pylon'); gold('rain', ROCKET.map((p) => `rocket.${p}`), 'void');
+gold('gun', ['gun.spin', 'gun.twin', 'gun.bounce', 'gun.boom'], 'turret', ['gun']); gold('ray', ['gun.pierce', 'gun.crit'], 'pylon', ['gun']); gold('rain', ROCKET.map((p) => `rocket.${p}`), 'void', ['gun']);
+gold('grid', POST.map((p) => `post.${p}`), 'pylon', ['tech']); gold('meteor', LEAP.map((p) => `leap.${p}`), 'void', ['leap']);
 export const LINES = Object.keys(CARDS).filter((id) => !CARDS[id].gold);
 // who makes the most of whom; both here: everything hits harder, and a card says so beforehand
 export const PAIRS = [['fire', 'oil'], ['fire', 'pylon'], ['fire', 'void'], ['ice', 'frost'], ['ice', 'turret'], ['ice', 'coil'], ['volt', 'coil'], ['volt', 'frost'], ['volt', 'void'], ['oil', 'coil'], ['oil', 'pylon'], ['frost', 'turret'], ['frost', 'coil'], ['void', 'oil']];
 
 // the deck of one battle: own — the level of every line taken; deal() gives three cards to choose from
-export function makeDeck(R) {
-  const own = {}, seen = {}, sides = [], lv = (id) => own[id] || 0, has = (id) => lv(id) > 0; let way = null, top = null;
-  const count = () => Object.keys(own).filter((id) => CARDS[id].of !== 'way' && !CARDS[id].gold).length;
-  const total = () => Object.values(own).reduce((a, b) => a + b, 0);   // a summit is for the second half of a battle
+const FREE = ['be', 'spec', 'way'], free = (id) => FREE.includes(CARDS[id].of);
+export function makeDeck(R, hop = 0) {
+  const own = {}, seen = {}, sides = [], lv = (id) => own[id] || 0, has = (id) => lv(id) > 0; let way = null, top = null, cls = null, spec = null;
+  const count = () => Object.keys(own).filter((id) => !free(id) && !CARDS[id].gold).length;
+  const total = () => Object.keys(own).reduce((a, id) => a + (['be', 'spec'].includes(CARDS[id].of) ? 0 : own[id]), 0);   // a summit is for the second half of a battle
   const best = (c) => c.line.reduce((a, b) => (lv(b) > lv(a) ? b : a));   // the line of a summit that has gone the furthest
+  const mine = (c) => !c.who || c.who.includes(cls), due = () => !cls || !spec && hop >= SPEC_AT;
   const open = (c) => {
+    if (c.of === 'be') return !cls; if (!mine(c)) return false; if (c.of === 'spec') return !spec && hop >= SPEC_AT;
     if (c.gold) return !top && total() >= 8 && lv(best(c)) >= TOP && lv(`side.${c.side}`) >= 2;
     if (c.of === 'way') return way === c.p && lv(c.id) < TOP;
     if (has(c.id)) return lv(c.id) < TOP;
@@ -42,13 +53,15 @@ export function makeDeck(R) {
   function road(id) {
     if (top || CARDS[id].gold) return null; let out = null; const p = id.startsWith('side.') ? id.slice(5) : null;
     for (const c of Object.values(CARDS)) {
-      if (!c.gold || !(c.line.includes(id) || c.side === p) || (c.line[0].startsWith('way.') && c.line[0] !== `way.${way}` && !(id === c.line[0] && !way))) continue;
+      if (!c.gold || !mine(c) || !(c.line.includes(id) || c.side === p) || (c.line[0].startsWith('way.') && c.line[0] !== `way.${way}` && !(id === c.line[0] && !way))) continue;
       if (!has(`side.${c.side}`) && c.side !== p && (sides.length > 1 || count() >= ROOM)) continue;
       const line = c.line.includes(id) ? id : best(c), r = { id: c.id, line, side: c.side, n: lv(line) + Math.min(2, lv(`side.${c.side}`)), of: TOP + 2 }; if (!out || r.n > out.n) out = r;
     }
     return out;
   }
   function deal() {
+    const show = (l) => l.map((id) => ({ ...CARDS[id], lv: 1, fits: [], free: 1 }));
+    if (!cls) return show(CLASSES.map((p) => `be.${p}`)); if (due()) return show(SPECS[cls].map((p) => `spec.${p}`));
     if (!way) return WAYS.map((p) => ({ ...CARDS[`way.${p}`], lv: 1, fits: [] }));
     const all = Object.values(CARDS).filter(open), out = [];
     const put = (list) => {
@@ -62,10 +75,11 @@ export function makeDeck(R) {
     return out.map((c) => [R(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => ({ ...c, lv: c.gold ? 0 : lv(c.id) + 1, fits: fits(c) }));
   }
   function take(id) {
-    const c = CARDS[id]; if (c.of === 'way') { if (way && way !== c.p) return false; way = c.p; }
+    const c = CARDS[id]; if (c.of === 'be') { if (cls) return false; cls = c.p; own[id] = 1; return true; } cls ||= 'gun';
+    if (!mine(c)) return false; if (c.of === 'spec') { if (spec) return false; spec = c.p; own[id] = 1; return true; } if (c.of === 'way') { if (way && way !== c.p) return false; way = c.p; }
     if (c.gold) { top = id; own[id] = 1; return true; } if (lv(id) >= TOP) return false; if (c.of === 'side' && !has(id)) sides.push(c.p); own[id] = lv(id) + 1; return true;
   }
   // the line that has gone the furthest, for the name of what has been built: a helper only if he has gone further than the rest
-  const chief = () => { const l = Object.keys(own).filter((id) => !CARDS[id].gold && CARDS[id].of !== 'way'), q = (id) => lv(id) + (CARDS[id].of === 'side' ? 0 : 0.5); return l.length ? l.reduce((a, b) => (q(b) > q(a) ? b : a)) : null; };
-  return { own, sides, lv, has, deal, take, can: (id) => open(CARDS[id]), road, pairs, chief, get way() { return way; }, get top() { return top; }, left: () => !way || Object.values(CARDS).some(open) };
+  const chief = () => { const l = Object.keys(own).filter((id) => !CARDS[id].gold && !free(id)), q = (id) => lv(id) + (CARDS[id].of === 'side' ? 0 : 0.5); return l.length ? l.reduce((a, b) => (q(b) > q(a) ? b : a)) : null; };
+  return { own, sides, lv, has, deal, take, can: (id) => open(CARDS[id]), road, pairs, chief, due, get cls() { return cls; }, get spec() { return spec; }, get way() { return way; }, get top() { return top; }, left: () => !way || Object.values(CARDS).some(open) };
 }

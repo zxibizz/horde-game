@@ -1,7 +1,7 @@
 // Whole flights without a screen, for the tests and the balance: who = { fight: one of PLAYERS, wise: chooses with sense in the dock and on the map }
 import { makeBattle, PLAYERS } from '../public/battle.js';
 import { newRun, depart, battleOf, finish, buy, fix, leave, price, sell, mendable, wider, widen, MODS, HOPS } from '../public/run.js';
-export function fight(run, who, till = 30 * 400) { const S = makeBattle(battleOf(run)); let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); S.ev.length = 0; } return S; }
+export function fight(run, who, till = 30 * 400) { const S = makeBattle(battleOf(run)); S.want = run.want; let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); S.ev.length = 0; } return S; }
 // what is of use to anyone, the best first; the others ask for a build of their own
 const LIKES = ['pull', 'tenth', 'refill', 'echo', 'near', 'prism', 'close', 'blood'];
 export function shop(run, wise, R) {
