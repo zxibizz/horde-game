@@ -262,6 +262,7 @@ export default {
   "hint.jump": "Saut prêt : touche un groupe",
   "hint.race": "Touche une tourelle entourée : elle s'emballe",
   "hint.crushed": "Les gros piétinent les tourelles. Pose-les de côté",
+  "hint.bitten": "Il mange les tourelles ! Pose-les loin de lui",
   "c.be.gun": "Mitrailleur",
   "c.be.gun.1": "Touche : une roquette y tombe. La mitrailleuse tire seule",
   "c.be.tech": "Mécano",

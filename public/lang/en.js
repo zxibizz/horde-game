@@ -263,6 +263,7 @@ export default {
   "hint.jump": "Jump ready: tap a crowd",
   "hint.race": "Tap a turret among enemies: it goes wild",
   "hint.crushed": "The big ones trample turrets. Put them aside",
+  "hint.bitten": "He eats turrets! Put them away from him",
   "c.be.gun": "Gunner",
   "c.be.gun.1": "Tap: a rocket falls there. The machine gun fires by itself",
   "c.be.tech": "Mechanic",

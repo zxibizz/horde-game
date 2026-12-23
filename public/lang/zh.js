@@ -262,6 +262,7 @@ export default {
   "hint.jump": "跳跃就绪：点敌群",
   "hint.race": "点敌群中的炮塔：它会狂暴",
   "hint.crushed": "大家伙会踩碎炮塔，放到旁边去",
+  "hint.bitten": "他会吃炮塔！放远一点",
   "c.be.gun": "枪手",
   "c.be.gun.1": "点哪里，火箭就落哪里。机枪自动开火",
   "c.be.tech": "机械师",

@@ -262,6 +262,7 @@ export default {
   "hint.jump": "Sıçrayış hazır: kalabalığa dokun",
   "hint.race": "Düşman içindeki tarete dokun: çıldırır",
   "hint.crushed": "Büyükler taretleri ezer. Kenara koy",
+  "hint.bitten": "Taretleri yiyor! Ondan uzağa koy",
   "c.be.gun": "Nişancı",
   "c.be.gun.1": "Dokun: oraya roket düşer. Makineli kendi ateş eder",
   "c.be.tech": "Tamirci",

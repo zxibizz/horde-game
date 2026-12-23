@@ -262,6 +262,7 @@ export default {
   "hint.jump": "Salto pronto: toque num bando",
   "hint.race": "Toque numa torreta entre inimigos: ela dispara a mil",
   "hint.crushed": "Os grandes pisoteiam torretas. Coloque-as de lado",
+  "hint.bitten": "Ele come torretas! Coloque-as longe dele",
   "c.be.gun": "Artilheiro",
   "c.be.gun.1": "Toque: um foguete cai ali. A metralhadora atira sozinha",
   "c.be.tech": "Mecânico",

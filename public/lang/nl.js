@@ -262,6 +262,7 @@ export default {
   "hint.jump": "Sprong klaar: tik op een groep",
   "hint.race": "Tik op geschut tussen vijanden: het gaat los",
   "hint.crushed": "De groten vertrappen geschut. Zet het opzij",
+  "hint.bitten": "Hij eet geschut! Zet het verder weg",
   "c.be.gun": "Schutter",
   "c.be.gun.1": "Tik: daar valt een raket. Het machinegeweer schiet vanzelf",
   "c.be.tech": "Monteur",

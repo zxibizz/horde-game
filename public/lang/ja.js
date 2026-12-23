@@ -262,6 +262,7 @@ export default {
   "hint.jump": "ジャンプOK：群れをタップ",
   "hint.race": "敵の中のタレットをタップ：暴走する",
   "hint.crushed": "大型はタレットを踏みつぶす。脇に置こう",
+  "hint.bitten": "タレットを食べる！離して置こう",
   "c.be.gun": "ガンナー",
   "c.be.gun.1": "タップした所にロケット。機関銃は自動で撃つ",
   "c.be.tech": "メカニック",

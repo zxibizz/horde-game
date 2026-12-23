@@ -262,6 +262,7 @@ export default {
   "hint.jump": "Sprung bereit: tipp auf die Menge",
   "hint.race": "Tipp ein Geschütz unter Feinden an: Es dreht auf",
   "hint.crushed": "Die Großen zertreten Geschütze. Stell sie seitlich",
+  "hint.bitten": "Er frisst Geschütze! Stell sie weiter weg",
   "c.be.gun": "Schütze",
   "c.be.gun.1": "Tippen: Dort schlägt eine Rakete ein. Das MG schießt von selbst",
   "c.be.tech": "Mechaniker",

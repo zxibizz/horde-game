@@ -325,7 +325,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     along2(x, y, o, () => { ev('blast', { x, y, r: 56, src: 'post' }); thud(); });
   }
   function lose(p, how) { if (p.gone) return; p.gone = 1; S.posts = S.posts.filter((q) => q !== p); ev('unplanted', { x: p.x, y: p.y, how }); if (is('belt')) blast(p.x, p.y, 84, 130 * might(), 'post', { act: 1, blow: 1, push: 40, big: 1, ...brand() }); }
-  function race(p) { const n = lv('post.hot'); for (const q of n > 2 ? S.posts : [p]) { q.hot = S.t + [4, 5.5, 7, 7][n]; q.cool = n > 1 ? 0 : q.hot + 2; q.cd = 0; ev('raced', { x: q.x, y: q.y }); } along2(p.x, p.y, { act: 1 }, () => { p.hot += 1.5; if (p.cool) p.cool += 1.5; }); }
+  function race(p) { const n = lv('post.hot'); for (const q of n > 2 ? S.posts : [p]) { q.hot = S.t + [4, 5.5, 7, 7][n]; q.cool = n > 1 ? 0 : q.hot + 2; q.cd = 0; ev('raced', { x: q.x, y: q.y }); } along2(p.x, p.y, { act: 1 }, () => { for (const q of n > 2 ? S.posts : [p]) { q.hot += 1.5; if (q.cool) q.cool += 1.5; } }); }
   const wires = () => { const n = lv('post.wire'), l = []; if (n) for (let i = 1; i < S.posts.length; i++) { let b = null, bq = [0, 190, 220, 260][n]; for (let j = 0; j < i; j++) { const d = hyp(S.posts[i].x - S.posts[j].x, S.posts[i].y - S.posts[j].y); if (d < bq) { bq = d; b = S.posts[j]; } } if (b) l.push([S.posts[i], b]); } return l; };
   S.wires = wires;
   const beside = (e, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, q = clamp(((e.x - a.x) * dx + (e.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return hyp(e.x - a.x - dx * q, e.y - a.y - dy * q); };
@@ -375,7 +375,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (S.over || S.pause) return null; let b = null, bq = 36; for (const p of S.props) { const q = hyp(p.x - x, p.y + 8 - y); if (!p.gone && !p.shot && S.t - p.born > 0.6 && q < bq) { bq = q; b = p; } }
     if (b) { const T = { n: 0 }; b.shot = 1; S.hero.a = Math.atan2(b.y - OY, b.x - MID); ev('snipe', { x: b.x, y: b.y }); at(0.1, () => burst(b, T)); tell(T, 2); return 'keg'; }
     if (S.charge < 1) { ev('tired', { x, y }); return null; }
-    let near = null, nq = 38; for (const p of S.posts) { const q = hyp(p.x - x, p.y + 10 - y); if (q < nq) { nq = q; near = p; } } if (near && wild(near)) return null;
+    let near = null, nq = 38; for (const p of S.posts) { const q = hyp(p.x - x, p.y + 10 - y); if (q < nq) { nq = q; near = p; } } if (near && wild(near)) { ev('tired', { x, y }); return null; }
     x = clamp(x, LX + 10, RX - 10); y = clamp(y, BT + 24, TP - 16); const T = { n: 0 }, o = { act: 1, tally: T }, k = near ? 'race' : { tech: 'plant', leap: 'jump' }[deck.cls] || 'rocket'; S.charge -= 1; S.ripe = null; S.stat.blows++; S.hero.atk = 1; ev('strike', { k, x, y });
     if (near) race(near); else if (is('tech')) plant(x, y, o); else if (is('leap')) jump(x, y, o); else rocket(x, y, o); tell(T, 3); return k;
   };
@@ -468,7 +468,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   // ---- the king: calls his own, then shuts himself under a dome that only big blows and reactions crack; cracked, he is soft
   function king(e, dt) {
     if (habit === 'mute' && (e.hush = (e.hush ?? 7) - dt) <= 0) { e.hush = 12; S.mute = S.t + 5; ev('mute', { x: e.x, y: e.y }); }
-    if (habit === 'maw' && S.posts.length && !(S.t < (e.bite || 0))) { const p = S.posts.find((q) => hyp(q.x - e.x, q.y - e.y) < 125); if (p) { e.bite = S.t + 2.5; lose(p, 'eaten'); e.hp = Math.min(e.max, e.hp + e.max * 0.015); ev('eaten', { x: e.x, y: e.y }); } }
+    if (habit === 'maw' && S.posts.length && !(S.t < (e.bite || 0))) { const p = S.posts.find((q) => hyp(q.x - e.x, q.y - e.y) < 125); if (p) { e.bite = S.t + 2.5; lose(p, 'eaten'); e.hp = Math.min(e.max, e.hp + e.max * 0.015); ev('eaten', { x: e.x, y: e.y, post: 1 }); } }
     e.act -= dt; if (e.soft > 0) e.soft -= dt; if (e.stagger > 0) { e.stagger -= dt; return 0; }
     if (e.act <= 0) { e.turn = (e.turn || 0) + 1; e.act = 10; e.show = 1; if (e.turn % 2) { ev('roar', { x: e.x, y: e.y }); for (let i = 0; i < 5; i++) spawn('goblin', e.x + (i - 2) * 40, e.y + 20 + (i % 2) * 24, { called: 1, how: 'beam', come: 0.5 + i * 0.08 }); } else { e.dome = 3 + (grade > 2 ? 1 : 0); ev('dome', { x: e.x, y: e.y }); } }
     if (e.dome > 0 && e.act <= 0.5) { e.hp = Math.min(e.max, e.hp + e.max * 0.04); e.dome = 0; ev('healed', { x: e.x, y: e.y }); }
@@ -484,7 +484,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (of === 'drone') { nest(l > 1 ? 4 : 2); if (l > 2) { S.way = deck.way; for (const d of S.drones) ev('grown', { x: d.x }); } return; }
     ev('grown', { x: side(c.gold ? c.side : p)?.x ?? MID, k: of, gold: !!c.gold, top: l >= TOP }); if (c.gold) ev('grown', { x: MID, k: of, gold: true });
   };
-  S.pick = (i) => { const c = S.offer[i]; if (!c) return; S.offer = []; S.pause = null; S.take(c.id); if (c.free && (deck.due() || S.owe)) { if (!deck.due()) S.owe = 0; S.offer = deck.deal(); S.pause = 'card'; } };
+  S.pick = (i) => { const c = S.offer[i]; if (!c) return; S.offer = []; S.pause = null; S.take(c.id); if (c.free && (deck.due() || S.owe)) { if (!deck.due()) S.owe = 0; S.offer = deck.deal(); if (S.offer.length) S.pause = 'card'; } };
+  S.full = () => (lv('hero.quick') > 2 ? 2 : 1) + (is('battery') ? 1 : 0);   // how many blows can wait
   S.reroll = () => { if (S.pause !== 'card' || S.rolls <= 0 || !deck.way || S.offer[0]?.free) return false; S.rolls--; S.offer = deck.deal(); return true; };
   const breath = () => (S.up < 2 ? 8 : Q.breath);
   // so many cards in this battle, spread over what there is to kill
@@ -505,7 +506,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     each((e) => { if (dist(e) > 470 || !up(e)) return; for (const [k, f] of [['ice', (p) => p.ice > 0.5], ['oil', (p) => p.oil > 0 && S.next === 'rocket'], ['held', (p) => p.held > S.t]]) { if (!f(e)) continue; const n = crowd(e.x, e.y, 80, (p) => (f(p) ? 1 : 0)); if (n > best) { best = n; S.ripe = { k, x: e.x, y: e.y, r: 80, n }; } } });
   }
 
-  function charge(n) { const full = (lv('hero.quick') > 2 ? 2 : 1) + (is('battery') ? 1 : 0), was = S.charge; if (was >= full) return; S.charge = Math.min(full, was + n); if (Math.abs(S.charge - Math.round(S.charge)) < 1e-9) S.charge = Math.round(S.charge); if (Math.floor(S.charge) > Math.floor(was)) ev('ready', { k: S.next }); }
+  function charge(n) { const full = S.full(), was = S.charge; if (was >= full) return; S.charge = Math.min(full, was + n); if (Math.abs(S.charge - Math.round(S.charge)) < 1e-9) S.charge = Math.round(S.charge); if (Math.floor(S.charge) > Math.floor(was)) ev('ready', { k: S.next }); }
 
   // what the nests breed: the threat of this stop and its like; the fewer are left, the harder they try
   function hatch(dt, alive) {

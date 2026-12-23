@@ -262,6 +262,7 @@ export default {
   "hint.jump": "Skok gotowy: stuknij w tłum",
   "hint.race": "Stuknij wieżyczkę wśród wrogów: wpadnie w szał",
   "hint.crushed": "Wielcy depczą wieżyczki. Stawiaj z boku",
+  "hint.bitten": "On zjada wieżyczki! Stawiaj dalej od niego",
   "c.be.gun": "Strzelec",
   "c.be.gun.1": "Stuknięcie: spada tam rakieta. Karabin strzela sam",
   "c.be.tech": "Mechanik",

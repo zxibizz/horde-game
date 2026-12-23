@@ -262,6 +262,7 @@ export default {
   "hint.jump": "도약 준비: 무리를 탭",
   "hint.race": "적 사이의 포탑을 탭: 폭주한다",
   "hint.crushed": "큰 놈은 포탑을 짓밟는다. 옆에 놓자",
+  "hint.bitten": "포탑을 먹는다! 멀리 놓자",
   "c.be.gun": "사수",
   "c.be.gun.1": "탭한 곳에 로켓이 떨어져요. 기관총은 알아서 쏴요",
   "c.be.tech": "정비공",

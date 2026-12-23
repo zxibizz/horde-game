@@ -267,11 +267,11 @@ function sentry(p) {
 function arcs() {
   for (const [a, b] of S.wires()) { const X0 = px(a.x, a.y), Y0 = sy(a.y) - 26 * sc(a.y), X1 = px(b.x, b.y), Y1b = sy(b.y) - 26 * sc(b.y), p = new Path2D(), n = 9; p.moveTo(X0, Y0); for (let i = 1; i < n; i++) p.lineTo(lerp(X0, X1, i / n) + sin(i * 5 + floor(now * 22) * 1.7) * 6, lerp(Y0, Y1b, i / n) + cos(i * 7 + floor(now * 22) * 2.3) * 6); p.lineTo(X1, Y1b); line(x, p, 'rgba(140,110,255,.45)', 13); line(x, p, '#9d86ff', 5); line(x, p, '#fff', 2.2); }
 }
-// under him on the hull: how soon the rocket is ready; with quick hands at III a second one loads behind the first
+// under him on the hull: how soon the rocket is ready; those in store load on the ring behind it, a second and a third
 function gauge() {
-  const X = MID, Y = BY + 34, on = S.charge >= 1, r = 17, q = on ? 1 + 0.07 * sin(now * 7) : 1, two = S.deck.lv('hero.quick') > 2; x.save(); x.translate(X, Y); x.scale(q, q); if (two) flat(x, E(0, 0, r + 10), K); flat(x, E(0, 0, r + 5), K); flat(x, E(0, 0, r), on ? '#ffd85a' : '#55608f'); if (!on) { const p = new Path2D(); p.moveTo(0, 0); p.arc(0, 0, r, -PI / 2, -PI / 2 + TAU * S.charge); p.closePath(); flat(x, p, '#8f9cc8'); }
+  const X = MID, Y = BY + 34, on = S.charge >= 1, r = 17, q = on ? 1 + 0.07 * sin(now * 7) : 1, full = S.full(), two = full > 1; x.save(); x.translate(X, Y); x.scale(q, q); if (two) flat(x, E(0, 0, r + 10), K); flat(x, E(0, 0, r + 5), K); flat(x, E(0, 0, r), on ? '#ffd85a' : '#55608f'); if (!on) { const p = new Path2D(); p.moveTo(0, 0); p.arc(0, 0, r, -PI / 2, -PI / 2 + TAU * S.charge); p.closePath(); flat(x, p, '#8f9cc8'); }
   x.globalAlpha = on ? 1 : 0.62; const ic = { gun: 'rocket', tech: 'post', leap: 'jump' }[S.hero.k], im = spr('ic' + ic, (g) => { g.translate(0, -26); ICON[ic](g); }, 100); x.drawImage(im.c, -im.box / 2 * 0.72, (-im.box + 24 + 26) * 0.72, im.box * 0.72, im.box * 0.72); x.globalAlpha = 1; line(x, E(0, 0, r + 2.5), on ? '#fff' : '#2b2d4a', on ? 2.4 : 1);
-  if (two && S.charge > 1) { const p = new Path2D(); p.arc(0, 0, r + 7, -PI / 2, -PI / 2 + TAU * min(1, S.charge - 1)); line(x, p, S.charge >= 2 ? '#ff7a3a' : '#ffd85a', 4); } x.restore();
+  if (two && S.charge > 1) { const part = (u, c) => { const p = new Path2D(); p.arc(0, 0, r + 7, -PI / 2, -PI / 2 + TAU * min(1, u)); line(x, p, c, 4); }; part(S.charge - 1, S.charge >= 2 ? '#ff7a3a' : '#ffd85a'); if (S.charge > 2) part(S.charge - 2, '#e2305a'); } x.restore();
 }
 const HUSH = 'rgba(52,44,86,.62)', still = (X, Y) => { if (floor(now * 7 + X) % 3) return; line(x, `M${X - 10} ${Y - 44} l7 -6 l3 8 l8 -7`, '#c9bcff', 2.8); };
 function mate(h) {

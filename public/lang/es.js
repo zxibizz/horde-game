@@ -262,6 +262,7 @@ export default {
   "hint.jump": "Salto listo: toca un grupo",
   "hint.race": "Toca una torreta entre enemigos: se desata",
   "hint.crushed": "Los grandes aplastan torretas. Ponlas a un lado",
+  "hint.bitten": "¡Se come las torretas! Ponlas lejos de él",
   "c.be.gun": "Artillero",
   "c.be.gun.1": "Toque: ahí cae un cohete. La ametralladora dispara sola",
   "c.be.tech": "Mecánico",

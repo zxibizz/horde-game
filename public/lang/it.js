@@ -262,6 +262,7 @@ export default {
   "hint.jump": "Salto pronto: tocca un gruppo",
   "hint.race": "Tocca una torretta tra i nemici: si scatena",
   "hint.crushed": "I grossi calpestano le torrette. Mettile di lato",
+  "hint.bitten": "Mangia le torrette! Mettile lontano da lui",
   "c.be.gun": "Mitragliere",
   "c.be.gun.1": "Tocco: lì cade un razzo. La mitragliatrice spara da sola",
   "c.be.tech": "Meccanico",

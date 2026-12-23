@@ -93,14 +93,14 @@ let pend = [], hintT = 0;
 const known = (k) => progress.taught.includes(k), learn = (k) => { if (!known(k)) { progress.taught.push(k); keep(); } };
 const WITH = { shield: 'shield', mole: 'mole', banner: 'banner', hive: 'hive', troll: 'troll', dome: 'boss' };
 function notice(e) {
-  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { const k = e.k === 'race' ? 'race' : FIRST[S.deck.cls]; learn(k); if (hintK === k) hintT = 0; } else if (e.type === 'planted' && S.posts.length > 1) later('race'); else if (e.type === 'unplanted' && e.how === 'crushed') later('crushed'); else if (['vent', 'eaten', 'mute'].includes(e.type)) later(e.type);
+  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { const k = e.k === 'race' ? 'race' : FIRST[S.deck.cls]; learn(k); if (hintK === k) hintT = 0; } else if (e.type === 'planted' && S.posts.length > 1) later('race'); else if (e.type === 'unplanted' && e.how === 'crushed') later('crushed'); else if (['vent', 'eaten', 'mute'].includes(e.type)) later(e.post ? 'bitten' : e.type);
 }
 const FIRST = { gun: 'tap', tech: 'plant', leap: 'jump' };   // what the finger learns first in each class
 let hintK = ''; const later = (k) => { if (!known(k) && !pend.includes(k) && !S.bot) pend.push(k); };
 function hints(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0 || !hintT) $('hint').hidden = true;
   const first = FIRST[S.deck.cls], need = first && S.charge >= 1 && !known(first) && !S.bot ? first : null;
-  if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need) learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini({ tap: 'rocket', plant: 'post', jump: 'jump' }[k], 44) : k === 'race' || k === 'crushed' ? mini('post', 44) : k === 'keg' ? mini('field', 44) : k === 'vent' ? mini('fire', 44) : k === 'eaten' ? kingArt('maw', 44) : k === 'mute' ? kingArt('mute', 44) : KINDS.includes(k) ? kindArt(k, 44) : face(WITH[k], 44, 44), t(`hint.${k}`)); $('hint').hidden = false; } }
+  if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need) learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini({ tap: 'rocket', plant: 'post', jump: 'jump' }[k], 44) : k === 'race' || k === 'crushed' ? mini('post', 44) : k === 'keg' ? mini('field', 44) : k === 'vent' ? mini('fire', 44) : k === 'eaten' || k === 'bitten' ? kingArt('maw', 44) : k === 'mute' ? kingArt('mute', 44) : KINDS.includes(k) ? kindArt(k, 44) : face(WITH[k], 44, 44), t(`hint.${k}`)); $('hint').hidden = false; } }
   // the finger shows where a first blow would tell
   let at = null; if (need && hintK === need) { let b = 0; for (const e of S.e) if (!e.dead && !(e.come > 0) && e.y < 520 && !S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)) { let n = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 70) n++; if (n > b) { b = n; at = e; } } }
   $('finger').hidden = !at; if (at) { const p = screenAt(at.x, at.y); $('finger').style.transform = `translate(${(left + p.x).toFixed(0)}px, ${p.y.toFixed(0)}px)`; }
