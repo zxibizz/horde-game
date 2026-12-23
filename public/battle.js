@@ -283,7 +283,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   }
   const SELF = {
     gun(h) { // short bursts; a shield stops them
-      if (S.hold?.t > S.t) { h.a = S.hold.a; return 0.034; }
+      if (S.hold?.t > S.t) return 0.034;
       const gold = has('gold.gun'), twin = lv('gun.twin'), spin = lv('gun.spin'), b = aim(h.x, (e) => (e.ice > 0 ? -70 : 0) + (e.k === 'shield' && !has('gun.pierce') ? 40 : 0) + short(e) - (S.core?.t > S.t && hyp(e.x - S.core.x, e.y - S.core.y) < 60 ? 220 : 0)); if (!b) return 0.12; h.n++;
       S.eye = b; h.a = bullet(h.x + (h.n % 2 ? 5 : -5), b);
       const got = [b]; for (let i = 0; i < twin; i++) { const c = aim(h.x, (e) => (got.includes(e) ? 300 : 0) + R() * 120 + short(e)); if (c) { got.push(c); bullet(h.x + (i % 2 ? -10 : 10), c, [0, 0.6, 0.7, 0.9][twin]); } }
@@ -358,11 +358,11 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     const more = lv('blow.again'), been = [[x, y]]; if (first) for (let i = 0; i < more; i++) at(0.55 + i * 0.3, () => { const b = thick(70, (e) => (been.some(([u, v]) => hyp(e.x - u, e.y - v) < 80) ? 0.15 : 1), 480); if (b) { been.push([b.x, b.y]); strike(b.x, b.y, o, 0.6, 0); } });
   }
   function blow(x, y, o, q, first) {
-    const k = S.arm, m = might() * (S.mix === 'pure' ? Q.sole : S.mix ? Q.mixed : Q.pure) * q, d = Q.arm[k] * m, B = brand(), go = { ...o, hit: 1, hard: 1 }, r = reach2(), oil = !(S.t < S.mute) && side('oil') && mine('oil') * answer('oil'); let hits = [];
+    const k = S.arm, m = might() * (S.mix === 'pure' ? Q.sole : S.mix ? Q.mixed : Q.pure) * q, d = Q.arm[k] * m, B = brand(), go = { ...o, hit: 1, hard: 1 }, r = reach2(), oil = !(S.t < S.mute) && side('oil') && mine('oil') * answer('oil'); let hits = [], gale = null;
     const fast = ['saw', 'rail', 'swarm'].includes(k), last = (l) => (k === 'saw' ? l.length * 0.045 : k === 'swarm' ? l.length * 0.025 : k === 'wave' ? 0.24 : k === 'gun' ? 0.4 : 0);   // whom these go for is settled at once
     if (fast || k === 'wave') { hits = struck(k, x, y); fling(k, x, y, hits); }
     else if (k === 'grav') { hits = struck(k, x, y); ev('pull', { x, y, from: hits.map((e) => [e.x, e.y]) }); hits.forEach((e, i) => tow(e, x, y, i)); S.core = { x, y, t: S.t + 2.2 }; }
-    else if (k === 'gun') hail(x, y, SQUALL);
+    else if (k === 'gun') hail(gale = { x, y, a: point(MID, x, y), t: 0 }, SQUALL);
     else ev(k === 'rocket' ? 'rocket' : 'cut', { x0: MID, x, y, w: wide(), big: k === 'rocket' ? lv('blow.wide') : 0, cross: k === 'laser' ? lv('blow.cross') : 0 });
     at(k === 'rocket' || k === 'swarm' ? 0.42 : k === 'grav' ? 0.34 : 0.14, () => {
       if (fast) hits = hits.filter((e) => !e.dead); else if (k !== 'grav') hits = struck(k, x, y); const spots = hits.map((e) => [e.x, e.y]), direct = hits.some((e) => hyp(e.x - x, e.y - y) < e.r + 20); trail(x, y, m, o, hits);
@@ -374,9 +374,14 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
       } else if (k === 'grav') { hits.forEach(crack); clash(hits.filter((e) => !(e.ice > 0)), x, y, d, go); for (const e of hits.slice(0, 5)) imbue(e, 1, o); const n = lv('blow.hole'); if (n) { pit(x, y, 100 + n * 14, [0, 1.2, 2, 2.6][n]); if (n > 2) at(2.6, () => blast(x, y, 120, 150 * m, 'grav', { ...o, ...B, blow: 1, push: 50, big: 1 })); } }
       else if (fast || k === 'wave') SENT[k](x, y, hits, d, m, o, go, oil, crack);
       else if (k === 'gun') {   // not one stroke but a squall of bullets: it mows for the better part of a second, and whoever steps into it is hit as well
-        const met = new Set(), mow = (part, anew = 0) => { const l = struck(k, x, y); ev('mow', { to: l.map((e) => [e.x, e.y]) }); for (const e of l) { const had = met.has(e); if (!had) { met.add(e); crack(e); imbue(e, 2, o); } hurt(e, d * part, k, { ...go, tick: !anew && had, dx: e.x - MID, dy: 20 }); if (e.dead) continue; push(e, 3, e.x - MID, e.y - OY); } };   // a shield loses one plate to it, not one a bullet
-        mow(0.28); for (let i = 1; i < 10; i++) at(i * 0.08, () => mow(0.08)); const more = [0, 1, 2, 4][lv('blow.burst')];
-        for (let j = 0; j < more; j++) at(SQUALL - 0.2 + j * 0.28, () => { hail(x, y, 0.32); for (let i = 0; i < 3; i++) at(i * 0.09, () => mow(0.4 / 3, !i && !j)); });
+        // the first stroke goes where the finger was, the rest is led by the gun itself: it stays on one till he falls and then turns to the next, and nobody it passes over is missed
+        const met = new Set(), mow = (part, anew = 0) => {
+          if (gale.t <= S.t) return;
+          const l = new Set(), was = gale.was ?? gale.a, n = Math.ceil(Math.abs(bend(was, gale.a)) / 0.1); for (let i = 0; i <= n; i++) { const a = n ? was + bend(was, gale.a) * i / n : gale.a; for (const e of struck(k, MID + Math.cos(a) * 400, OY + Math.sin(a) * 400)) l.add(e); } gale.was = gale.a;
+          ev('mow', { to: [...l].map((e) => [e.x, e.y]) }); for (const e of l) { const had = met.has(e); if (!had) { met.add(e); crack(e); imbue(e, 2, o); } hurt(e, d * (had ? part : Math.max(part, FRESH)), k, { ...go, tick: !anew && had, dx: e.x - MID, dy: 20 }); if (e.dead) continue; push(e, 3, e.x - MID, e.y - OY); }   // a shield loses one plate to it, not one a bullet
+        };
+        mow(0.28); gale.led = 1; for (let i = 1; i < 10; i++) at(i * 0.08, () => mow(0.08)); const more = [0, 1, 2, 4][lv('blow.burst')];
+        for (let j = 0; j < more; j++) at(SQUALL - 0.2 + j * 0.28, () => { hail(gale, 0.32); for (let i = 0; i < 3; i++) at(i * 0.09, () => mow(0.4 / 3, !i && !j)); });
       } else {
         for (const e of hits) {
           const slippery = k === 'laser' && oil && e.oil > 0; crack(e); hurt(e, d, k, { ...go, dx: e.x - MID, dy: 20 }); imbue(e, 2, o);
@@ -386,8 +391,17 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
       if (!first || !hits.length) return; const two = S.mix && S.mix !== 'pure'; const t = last(hits); if (two) at(0.16 + t, () => second(x, y, hits, spots, direct, o)); at((two ? 0.36 : 0.2) + t, () => reply(x, y, hits));
     });
   }
-  // the squall: the hero holds the gun on the lane till it is over; the tail of an earlier one does not cut a later one short
-  const SQUALL = 0.95, hail = (x, y, t) => { if (!(S.hold?.t > S.t + t)) { S.hold = { a: point(MID, x, y), t: S.t + t }; S.hero.a = S.hold.a; } ev('lane', { x0: MID, x, y, w: wide(), t }); };
+  // the squall: the hero holds the gun on it till it is over; the tail of an earlier one does not take him away from a later one
+  const SQUALL = 0.95, FRESH = 0.14, TURN = 4.2, gales = [], bend = (a, b) => ((b - a) % TAU + TAU * 1.5) % TAU - TAU / 2;
+  function hail(g, t) { g.t = S.t + t; if (!gales.includes(g)) gales.push(g); if (g === S.hold || !(S.hold?.t > g.t)) { S.hold = g; S.hero.a = g.a; } ev('lane', { x0: MID, x: g.x, y: g.y, w: wide(), t, g }); }
+  // whom it turns to: the next one close to where it points now, rather a crowd than one, rather near the ship than far; with nobody left, where the next ones are coming out; with none of those either it falls silent
+  function mark(g, ok = up) {
+    const l = []; each((e) => { if (ok(e) && e.y < TP + 10) l.push([e, point(MID, e.x, e.y), hyp(e.x - MID, e.y - OY)]); }); let b = null, bq = 0;
+    for (const [e, a, far] of l) { let n = 0; for (const [p, u, v] of l) if (v * Math.abs(bend(a, u)) < 26) n += weight(p); const q = Math.sqrt(n) * (1.3 - 0.6 * dist(e) / LEN) / (0.2 + Math.abs(bend(g.a, a)) + 20 / (far + 60)); if (q > bq) { bq = q; b = e; } } return b;
+  }
+  function steer(dt) {
+    for (let i = gales.length; i--;) { const g = gales[i]; if (g.t <= S.t) { gales.splice(i, 1); continue; } if (g.led) { if (!g.e || g.e.dead || !up(g.e)) g.e = mark(g); const e = g.e || mark(g, (p) => p.come > 0); if (!e) { g.t = S.t; continue; } { const q = bend(g.a, point(MID, e.x, e.y)); g.a += clamp(q, -TURN * dt, TURN * dt); } } if (g === S.hold) S.hero.a = g.a; }
+  }
   // what is seen the moment one of these leaves the ship
   function fling(k, x, y, l, thin = 0) {
     if (k === 'wave') { const f = front(x, y); ev('gust', { x, y, r: f.r, a: f.a, half: f.half, hard: f.hard, thin }); }
@@ -648,7 +662,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   // ---- one step
   S.step = () => {
     if (S.over || S.pause) return; const dt = DT; S.t += dt; S.wt += dt; S.since += dt;
-    const due = later.filter((l) => l.at <= S.t); later = later.filter((l) => l.at > S.t); for (const l of due) if (!S.over) l.f();
+    const due = later.filter((l) => l.at <= S.t); later = later.filter((l) => l.at > S.t); for (const l of due) if (!S.over) l.f(); steer(dt);
     if (!mod('blood')) charge(dt / (Q.charge * slow())); extras(dt); if ((S.ripeT -= dt) <= 0) { S.ripeT = 0.2; ripen(); }
     const guard = [S.hero, ...S.sides.filter(Boolean)]; for (const h of guard) h.atk = Math.max(0, h.atk - dt * 4);
     if (!S.rise && !S.done && S.xp >= S.need && S.since >= breath() && more()) { S.rise = 0.4; ev('rank', { n: S.rank + 1 }); }

@@ -92,6 +92,10 @@ test('the saw goes from one to the next and stops where nobody is near; the ram,
 test('the gun strikes not once but with a squall: the hero holds the lane, and whoever steps into it is hit too', () => {
   const [S, l] = at(['arm.gun', 'way.ice'], [[195, 250], [300, 250]]); S.tap(195, 250); go(S, 0.2); const [a, b] = l, one = a.max - a.hp; assert.ok(one > 0); assert.equal(b.hp, b.max); assert.ok(S.hold.t > S.t);
   b.x = a.x; b.y = a.y + 60; const seen = go(S, 1); assert.ok(a.max - a.hp > one * 2, 'it goes on'); assert.ok(b.hp < b.max); assert.ok(seen.filter((e) => e.type === 'mow').length >= 8); assert.ok(S.hold.t < S.t);
+  // the lane is empty: the gun turns to those left, follows one who walks, and stays where it is when there is nobody
+  const [D, w] = at(['arm.gun', 'way.ice'], [[195, 250], [90, 300]]); D.tap(195, 250); go(D, 0.2); w[0].dead = 1; const a0 = D.hold.a; go(D, 0.7); assert.ok(w[1].hp < w[1].max, 'finds the next'); assert.ok(D.hold.a > a0);
+  const [E, v] = at(['arm.gun', 'way.ice'], [[195, 250]]); E.tap(195, 250); let last = 0; for (let i = 0; i < 9; i++) { v[0].x += 9; go(E, 0.1); if (i === 5) last = v[0].hp; } assert.ok(v[0].hp < last, 'follows');
+  const [F, u] = at(['arm.gun', 'way.ice'], [[195, 250]]); F.tap(195, 250); go(F, 0.2); u[0].dead = 1; go(F, 0.1); assert.ok(F.hold.t <= F.t, 'nobody left: silent');
   // no shot of his own while it lasts, and his own again after it
   const [A, q] = at(['arm.gun', 'way.ice', 'blow.burst'], [[195, 250], [100, 300]]); const run = (t) => { let n = 0; for (let i = 0; i < 30 * t; i++) { still(A); A.hero.cd = 0; A.step(); n += A.shots.filter((s) => s.src === 'gun').length; for (const e of q) e.hp = e.max; } return n; };
   A.tap(195, 250); assert.equal(run(1.1), 0, 'holds the lane'); assert.ok(run(0.8) > 0, 'shoots again');
