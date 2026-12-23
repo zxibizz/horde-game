@@ -14,11 +14,11 @@ import { initUpdate, home as updateHome } from './kit/update.js';
 import { addIcons } from './kit/icons.js';
 import { $, on, langSheet, settingsSheet, anySheetOpen, closeTopSheet, versionLabel } from './kit/ui.js';
 import { perfStrip } from './kit/perf.js';
-import { makeBattle, PLAYERS, DT, W, GRADES, KIND, KINDS } from './battle.js';
+import { makeBattle, PLAYERS, DT, W, GRADES, KIND, KINDS, HAUL, fits } from './battle.js';
 import { CARDS, SIDES, ARMS, TOP } from './cards.js';
 import { newRun, depart, battleOf, finish, whole, lenOf, further, beaten, onward, HOPS, ARENAS, KINGS, MODS } from './run.js';
 import { el, svg, ROME, kind, taken, modRow, map, dock, track } from './flight.js';
-import { V0, fit, field, screenAt, scene, tell, draw, cardArt, mini, face, modArt, kingArt, kindArt } from './view.js';
+import { V0, fit, field, screenAt, scene, tell, draw, cardArt, mini, face, modArt, kingArt, kindArt, nutArt } from './view.js';
 import { hear, tick } from './sounds.js';
 
 addIcons({
@@ -61,7 +61,7 @@ function begin(o) { S = makeBattle(o); S.bot = bot; acc = 0; scene(S); still = 2
 // behind the title: the middle of somebody's flight
 const SHOW = [['arm.rocket', 'way.fire', 'gun.boom', 'side.oil', 'side.frost', 'blow.split'], ['arm.gun', 'way.ice', 'side.frost', 'blow.burst', 'side.turret', 'drone.wing'], ['arm.grav', 'way.volt', 'side.coil', 'side.pylon', 'blow.hole', 'gun.spin'], ['arm.laser', 'way.fire', 'side.coil', 'side.void', 'blow.cross', 'blow.trail'], ['arm.wave', 'way.ice', 'side.frost', 'side.coil', 'blow.ram', 'gun.twin'], ['arm.saw', 'way.fire', 'side.void', 'blow.back', 'side.frost', 'gun.spin'], ['arm.rail', 'way.volt', 'side.coil', 'blow.shrap', 'side.pylon', 'drone.wing'], ['arm.swarm', 'way.fire', 'side.oil', 'blow.flock', 'side.void', 'gun.boom']];
 function demo() {
-  const n = Math.floor(Math.random() * 1e6), own = SHOW[n % SHOW.length]; begin({ seed: 1 + n, cards: [...own, ...own.filter((c) => !c.startsWith('arm')).slice(0, 3)], stop: { hop: 2, arena: ARENAS[n % 2], threat: ['troll', 'banner', 'mole'][n % 3], danger: 1 } });
+  const n = Math.floor(Math.random() * 1e6), own = SHOW[n % SHOW.length]; begin({ seed: 1 + n, cards: [...own, ...own.filter((c) => !c.startsWith('arm')).slice(0, 3)], stop: { hop: 2, arena: ARENAS[n % 4], threat: ['troll', 'banner', 'mole'][n % 3], danger: 1 } });
   S.demo = 1; S.bot = PLAYERS.good; for (let i = 0; i < 30 * (12 + (n % 20)) && !S.over; i++) once(false);
 }
 function once(loud) {
@@ -74,7 +74,7 @@ function fresh() {
   const list = (k, of) => (query.get(k) || '').split(',').filter((id) => of[id]); run = newRun(seedOf(), trial && query.has('grade') ? clamp(+query.get('grade'), 1, GRADES) : progress.grade, trial ? clamp(+query.get('hop') || 0, 0, HOPS - 1) : 0);
   if (!trial) { log(); return; } run.cards = list('cards', CARDS); run.mods = list('mods', MODS).slice(0, 4); if (KINGS.includes(query.get('king'))) { run.king = query.get('king'); for (const s of run.stops) if (s.king) s.king = run.king; }
   const s = run.stops[0]; const as = query.get('kind'); if (as) delete s.lead; if (KINDS.includes(as) && !s.king) { s.kind = as; if (as === 'rush') s.arena = 'space'; else if (s.arena === 'space') s.arena = ARENAS[0]; } else if (as) { delete s.kind; if (s.arena === 'space') s.arena = ARENAS[0]; }
-  if (s.kind !== 'rush' && ARENAS.includes(query.get('arena'))) s.arena = query.get('arena'); if (KIND[query.get('threat')] && !s.king) s.threat = query.get('threat'); if (s.kind === 'rush' && s.threat === 'mole') s.threat = 'runner';   // no worms in space
+  if (s.kind !== 'rush' && ARENAS.includes(query.get('arena'))) s.arena = query.get('arena'); if (KIND[query.get('threat')] && !s.king) s.threat = query.get('threat'); if (!s.king && !fits(s.threat, s.kind)) s.threat = 'runner';
 }
 // where the flight stands: the fork, the dock, a battle broken off (it begins anew, the same one)
 function go() { if (!run) fresh(); if (run.at === 'dock') toDock(); else if (run.at === 'fight') start(); else toMap(); }
@@ -85,7 +85,7 @@ function toDock() { mode = 'dock'; show('dock'); calm('dock'); dock(run, log, to
 function start() {
   if (!run) fresh(); if (run.at === 'map') depart(run, 0); if (run.at !== 'fight') return; begin(battleOf(run));
   if (trial) for (const at = +query.get('at') || 0; S.t < at && !S.over;) { if (S.pause) PLAYERS.plan(S); PLAYERS.good(S); S.step(); S.ev.length = 0; S.wall = 100; }
-  S.shown = 1; mode = 'play'; hintT = 0; pend = []; $('bossSign').replaceChildren(...(S.habit ? [kingArt(S.habit, 40)] : S.lead ? [face(S.lead, 46, 42)] : [])); $('bossBar').hidden = true; $('pips').replaceChildren(...Array.from({ length: S.waves }, () => el('i'))); muffleMusic(false); show(null); hud(); if (S.kind) { S.cry = { s: t(`kind.${S.kind}`), t: 0 }; later(S.kind); } if (S.pause === 'card') cards();
+  S.shown = 1; mode = 'play'; hintT = 0; pend = []; $('bossSign').replaceChildren(...(S.habit ? [kingArt(S.habit, 40)] : S.lead ? [face(S.lead, 46, 42)] : S.kind === 'duel' ? [face('ace', 52, 40)] : S.kind === 'raid' ? [nutArt(34), el('b', 'num')] : [])); $('bossBar').hidden = true; $('pips').replaceChildren(...Array.from({ length: S.waves }, () => el('i'))); muffleMusic(false); show(null); hud(); if (S.kind) { S.cry = { s: t(`kind.${S.kind}`), t: 0 }; later(S.kind); } if (S.pause === 'card') cards();
 }
 
 // ---------- words: the name of what is coming, and a hint the first time one meets it ----------
@@ -93,7 +93,7 @@ let pend = [], hintT = 0;
 const known = (k) => progress.taught.includes(k), learn = (k) => { if (!known(k)) { progress.taught.push(k); keep(); } };
 const WITH = { shield: 'shield', mole: 'mole', banner: 'banner', hive: 'hive', troll: 'troll', chief: 'chief', queen: 'queen', dome: 'boss' };
 function notice(e) {
-  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { learn(e.k); if (hintK === e.k) hintT = 0; } else if (['vent', 'eaten', 'mute'].includes(e.type)) later(e.type);
+  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { learn(e.k); if (hintK === e.k) hintT = 0; } else if (['vent', 'eaten', 'mute'].includes(e.type) && !e.gas) later(e.type);
 }
 let hintK = ''; const later = (k) => { if (!known(k) && !pend.includes(k) && !S.bot) pend.push(k); };
 function hints(dt) {
@@ -109,7 +109,8 @@ let hudWave = -1;
 function hud() {
   set($('hp'), 'transform', `scaleX(${(S.wall / 100).toFixed(3)})`); $('hpBox').classList.toggle('low', S.wall < 30); set($('xp'), 'transform', `scaleX(${S.fill().toFixed(3)})`); set($('rank'), 'text', `${S.hop + 1}/${run ? lenOf(run) : HOPS}`); $('xpBox').classList.toggle('done', !S.rise && !S.more());
   if (S.wave !== hudWave) { hudWave = S.wave; [...$('pips').children].forEach((e, i) => { e.className = i < S.wave - 1 ? 'on' : i === S.wave - 1 ? 'on now' : ''; }); }
-  $('bossBar').hidden = !S.boss; if (S.boss) set($('bossHp'), 'transform', `scaleX(${Math.max(0, S.boss.hp / S.boss.max).toFixed(3)})`);
+  const raid = S.kind === 'raid'; $('bossBar').hidden = !S.boss && !raid; $('bossBar').classList.toggle('loot', raid);   // of a raid the bar tells how much of the scrap is got
+  if (raid) { set($('bossHp'), 'transform', `scaleX(${(S.loot / HAUL).toFixed(3)})`); set($('bossSign').lastChild, 'text', `${S.loot}/${HAUL}`); } else if (S.boss) set($('bossHp'), 'transform', `scaleX(${Math.max(0, S.boss.hp / S.boss.max).toFixed(3)})`);
 }
 
 // ---------- the cards ----------

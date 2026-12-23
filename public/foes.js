@@ -10,6 +10,10 @@ const foot = (g, X, dx, dy, y, c, w = 5.4) => { limb(g, `M${X * 0.8} ${y} L${X +
 
 const crown = (g, k) => { g.save(); g.scale(k, k); both(g, P('M-20 8 L-25 -14 L-11 -4 L0 -22 L11 -4 L25 -14 L20 8 Q0 14 -20 8Z'), Y1, K, 2.8, 1.3); for (const [X, Y, c] of [[-24, -15, R], [0, -23, '#19c3d6'], [24, -15, R]]) both(g, E(X, Y, 3.8), c, K, 1.8, 0); g.restore(); };
 
+const wheel = (g, X, Y, r, a) => { both(g, E(X, Y, r), '#3b3a5c', K, 2.4, 1); flat(g, E(X, Y, r * 0.5), '#a9b6dc'); line(g, `M${X - cos(a) * r * 0.75} ${Y - sin(a) * r * 0.75} L${X + cos(a) * r * 0.75} ${Y + sin(a) * r * 0.75}`, '#a9b6dc', 2); };
+// a heap of scrap: nuts, plates and pipes
+const heap = (g, X, Y, w, n) => { both(g, wob(X, Y, w, 9, 0.12, n, 0.62), '#7a86a8', K, 2.4, 1.2); for (const [x, y, q] of [[-0.55, -0.2, 0.3], [0.5, -0.24, 0.34], [-0.02, -0.52, 0.38]]) { const p = new Path2D(); for (let i = 0; i < 6; i++) p.lineTo(X + (x + cos(i * PI / 3 + n) * q) * w, Y + (y + sin(i * PI / 3 + n) * q) * w); p.closePath(); both(g, p, '#ffc94a', K, 2, 1); flat(g, E(X + x * w, Y + y * w, q * w * 0.4), '#6b4a2a'); } };
+
 export const FOE = {
   // the many: a mouth on two legs; one, three or stalked eyes
   goblin(g, a, v = 0) {
@@ -79,6 +83,27 @@ export const FOE = {
     for (const [x, y, r] of [[-30, -24, 11], [30, -24, 11], [-11, -13, 13], [12, -14, 12]]) { const s = sin(a + x) * 3; line(g, `M${x * 0.8} -50 L${x + s} ${y}`, K, 6); both(g, E(x + s, y, r, r * 1.15), '#c8f08a', K, 2.4, 0); flat(g, E(x + s, y + 1, r * 0.45, r * 0.55), '#5b9a2e'); flat(g, E(x + s - r * 0.35, y - r * 0.5, r * 0.22), '#fff'); }
     g.save(); g.translate(0, -26); g.scale(1.38, 1.38); FOE.hive(g, a); g.restore(); turn(g, 0, -150 + sin(a) * 4, sin(a) * 0.05, () => crown(g, 1.05));
   },
+  // the convoy of a raid, v — the other way round: a cart of scrap, a hauler with a driver, a safe on wheels. p — the plates left on it
+  cart(g, a, v = 0) {
+    if (v) g.scale(-1, 1); const y = -abs(sin(a * 2)) * 1.6; turn(g, 0, y, 0, () => { heap(g, -2, -25, 15, 1); both(g, P('M-23 -27 H21 L16 -9 H-18Z'), '#a88be8', K, 2.6, 1.3); line(g, 'M-20 -21 H18', '#6d52b8', 2.6); line(g, 'M21 -22 L29 -18', K, 4.4); both(g, E(26, -24, 5), '#fff6b8', K, 2, 0); }); for (const x of [-12, 11]) wheel(g, x, -8, 8, a);
+  },
+  hauler(g, a, v = 0, p = 1) {
+    if (v) g.scale(-1, 1); const y = -abs(sin(a * 2)) * 1.4; turn(g, 0, y, 0, () => { heap(g, -14, -45, 27, 2); both(g, P('M-46 -48 H16 V-14 H-42Z'), '#4aa3a8', K, 3, 1.5); line(g, 'M-30 -46 V-16 M-14 -46 V-16 M2 -46 V-16', '#2b7a82', 3); both(g, P('M16 -62 Q34 -64 41 -46 L46 -30 V-14 H16Z'), '#f08a4b', K, 3, 1.5); both(g, P('M21 -55 Q32 -56 36 -45 L38 -36 H21Z'), '#c9f6ff', K, 2.2, 0); eye(g, 29, -43, 5.6, Y1, K, 0.25); both(g, E(46, -23, 4.6), '#fff6b8', K, 2, 0); if (p > 0) { both(g, B(-44, -37, 58, 22, 4), '#8f9cc8', K, 2.8, 1.4); for (const x of [-38, 8]) for (const q of [-32, -20]) flat(g, E(x, q, 2.2), K); line(g, 'M-28 -19 L-18 -33 M-12 -19 L-2 -33', Y1, 4.4); } }); for (const x of [-34, -11, 30]) wheel(g, x, -10, 10, a);
+  },
+  vault(g, a, v = 0, p = 3) {
+    if (v) g.scale(-1, 1); const y = -abs(sin(a * 2)) * 1.2; both(g, B(-58, -22, 116, 21, 10), '#4a4668', K, 3, 1); for (let i = 0; i < 5; i++) wheel(g, -44 + i * 22, -11, 8, a);
+    turn(g, 0, y, 0, () => { both(g, B(-52, -88, 100, 68, 9), '#ffc94a', K, 3.4, 1.7); line(g, 'M-44 -80 H40 M-44 -28 H40', '#c98a1e', 3); both(g, E(-6, -54, 25), '#ffe08a', K, 3, 1.4); both(g, E(-6, -54, 16), '#d99a2b', K, 2.4, 1); for (let i = 0; i < 4; i++) turn(g, -6, -54, i * PI / 4 + a * 0.12, () => line(g, 'M-13 0 H13', K, 3.4)); flat(g, E(-6, -54, 4.4), Y1);
+      both(g, E(48, -36, 6), '#fff6b8', K, 2.2, 0); both(g, P('M-14 -88 V-96 H6 V-88Z'), '#8f9cc8', K, 2.6); eye(g, -4, -101, 7, '#fff6b8', '#c0205a', 0.25);
+      for (const [n, d] of [[1, B(-58, -92, 24, 76, 5)], [2, B(28, -92, 25, 76, 5)], [3, B(-36, -44, 66, 28, 5)]]) if (p >= n) { both(g, d, '#8391bb', K, 3, 1.5); const [X, Y] = [[-46, -54], [40, -54], [-3, -30]][n - 1]; line(g, n < 3 ? `M${X - 6} ${Y - 20} L${X + 6} ${Y - 8} M${X - 6} ${Y + 2} L${X + 6} ${Y + 14}` : `M${X - 20} ${Y + 7} L${X - 8} ${Y - 7} M${X + 4} ${Y + 7} L${X + 16} ${Y - 7}`, R, 5); } });
+  },
+  // the one of a duel: a fighter with a lone rider under glass and a gun at its belly
+  ace(g, a) {
+    turn(g, 0, -40, sin(a) * 0.07, () => {
+      for (const s of [-1, 1]) { both(g, P(`M${s * 26} -6 L${s * 58} -26 L${s * 63} 4 L${s * 34} 14Z`), R, K, 3, 1.5); line(g, `M${s * 38} -7 L${s * 55} -14`, '#ffb09a', 3.4); both(g, B(s * 58 - 5, -14, 10, 34, 4), '#5d6f9c', K, 2.6, 1.2); flat(g, E(s * 58, 21, 4 + sin(a * 2) * 1, 6), '#8ff0ff'); }
+      both(g, P('M-22 -14 Q-24 -52 0 -52 Q24 -52 22 -14Z'), 'rgba(170,240,255,.75)', K, 3, 1); both(g, E(0, -22, 14, 13), '#7fd650', K, 2.6, 1.2); eye(g, 0, -26, 8, '#fff6b8', '#c0205a'); line(g, 'M-11 -35 Q0 -28 11 -35', K, 3.6); both(g, P('M-15 -34 Q0 -46 15 -34 Q8 -40 0 -40 Q-8 -40 -15 -34Z'), R, K, 2); line(g, 'M-15 -40 Q-12 -48 -5 -49', '#fff', 3.2);
+      both(g, P('M-42 -4 Q-38 -18 0 -18 Q38 -18 42 -4 Q36 16 0 18 Q-36 16 -42 -4Z'), '#4d4a78', K, 3.2, 1.7); for (const x of [-30, -15, 15, 30]) flat(g, E(x, -4 + abs(x) * 0.08, 3.4), Y1); both(g, P('M-9 10 H9 L6 27 H-6Z'), '#5d6f9c', K, 2.8, 1.2); both(g, E(0, 27, 7, 4.4), '#ff4f8a', K, 2.2, 0);
+    });
+  },
   // the brute: four arms and a hide of plates, which come off one by one
   troll(g, a, v = 0, p = 2) {
     const s = sin(a), f = ['#35b6b4', '#5a9be0'][v], d = ['#1f8488', '#3a6fb4'][v]; for (const q of [PI, 0]) { const X = q ? -16 : 16; foot(g, X, sin(a + q) * 6, -max(0, cos(a + q)) * 7, -28, f, 12); }
@@ -124,5 +149,5 @@ export const carrier = (g, i) => {
   both(g, P('M-26 -40 Q-24 -72 0 -72 Q24 -72 26 -40Z'), '#8ef0b0', K, 2.8, 1.3); flat(g, E(-9, -60, 6, 4, -0.6), '#e4fff0'); line(g, 'M-9 -71 L-12 -42 M9 -71 L12 -42', K, 2.4);
   both(g, P('M-58 -26 Q-40 -46 0 -46 Q40 -46 58 -26 Q38 -6 0 -6 Q-38 -6 -58 -26Z'), '#7a68b8', K, 3.2, 1.6); line(g, 'M-50 -25 Q0 -12 50 -25', K, 2.4); both(g, E(0, -9, 24, 6.5), '#a9ffd0', K, 2.6, 0); for (const [j, x] of [-40, -22, 0, 22, 40].entries()) both(g, E(x, -31 + abs(x) * 0.08, 4.4), (j + i) % 2 ? Y1 : '#ff7ad0', K, 1.7, 0);
 };
-export const TALL = { goblin: 50, runner: 54, saucer: 54, bomber: 84, shield: 72, mole: 58, banner: 84, hive: 98, troll: 134, nest: 66, rock: 38, boulder: 72, chief: 146, queen: 164, boss: 172 };
-export const HUE = { goblin: '#7fd650', runner: '#f2703f', saucer: '#b07bf2', bomber: '#ffd23f', shield: '#4d7ddb', mole: '#c9785a', banner: '#ff6f8f', hive: '#e0559f', troll: '#35b6b4', nest: '#c2477f', rock: '#9a8fb8', boulder: '#8a7aa6', chief: '#ff6f8f', queen: '#e0559f', boss: '#8f56d6' };
+export const TALL = { goblin: 50, runner: 54, saucer: 54, bomber: 84, shield: 72, mole: 58, banner: 84, hive: 98, troll: 134, nest: 66, rock: 38, boulder: 72, cart: 48, hauler: 72, vault: 106, ace: 92, chief: 146, queen: 164, boss: 172 };
+export const HUE = { goblin: '#7fd650', runner: '#f2703f', saucer: '#b07bf2', bomber: '#ffd23f', shield: '#4d7ddb', mole: '#c9785a', banner: '#ff6f8f', hive: '#e0559f', troll: '#35b6b4', nest: '#c2477f', rock: '#9a8fb8', boulder: '#8a7aa6', cart: '#a88be8', hauler: '#4aa3a8', vault: '#ffc94a', ace: '#f0503c', chief: '#ff6f8f', queen: '#e0559f', boss: '#8f56d6' };

@@ -175,14 +175,14 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (KIND[e.k].lead || KIND[e.k].boss && !S.e.some((p) => KIND[p.k].boss && !p.dead)) { ev('bossdead', { x, y }); finale(); }
   }
   // the last of what kept them here is gone: so are they, one after another
-  function finale() { S.done = 1; queue = []; let i = 0; each((p) => { p.dig = p.come = 0; at(0.4 + i++ * 0.05, () => hurt(p, 1e7, 'field', { boom: 1 })); }); }
+  function finale() { S.done = 1; queue = []; let i = 0; each((p) => { p.dig = p.come = 0; at(0.4 + i++ * 0.05, () => { if (up(p)) hurt(p, 1e7, 'field', { boom: 1 }); else p.dead ||= 0.001; }); }); }
   const crack = (e) => { if (S.t - (e.cracked ?? -9) < 0.45) return; e.cracked = S.t; e.dome--; ev('crack', { x: e.x, y: e.y, n: e.dome }); if (e.dome <= 0) { e.dome = 0; e.soft = 4.5; e.stagger = 3; ev('open', { x: e.x, y: e.y }); } };
   const ready = (e, t = 0.7) => { if (S.t < e.wait) return false; e.wait = S.t + t; return true; };
   const told = (name, e) => { S.stat.react[name]++; ev('react', { name, x: e.x, y: e.y }); };
   const steady = (e) => KIND[e.k].boss || KIND[e.k].lead || KIND[e.k].still || S.e.some((b) => KIND[b.k].aura && !b.dead && up(b) && !(b.ice > 0) && b !== e && hyp(b.x - e.x, b.y - e.y) < KIND[b.k].aura);   // under a banner nobody is slowed, held or frozen
   // n units back along (dx, dy); far enough, and he leaves the ground
   function push(e, n, dx = 0, dy = 1) {
-    const K = KIND[e.k]; if (K.boss || K.lead || K.still || !up(e) || e.dead) return; const q = (K.big ? 0.12 : 26 / (12 + e.r)) * (steady(e) ? 0.4 : 1) * (e.oil > 0 ? 1.6 : 1) * (icy && !K.air ? 1.4 : 1) * n, l = hyp(dx, dy) || 1;
+    const K = KIND[e.k]; if (K.boss || K.lead || K.still || K.loot || !up(e) || e.dead) return; const q = (K.big ? 0.12 : 26 / (12 + e.r)) * (steady(e) ? 0.4 : 1) * (e.oil > 0 ? 1.6 : 1) * (icy && !K.air ? 1.4 : 1) * n, l = hyp(dx, dy) || 1;
     e.kx += dx / l * q * 6; e.ky += dy / l * q * 6; if (q > 20 && !K.air && !(e.ice > 0)) { e.fly = 0.5; e.spin = dx < 0 ? -1 : 1; }
   }
   const stun = (e, t) => { if (!steady(e)) e.stun = Math.max(e.stun, KIND[e.k].big ? t * 0.5 : t); };
@@ -679,7 +679,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     let v = K.v * go * (e.slow > 0 ? 0.58 : 1) * (e.held > S.t ? 0.15 : 1) * (e.held2 > S.t ? 0.4 : 1) * (e.mired > S.t && !K.boss ? (steady(e) ? 0.6 : Q.thick) : 1) * (e.fast ? 1.45 : 1) * (inRiver(e) && !icy ? 0.45 : 1) * (raid ? 1 : round ? 0.92 : e.y > 450 && !K.rock ? 2.1 : rush && !K.rock ? 1.3 : 1.08);
     if (K.still) return; if (e.k === 'ace') { ace(e, dt); return; } if (K.lead) v *= leader(e, dt);
     if (raid) {   // by and away; those who walk along keep the pace of the wagons
-      if (!K.loot) v *= 34 / K.v; e.x += e.way * v * dt; e.y += clamp(e.lane - e.y, -34 * dt, 34 * dt); e.mv = v / K.v; e.ph += dt * 7 * Math.min(2.2, e.mv + 0.1) * Math.sqrt(K.v / 33);
+      if (!K.loot) v *= 34 / K.v; e.x += e.way * v * dt; e.y = clamp(e.y + clamp(e.lane - e.y, -34 * dt, 34 * dt), 50, 440); e.mv = v / K.v; e.ph += dt * 7 * Math.min(2.2, e.mv + 0.1) * Math.sqrt(K.v / 33);
       if ((e.x - MID) * e.way > MID + K.r + 6) { e.dead = 0.001; if (!S.done) S.xp += K.xp * 0.6; if (K.loot) { S.lost += K.loot; ev('fled', { x: MID + e.way * (MID - 30), y: e.y, n: K.loot }); } } return;
     }
     if (e.dig > 0) { const [ux, uy] = to(e); e.x += ux * 62 * dt; e.y += uy * 62 * dt; e.ph += dt * 8; e.mv = 1; if (dist(e) < (round ? 125 : 128)) { e.dig = 0; e.stun = 0.5; ev('emerge', { x: e.x, y: e.y }); } return; }

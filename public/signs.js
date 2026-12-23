@@ -1,6 +1,6 @@
 // The signs of the flight, in a box of 50 by 50 around (0, 0): modules, habits of the king, scrap, danger, the planets on the way.
 import { E, B, P, flat, line, wob, star, turn, both, sin, cos, PI } from './pen.js';
-import { K, R, Y1, V, C, GR } from './foes.js';
+import { K, R, Y1, V, C, GR, FOE } from './foes.js';
 import { ICON, hole, keg, fire } from './men.js';
 const at = (g, x, y, f, k = 1, r = 0) => turn(g, x, y, r, () => f(g), k), rocket = ICON.rocket0;
 const cross = (g, r = 19) => { for (const [c, w] of [['#fff', 8.6], [R, 5]]) line(g, `M${-r * 0.72} ${r * 0.72} L${r * 0.72} ${-r * 0.72}`, c, w); };
@@ -29,13 +29,15 @@ export const HABIT = {
 };
 // a planet on the way: known ones by their kind, the rest are dark
 export const planet = (g, k) => {
-  const [a, b, c] = { valley: ['#5cc08a', '#3a9a8b', '#46b6ea'], lava: ['#6a4058', '#45304e', '#ff8a2b'], space: ['#9a8fb8', '#74698f', '#59d8f0'] }[k] || ['#7d74b8', '#6a61a4', '#8f86c8']; both(g, E(0, 0, 18), a, K, 2.8, 1.5); g.save(); g.clip(E(0, 0, 16.6)); flat(g, wob(-7, -6, 8, 8, 0.15, 1), b); flat(g, wob(8, 8, 9, 8, 0.15, 3), b); line(g, 'M-20 4 Q-6 -3 3 3 T22 -3', c, k ? 4.6 : 3); g.restore();
+  const [a, b, c] = { valley: ['#5cc08a', '#3a9a8b', '#46b6ea'], lava: ['#6a4058', '#45304e', '#ff8a2b'], ice: ['#b9dcf5', '#8fb6dd', '#fff'], swamp: ['#6b7d4c', '#46583f', '#8f6fd6'], space: ['#9a8fb8', '#74698f', '#59d8f0'] }[k] || ['#7d74b8', '#6a61a4', '#8f86c8']; both(g, E(0, 0, 18), a, K, 2.8, 1.5); g.save(); g.clip(E(0, 0, 16.6)); flat(g, wob(-7, -6, 8, 8, 0.15, 1), b); flat(g, wob(8, 8, 9, 8, 0.15, 3), b); line(g, 'M-20 4 Q-6 -3 3 3 T22 -3', c, k ? 4.6 : 3); g.restore();
 };
 // the kinds of battle: a ship between stones, a beacon beset from all sides, a nest in the sights
 export const KINDART = {
   rush(g) { for (const [x, y, q] of [[-15, -9, 7.5], [16, 5, 6], [13, -16, 4]]) both(g, wob(x, y, q, 7, 0.14, x), '#9a8fb8', K, 2.2, 1.2); line(g, 'M-6 20 V24 M6 20 V24 M-16 8 V16 M22 16 V22', '#fff', 2.6); at(g, 1, 3, rocket, 1.02, 0); },
   ring(g) { for (let i = 0; i < 6; i++) turn(g, 0, 2, i * PI / 3 + PI / 6, () => both(g, P('M0 -13 L-5.4 -22 H5.4Z'), R, K, 1.8, 0)); turn(g, 0, 6, 0, () => beacon(g, 0.36)); },
   nest(g) { both(g, P('M-17 13 Q-21 -7 0 -13 Q21 -7 17 13 Q0 19 -17 13Z'), '#c2477f', K, 2.6, 1.2); both(g, E(0, 2, 7, 6), '#3a1440', K, 2, 0); for (const [x, y] of [[-11, 7], [11, 7], [-7, -6], [8, -6]]) both(g, E(x, y, 2.8), Y1, K, 1.4, 0); const p = new Path2D(); p.arc(0, 1, 20, 0, PI * 2); line(g, p, '#fff', 3.4); line(g, 'M0 -24 V-15 M0 17 V26 M-25 1 H-16 M16 1 H25', '#fff', 4); },
+  raid(g) { turn(g, -1, 21, 0, () => FOE.hauler(g, 0.6, 0, 0), 0.52); line(g, 'M-24 24 H24', '#fff', 3.4); turn(g, 15, -15, 0.2, () => nut(g), 0.5); },
+  duel(g) { turn(g, 0, 11, 0, () => FOE.ace(g, 0), 0.36); for (const s of [-1, 1]) line(g, `M${s * 12} -21 H${s * 23} V-10 M${s * 12} 23 H${s * 23} V12`, '#fff', 3.8); },
 };
 // the beacon itself, its foot at (0, 14) of k: a mast with a lamp and a dish
 export function beacon(g, k = 1) { turn(g, 0, 14 * k, 0, () => {

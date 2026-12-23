@@ -3,7 +3,7 @@
 import { t } from './kit/i18n.js';
 import { $ } from './kit/ui.js';
 import { CARDS, TOP } from './cards.js';
-import { MODS, FIX, lenOf, markOf, MEND, deckOf, price, buy, mendable, fix, restock, wider, widen, sell, worth, leave, depart } from './run.js';
+import { MODS, paid, FIX, lenOf, markOf, MEND, deckOf, price, buy, mendable, fix, restock, wider, widen, sell, worth, leave, depart } from './run.js';
 import { cardArt, face, modArt, kingArt, nutArt, skullArt, planetArt, arenaArt, kindArt } from './view.js';
 import { tick, deal } from './sounds.js';
 
@@ -28,7 +28,7 @@ export function map(run, go) {
     const mod = MODS[s.gift], boss = s.threat === 'boss', who = s.lead || s.threat, b = el('button', `stop d${s.danger}${s.kind ? ' odd' : s.lead ? ' lead' : ''}`,
       el('span', 'view', arenaArt(s.arena, 104, 210), s.kind ? kindArt(s.kind, 88) : face(who, s.lead ? 92 : 74, s.lead ? 88 : 72)),
       el('span', 'what', el('b', '', t(s.kind ? `kind.${s.kind}` : `foe.${who}`)), el('span', 'where', s.kind || s.lead ? `${t(`foe.${s.threat}`)} · ${t(`arena.${s.arena}`)}` : t(`arena.${s.arena}`)), el('small', '', boss ? t(`king.${run.king}.d`) : t(s.kind ? `kind.${s.kind}.d` : s.lead ? `foe.${s.lead}.d` : `arena.${s.arena}.d`)),
-        el('span', 'risk', ...Array.from({ length: 3 }, (_, j) => { const c = skullArt(20); if (j >= s.danger) c.className = 'no'; return c; }), s.scrap ? coins(`+${s.scrap * (run.mods.includes('greed') ? 2 : 1)}`) : null)),
+        el('span', 'risk', ...Array.from({ length: 3 }, (_, j) => { const c = skullArt(20); if (j >= s.danger) c.className = 'no'; return c; }), s.scrap ? coins(`+${[...new Set(paid(s))].map((n) => n * (run.mods.includes('greed') ? 2 : 1)).join('…')}`) : null)),
       s.gift ? el('span', 'gift', mod ? modArt(s.gift, 36) : s.gift === 'card' ? svg('cards') : svg('wrench'), el('span', '', el('b', '', mod ? t(`mod.${s.gift}`) : t(`gift.${s.gift}`)), mod ? el('small', '', t(`mod.${s.gift}.d`)) : null)) : null);
     b.style.animationDelay = `${i * 80}ms`; b.onclick = () => { if (!depart(run, i)) return; tick(); go(); }; return b;
   }));
