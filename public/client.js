@@ -16,7 +16,7 @@ import { $, on, langSheet, settingsSheet, anySheetOpen, closeTopSheet, versionLa
 import { perfStrip } from './kit/perf.js';
 import { makeBattle, PLAYERS, DT, W, GRADES, KIND, KINDS } from './battle.js';
 import { CARDS, SIDES, ARMS, TOP } from './cards.js';
-import { newRun, depart, battleOf, finish, whole, HOPS, ARENAS, KINGS, MODS } from './run.js';
+import { newRun, depart, battleOf, finish, whole, lenOf, further, beaten, onward, HOPS, ARENAS, KINGS, MODS } from './run.js';
 import { el, svg, ROME, kind, taken, modRow, map, dock, track } from './flight.js';
 import { V0, fit, field, screenAt, scene, tell, draw, cardArt, mini, face, modArt, kingArt, kindArt } from './view.js';
 import { hear, tick } from './sounds.js';
@@ -73,7 +73,7 @@ const seedOf = () => (query.has('seed') ? +query.get('seed') : 1 + Math.floor(Ma
 function fresh() {
   const list = (k, of) => (query.get(k) || '').split(',').filter((id) => of[id]); run = newRun(seedOf(), trial && query.has('grade') ? clamp(+query.get('grade'), 1, GRADES) : progress.grade, trial ? clamp(+query.get('hop') || 0, 0, HOPS - 1) : 0);
   if (!trial) { log(); return; } run.cards = list('cards', CARDS); run.mods = list('mods', MODS).slice(0, 4); if (KINGS.includes(query.get('king'))) { run.king = query.get('king'); for (const s of run.stops) if (s.king) s.king = run.king; }
-  const s = run.stops[0]; const as = query.get('kind'); if (KINDS.includes(as) && !s.king) { s.kind = as; if (as === 'rush') s.arena = 'space'; else if (s.arena === 'space') s.arena = ARENAS[0]; } else if (as) { delete s.kind; if (s.arena === 'space') s.arena = ARENAS[0]; }
+  const s = run.stops[0]; const as = query.get('kind'); if (as) delete s.lead; if (KINDS.includes(as) && !s.king) { s.kind = as; if (as === 'rush') s.arena = 'space'; else if (s.arena === 'space') s.arena = ARENAS[0]; } else if (as) { delete s.kind; if (s.arena === 'space') s.arena = ARENAS[0]; }
   if (s.kind !== 'rush' && ARENAS.includes(query.get('arena'))) s.arena = query.get('arena'); if (KIND[query.get('threat')] && !s.king) s.threat = query.get('threat'); if (s.kind === 'rush' && s.threat === 'mole') s.threat = 'runner';   // no worms in space
 }
 // where the flight stands: the fork, the dock, a battle broken off (it begins anew, the same one)
@@ -85,13 +85,13 @@ function toDock() { mode = 'dock'; show('dock'); calm('dock'); dock(run, log, to
 function start() {
   if (!run) fresh(); if (run.at === 'map') depart(run, 0); if (run.at !== 'fight') return; begin(battleOf(run));
   if (trial) for (const at = +query.get('at') || 0; S.t < at && !S.over;) { if (S.pause) PLAYERS.plan(S); PLAYERS.good(S); S.step(); S.ev.length = 0; S.wall = 100; }
-  S.shown = 1; mode = 'play'; hintT = 0; pend = []; $('bossSign').replaceChildren(...(S.habit ? [kingArt(S.habit, 40)] : [])); $('bossBar').hidden = true; $('pips').replaceChildren(...Array.from({ length: S.waves }, () => el('i'))); muffleMusic(false); show(null); hud(); if (S.kind) { S.cry = { s: t(`kind.${S.kind}`), t: 0 }; later(S.kind); } if (S.pause === 'card') cards();
+  S.shown = 1; mode = 'play'; hintT = 0; pend = []; $('bossSign').replaceChildren(...(S.habit ? [kingArt(S.habit, 40)] : S.lead ? [face(S.lead, 46, 42)] : [])); $('bossBar').hidden = true; $('pips').replaceChildren(...Array.from({ length: S.waves }, () => el('i'))); muffleMusic(false); show(null); hud(); if (S.kind) { S.cry = { s: t(`kind.${S.kind}`), t: 0 }; later(S.kind); } if (S.pause === 'card') cards();
 }
 
 // ---------- words: the name of what is coming, and a hint the first time one meets it ----------
 let pend = [], hintT = 0;
 const known = (k) => progress.taught.includes(k), learn = (k) => { if (!known(k)) { progress.taught.push(k); keep(); } };
-const WITH = { shield: 'shield', mole: 'mole', banner: 'banner', hive: 'hive', troll: 'troll', dome: 'boss' };
+const WITH = { shield: 'shield', mole: 'mole', banner: 'banner', hive: 'hive', troll: 'troll', chief: 'chief', queen: 'queen', dome: 'boss' };
 function notice(e) {
   if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { learn(e.k); if (hintK === e.k) hintT = 0; } else if (['vent', 'eaten', 'mute'].includes(e.type)) later(e.type);
 }
@@ -107,7 +107,7 @@ function hints(dt) {
 const set = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; if (k === 'text') el.textContent = v; else el.style[k] = v; } };
 let hudWave = -1;
 function hud() {
-  set($('hp'), 'transform', `scaleX(${(S.wall / 100).toFixed(3)})`); $('hpBox').classList.toggle('low', S.wall < 30); set($('xp'), 'transform', `scaleX(${S.fill().toFixed(3)})`); set($('rank'), 'text', `${S.hop + 1}/${HOPS}`); $('xpBox').classList.toggle('done', !S.rise && !S.more());
+  set($('hp'), 'transform', `scaleX(${(S.wall / 100).toFixed(3)})`); $('hpBox').classList.toggle('low', S.wall < 30); set($('xp'), 'transform', `scaleX(${S.fill().toFixed(3)})`); set($('rank'), 'text', `${S.hop + 1}/${run ? lenOf(run) : HOPS}`); $('xpBox').classList.toggle('done', !S.rise && !S.more());
   if (S.wave !== hudWave) { hudWave = S.wave; [...$('pips').children].forEach((e, i) => { e.className = i < S.wave - 1 ? 'on' : i === S.wave - 1 ? 'on now' : ''; }); }
   $('bossBar').hidden = !S.boss; if (S.boss) set($('bossHp'), 'transform', `scaleX(${Math.max(0, S.boss.hp / S.boss.max).toFixed(3)})`);
 }
@@ -160,7 +160,7 @@ function show(id) { for (const s of ['home', 'map', 'dock', 'pause', 'choose', '
 // a flight that waits: go on with it, or give it up (with a second tap) and choose the stage again
 let sure = false;
 function homeWords() {
-  const r = trial ? null : progress.run; $('playWord').textContent = t(r ? 'resume' : 'play'); $('btnNew').hidden = !r; $('btnNew').textContent = t(sure ? 'fresh.sure' : 'fresh'); $('btnNew').classList.toggle('sure', sure); $('waits').hidden = !r; if (r) $('waits').replaceChildren(`${t('stage')} ${r.grade}`, el('span', 'num', `${r.hop + 1}/${HOPS}`), svg('heart'), el('span', 'num', String(r.hull)));
+  const r = trial ? null : progress.run; $('playWord').textContent = t(r ? 'resume' : 'play'); $('btnNew').hidden = !r; $('btnNew').textContent = t(sure ? 'fresh.sure' : 'fresh'); $('btnNew').classList.toggle('sure', sure); $('waits').hidden = !r; if (r) $('waits').replaceChildren(`${t('stage')} ${r.grade}`, el('span', 'num', `${r.hop + 1}/${lenOf(r)}`), svg('heart'), el('span', 'num', String(r.hull)));
   $('stageRow').hidden = !!r || progress.open < 2; $('stageN').textContent = `${t('stage')} ${progress.grade}`; $('btnLess').disabled = progress.grade <= 1; $('btnMore').disabled = progress.grade >= progress.open;
 }
 function home() { mode = 'home'; sure = false; run = trial ? null : progress.run; muffleMusic(false); show('home'); homeWords(); demo(); S.shown = 1; updateHome(); }
@@ -174,15 +174,15 @@ function resume() { if (mode !== 'pause') return; mode = 'play'; show(null); las
 function after() { if (!run || run.at !== 'fight') return; finish(run, S); log(); if (run.at === 'dock') toDock(); else end(); }
 // the end of a flight: how far it came, what did the work, and what was built
 function end() {
-  mode = 'end'; const won = run.at === 'won', up = won && run.grade === progress.open && progress.open < GRADES && !trial; if (up) { progress.open++; keep(); } if (!won) muffleMusic(true);
-  $('endWord').textContent = t(won ? 'won' : 'lost'); $('end').classList.toggle('won', won); $('endStage').textContent = `${t('stage')} ${run.grade}`; $('endTrack').replaceChildren(...track(run, won ? HOPS : run.hop));
+  mode = 'end'; const won = beaten(run), up = won && run.grade === progress.open && progress.open < GRADES && !trial; if (up) { progress.open++; keep(); } if (!won) muffleMusic(true);
+  $('endWord').textContent = t(won ? 'won' : 'lost'); $('end').classList.toggle('won', won); $('endStage').textContent = `${t('stage')} ${run.grade}`; $('endTrack').replaceChildren(...track(run, run.at === 'won' ? lenOf(run) : run.hop));
   const by = {}; for (const [k, v] of Object.entries(run.by)) { const own = [...ARMS, 'drone', 'way'].includes(k) || S.sides.some((h) => h?.k === k) ? k : 'field'; by[own] = (by[own] || 0) + v; }
   const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1, rows = Object.entries(by).filter(([, v]) => v / sum > 0.015).sort((a, b) => b[1] - a[1]).slice(0, 6), top = rows[0]?.[1] || 1, way = S.deck.way, name = (k) => t(k === 'way' ? `c.way.${way}` : `who.${k}`), pic = (k, s = 34) => (SIDES.includes(k) ? face(k, s, s * 1.1) : mini(k === 'way' ? way : k, s));
   // what was built: the summit gives it its name, or else the way and the line that has gone the furthest; and the two that did the most together
   const crown = S.deck.top, chief = S.deck.chief(), got = crown || chief || (way ? `way.${way}` : `arm.${S.arm}`), two = rows.slice(0, 2);
   $('endBuild').hidden = !got; if (got) { $('endBuild').className = crown ? 'gold' : ''; $('endBuild').replaceChildren(cardArt(got, 76, 68, crown ? 1 : S.deck.lv(got)), el('span', '', el('b', '', crown ? t(`c.${crown}`) : [t(`c.arm.${S.arm}`) + (S.mix && S.mix !== 'pure' ? ` + ${t(`c.arm.${S.mix}`)}` : ''), way && t(`c.way.${way}`), chief && t(`c.${chief}`)].filter(Boolean).join(' · ')), two.length > 1 ? el('small', '', `${name(two[0][0])} + ${name(two[1][0])} — ${Math.round((two[0][1] + two[1][1]) / sum * 100)}% ${t('damage')}`) : null)); }
   $('endRows').replaceChildren(...rows.map(([k, v]) => { const bar = el('i'); bar.style.transform = `scaleX(${(v / top).toFixed(3)})`; return el('li', '', pic(k), el('span', '', name(k), el('u', '', bar)), el('b', 'num', `${Math.round(v / sum * 100)}%`)); }));
-  $('endGot').replaceChildren(...run.mods.map((id) => { const e = el('span', 'got mod', modArt(id, 36)); e.title = t(`mod.${id}`); return e; }), ...taken(S.deck, 36)); $('nextWord').textContent = up ? `${t('stage')} ${run.grade + 1}` : t('again'); $('btnNext').onclick = () => { if (up) { progress.grade = progress.open; keep(); } run = null; go(); }; show('end');
+  $('endGot').replaceChildren(...run.mods.map((id) => { const e = el('span', 'got mod', modArt(id, 36)); e.title = t(`mod.${id}`); return e; }), ...taken(S.deck, 36)); const next = won && run.grade < progress.open; $('btnFar').hidden = !further(run); $('btnFar').onclick = () => { if (!onward(run)) return; log(); tick(); toDock(); }; $('nextWord').textContent = next ? `${t('stage')} ${run.grade + 1}` : t('again'); $('btnNext').onclick = () => { if (next) { progress.grade = run.grade + 1; keep(); } run = null; go(); }; show('end');
 }
 on('btnPlay', () => go()); on('btnMapHome', home); on('btnDockHome', home); on('btnPause', pause); on('btnResume', resume); on('btnHome', home); on('btnEndHome', home);
 const langs = langSheet({ beforeReload: keep }), sets = settingsSheet(settings, { save: () => save(SET_KEY, settings), music: true });

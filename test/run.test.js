@@ -1,7 +1,7 @@
 // The flight's rules: node --test test/run.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, widen, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, SLOTS, MEND } from '../public/run.js';
+import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, widen, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, MORE, SLOTS, MEND, LEADS, lenOf, markOf, further, beaten, onward } from '../public/run.js';
 import { makeBattle, KINDS } from '../public/battle.js';
 import { fly } from './fly.js';
 import en from '../public/lang/en.js';
@@ -10,10 +10,10 @@ import en from '../public/lang/en.js';
 const won = (run, over = 'won', hull = run.hull) => { const S = makeBattle(battleOf(run)); if (S.pause) S.pick(0); S.over = over; S.wall = hull; return S; };
 const docked = (seed, o = {}) => { const run = Object.assign(newRun(seed), o); depart(run, 0); finish(run, won(run)); return run; };
 
-test('a flight goes through six stops to the king; the same seed is the same flight', () => {
+test('a flight goes through nine stops to the king; the same seed is the same flight', () => {
   const a = newRun(5), b = newRun(5); assert.deepEqual(a, b); assert.ok(KINGS.includes(a.king));
   for (let hop = 0; hop < HOPS; hop++) {
-    assert.equal(a.hop, hop); assert.equal(a.at, 'map'); assert.equal(a.stops.length, hop === HOPS - 1 ? 1 : hop ? 3 : 2); assert.equal(new Set(a.stops.map((s) => s.danger)).size, a.stops.length);
+    assert.equal(a.hop, hop); assert.equal(a.at, 'map'); assert.equal(a.stops.length, hop === HOPS - 1 ? 1 : !hop || LEADS[hop] ? 2 : 3); assert.equal(new Set(a.stops.map((s) => s.danger)).size, a.stops.length);
     if (hop === HOPS - 1) assert.equal(a.stops[0].king, a.king); assert.equal(leave(a), false); assert.ok(depart(a, 0)); assert.equal(depart(a, 0), false); finish(a, won(a)); if (hop < HOPS - 1) { assert.equal(a.at, 'dock'); leave(a); }
   }
   assert.equal(a.at, 'won'); assert.equal(a.path.length, HOPS);
@@ -22,12 +22,36 @@ test('a flight goes through six stops to the king; the same seed is the same fli
 test('the fork offers other kinds of battle: one of each, or one beside two ordinary', () => {
   for (let seed = 1; seed < 30; seed++) {
     const a = newRun(seed); for (let hop = 0; hop < HOPS; hop++) {
-      const k = a.stops.map((s) => s.kind).filter(Boolean); assert.equal(k.length, [0, 3, 1, 3, 1, 0][hop]); assert.equal(new Set(k).size, k.length); assert.ok(k.every((v) => KINDS.includes(v)));
+      const k = a.stops.map((s) => s.kind).filter(Boolean); assert.equal(k.length, [0, 3, 0, 1, 3, 0, 1, 3, 0][hop]); assert.equal(new Set(k).size, k.length); assert.ok(k.every((v) => KINDS.includes(v)));
       for (const s of a.stops) { assert.equal(s.arena === 'space', s.kind === 'rush'); assert.ok(!(s.kind === 'rush' && s.threat === 'mole')); } assert.deepEqual(whole(JSON.parse(JSON.stringify(a))), a);
       depart(a, hop % a.stops.length); assert.equal(battleOf(a).stop.kind, a.stop.kind); finish(a, won(a)); if (a.at === 'dock') leave(a);
     }
   }
   const b = newRun(3, 1, 1); for (const o of [{ kind: 'no.such' }, { kind: 'rush', arena: 'lava' }, { kind: 'ring', arena: 'space' }, { kind: undefined, arena: 'space' }]) assert.equal(whole({ ...b, stops: [{ ...b.stops[0], ...o }] }), null);
+});
+
+test('an act ends with a chief: he comes on either road, and with him dead the battle is won', () => {
+  for (let seed = 1; seed < 12; seed++) for (const hop of [2, 5]) {
+    const run = newRun(seed, 1, hop); assert.equal(markOf(run, hop), 'lead'); assert.deepEqual(run.stops.map((s) => s.lead), [LEADS[hop], LEADS[hop]]); assert.notEqual(run.stops[0].arena, run.stops[1].arena); assert.notEqual(run.stops[0].threat, run.stops[1].threat); assert.deepEqual(run.stops.map((s) => s.danger).sort(), [1, 3]);
+    assert.ok(MODS[run.stops.find((s) => s.danger === 3).gift]); assert.deepEqual(whole(JSON.parse(JSON.stringify(run))), run);
+  }
+  for (const hop of [2, 5]) {
+    const run = newRun(4, 1, hop); depart(run, 0); const S = makeBattle({ ...battleOf(run), cards: ['arm.gun', 'way.fire', 'mix.pure'] }); let e = null, xs = new Set();
+    for (let i = 0; i < 30 * 200 && !S.over; i++) { if (S.pause) S.pick(0); S.wall = 100; S.step(); e ||= S.boss; if (e && !e.dead) { xs.add(Math.sign(Math.round((e.x - 195) / 60))); if (S.wt > 28) e.hp = 1; if (S.wt > 28 && S.charge >= 1) S.tap(e.x, e.y); } }
+    assert.equal(e.k, LEADS[hop]); assert.equal(S.over, 'won'); assert.ok(e.dead); assert.ok(xs.has(1) && xs.has(-1), 'he does not stand still');
+  }
+});
+
+test('the king beaten, one may go home or after the signal: three more stops, another king, and the victory stays', () => {
+  const run = newRun(7, 1, HOPS - 1), was = run.king; assert.equal(onward(run), false); depart(run, 0); finish(run, won(run)); assert.equal(run.at, 'won'); assert.ok(further(run) && beaten(run)); assert.ok(onward(run)); assert.equal(onward(run), false);
+  assert.equal(run.at, 'dock'); assert.equal(lenOf(run), HOPS + MORE); assert.notEqual(run.king, was); assert.deepEqual(whole(JSON.parse(JSON.stringify(run))), run); leave(run); assert.equal(run.stops.length, 3);
+  const lost = JSON.parse(JSON.stringify(run)); depart(lost, 0); finish(lost, won(lost, 'lost', 0)); assert.equal(lost.at, 'lost'); assert.ok(beaten(lost));
+  for (let i = 0; i < MORE; i++) { assert.equal(!!run.stops[0].king, i === MORE - 1); depart(run, 0); finish(run, won(run)); if (run.at === 'dock') leave(run); } assert.equal(run.at, 'won'); assert.equal(further(run), false); assert.ok(beaten(run));
+});
+
+test('a flight saved before 0.19 ends with its sixth stop, as it began', () => {
+  const run = newRun(5, 1, 0); delete run.len; for (let i = 0; i < 6; i++) { if (i) assert.ok(run.stops.every((s) => !s.lead)); assert.equal(!!run.stops[0].king, i === 5); assert.ok(whole(JSON.parse(JSON.stringify(run)))); depart(run, 0); finish(run, won(run)); if (run.at === 'dock') leave(run); }
+  assert.equal(run.at, 'won'); assert.equal(further(run), false); assert.equal(whole({ ...newRun(2), len: 7 }), null);
 });
 
 test('damage and cards go on with the flight, a lost battle ends it', () => {
@@ -57,5 +81,5 @@ test('whole flights with bots come to an end, and sense goes further than chance
 });
 
 test('everything on the way has its words', () => {
-  for (const id of Object.keys(MODS)) assert.ok(en[`mod.${id}`] && en[`mod.${id}.d`], id); for (const k of KINGS) assert.ok(en[`king.${k}`] && en[`king.${k}.d`], k); for (const k of ARENAS) assert.ok(en[`arena.${k}`] && en[`arena.${k}.d`], k); assert.ok(en['arena.space']); for (const k of KINDS) assert.ok(en[`kind.${k}`] && en[`kind.${k}.d`] && en[`hint.${k}`], k); for (const k of [...threats(9), 'boss']) assert.ok(en[`foe.${k}`], k);
+  for (const id of Object.keys(MODS)) assert.ok(en[`mod.${id}`] && en[`mod.${id}.d`], id); for (const k of KINGS) assert.ok(en[`king.${k}`] && en[`king.${k}.d`], k); for (const k of ARENAS) assert.ok(en[`arena.${k}`] && en[`arena.${k}.d`], k); assert.ok(en['arena.space']); for (const k of KINDS) assert.ok(en[`kind.${k}`] && en[`kind.${k}.d`] && en[`hint.${k}`], k); for (const k of Object.values(LEADS)) assert.ok(en[`foe.${k}`] && en[`foe.${k}.d`] && en[`hint.${k}`], k); for (const k of [...threats(9), 'boss']) assert.ok(en[`foe.${k}`], k);
 });

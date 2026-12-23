@@ -8,6 +8,8 @@ const maw = (g, X, Y, w, h) => { const p = P(`M${X - w} ${Y} Q${X} ${Y - h * 0.3
 const spots = (g, l, c) => { for (const [x, y, r] of l) flat(g, E(x, y, r, r * 0.8), c); };
 const foot = (g, X, dx, dy, y, c, w = 5.4) => { limb(g, `M${X * 0.8} ${y} L${X + dx} ${-4 + dy}`, c, w); both(g, P(`M${X + dx - w * 1.2} ${dy} Q${X + dx - w} ${-w * 1.6 + dy} ${X + dx + 1} ${-w * 1.6 + dy} Q${X + dx + w * 1.8} ${-w * 1.4 + dy} ${X + dx + w * 1.8} ${dy}Z`), c, K, 2.1); };
 
+const crown = (g, k) => { g.save(); g.scale(k, k); both(g, P('M-20 8 L-25 -14 L-11 -4 L0 -22 L11 -4 L25 -14 L20 8 Q0 14 -20 8Z'), Y1, K, 2.8, 1.3); for (const [X, Y, c] of [[-24, -15, R], [0, -23, '#19c3d6'], [24, -15, R]]) both(g, E(X, Y, 3.8), c, K, 1.8, 0); g.restore(); };
+
 export const FOE = {
   // the many: a mouth on two legs; one, three or stalked eyes
   goblin(g, a, v = 0) {
@@ -67,6 +69,16 @@ export const FOE = {
       both(g, E(0, -27, 18, 14), f, K, 2.8, 1.2); for (const [x, y, r] of [[-9, -28, 5.4], [9, -28, 5.4], [0, -33, 5]]) eye(g, x, y, r, '#fff6b8'); for (const s of [-1, 1]) { both(g, P(`M${s * 4} -18 Q${s * 13} -14 ${s * 5} -5 Q${s * 6} -12 ${s * 1} -15Z`), '#fff3d6', K, 1.9); line(g, `M${s * 8} -39 Q${s * 11} -52 ${s * 21} -51`, K, 4.4); both(g, E(s * 22, -51, 3.8), GR, K, 1.8, 0); }
     });
   },
+  // the two chiefs, a head taller than their kin. The overmind: two brains' worth of brain in a crown, two standards of light by its sides
+  chief(g, a) {
+    for (const s of [-1, 1]) turn(g, s * 50, -8 + sin(a + s) * 3, s * 0.1, () => { line(g, 'M0 0 V-92', K, 8); line(g, 'M0 0 V-92', '#b9a4ea', 3.6); const w = sin(a * 2 + s) * 4; both(g, P(`M${s * 3} -90 Q${s * 18} ${-96 + w} ${s * 33} ${-86 + w} L${s * 25} ${-70 + w} L${s * 33} ${-54 + w} Q${s * 17} ${-60 - w} ${s * 3} -54Z`), '#7a3fe0', K, 2.8, 1.3); both(g, E(s * 14, -72, 5), Y1, K, 1.8, 0); both(g, E(0, -95, 5), Y1, K, 2.2, 0); });
+    g.save(); g.scale(1.42, 1.42); FOE.banner(g, a); g.restore(); turn(g, 0, -118 + sin(a) * 4.2, sin(a) * 0.03, () => crown(g, 1.25));
+  },
+  // the foremother: the sac has grown heavy, and what hangs under it is about to hatch
+  queen(g, a) {
+    for (const [x, y, r] of [[-30, -24, 11], [30, -24, 11], [-11, -13, 13], [12, -14, 12]]) { const s = sin(a + x) * 3; line(g, `M${x * 0.8} -50 L${x + s} ${y}`, K, 6); both(g, E(x + s, y, r, r * 1.15), '#c8f08a', K, 2.4, 0); flat(g, E(x + s, y + 1, r * 0.45, r * 0.55), '#5b9a2e'); flat(g, E(x + s - r * 0.35, y - r * 0.5, r * 0.22), '#fff'); }
+    g.save(); g.translate(0, -26); g.scale(1.38, 1.38); FOE.hive(g, a); g.restore(); turn(g, 0, -150 + sin(a) * 4, sin(a) * 0.05, () => crown(g, 1.05));
+  },
   // the brute: four arms and a hide of plates, which come off one by one
   troll(g, a, v = 0, p = 2) {
     const s = sin(a), f = ['#35b6b4', '#5a9be0'][v], d = ['#1f8488', '#3a6fb4'][v]; for (const q of [PI, 0]) { const X = q ? -16 : 16; foot(g, X, sin(a + q) * 6, -max(0, cos(a + q)) * 7, -28, f, 12); }
@@ -112,5 +124,5 @@ export const carrier = (g, i) => {
   both(g, P('M-26 -40 Q-24 -72 0 -72 Q24 -72 26 -40Z'), '#8ef0b0', K, 2.8, 1.3); flat(g, E(-9, -60, 6, 4, -0.6), '#e4fff0'); line(g, 'M-9 -71 L-12 -42 M9 -71 L12 -42', K, 2.4);
   both(g, P('M-58 -26 Q-40 -46 0 -46 Q40 -46 58 -26 Q38 -6 0 -6 Q-38 -6 -58 -26Z'), '#7a68b8', K, 3.2, 1.6); line(g, 'M-50 -25 Q0 -12 50 -25', K, 2.4); both(g, E(0, -9, 24, 6.5), '#a9ffd0', K, 2.6, 0); for (const [j, x] of [-40, -22, 0, 22, 40].entries()) both(g, E(x, -31 + abs(x) * 0.08, 4.4), (j + i) % 2 ? Y1 : '#ff7ad0', K, 1.7, 0);
 };
-export const TALL = { goblin: 50, runner: 54, saucer: 54, bomber: 84, shield: 72, mole: 58, banner: 84, hive: 98, troll: 134, nest: 66, rock: 38, boulder: 72, boss: 172 };
-export const HUE = { goblin: '#7fd650', runner: '#f2703f', saucer: '#b07bf2', bomber: '#ffd23f', shield: '#4d7ddb', mole: '#c9785a', banner: '#ff6f8f', hive: '#e0559f', troll: '#35b6b4', nest: '#c2477f', rock: '#9a8fb8', boulder: '#8a7aa6', boss: '#8f56d6' };
+export const TALL = { goblin: 50, runner: 54, saucer: 54, bomber: 84, shield: 72, mole: 58, banner: 84, hive: 98, troll: 134, nest: 66, rock: 38, boulder: 72, chief: 146, queen: 164, boss: 172 };
+export const HUE = { goblin: '#7fd650', runner: '#f2703f', saucer: '#b07bf2', bomber: '#ffd23f', shield: '#4d7ddb', mole: '#c9785a', banner: '#ff6f8f', hive: '#e0559f', troll: '#35b6b4', nest: '#c2477f', rock: '#9a8fb8', boulder: '#8a7aa6', chief: '#ff6f8f', queen: '#e0559f', boss: '#8f56d6' };
