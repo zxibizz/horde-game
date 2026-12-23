@@ -196,9 +196,9 @@ def main():
             if part in (name, 'all'):
                 run()
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part == 'all' or part.startswith('sizes') else ():
-            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,blow.trail,drone.wing&mods=close,tandem,near')
+            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&kind=plain&threat=runner&arena=swamp&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,blow.trail,drone.wing&mods=close,tandem,near')
             bad = page.evaluate(FIT)
-            page.evaluate('__horde.step(9000, (s) => s.pause === "card"); __horde.cards()')
+            page.evaluate('__horde.step(9000, (s) => (s.wall = 100, s.pause === "card")); __horde.cards()')
             page.wait_for_timeout(650)
             bad += page.evaluate(FIT)
             page.screenshot(path=OUT / f'cards-{w}x{h}.png')
