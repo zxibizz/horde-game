@@ -115,3 +115,12 @@ test('at the beacon they come from above and from below, and shots go both ways'
 test('nests hatch until the last one is destroyed', () => {
   const S = odd('nest'); assert.equal(S.e.filter((e) => e.k === 'nest').length, 3); const seen = run(S, 'good'), dead = seen.filter((e) => e.type === 'nestdead'); assert.equal(dead.length, 3); assert.ok(seen.some((e) => e.type === 'hatch')); assert.equal(S.over, 'won');
 });
+
+test('up close only: nests are shot from afar all the same, without the extra force; nothing falls apart after the jump', () => {
+  const S = odd('nest', { mods: ['near'] }), n = S.e.filter((e) => e.k === 'nest'); for (let i = 0; i < 30 * 6; i++) { if (S.pause) S.pick(0); S.salvo = 1e9; S.charge = 0; for (const h of S.sides) if (h) h.cd = 1e9; S.step(); } assert.ok(n.some((e) => e.hp < e.max));
+  const J = odd('rush'); run(J, 'good'); for (let i = 0; i < 60; i++) J.step(); assert.ok(!J.e.some((e) => !e.dead));
+});
+
+test('the ray that never stops sweeps both ways at the beacon', () => {
+  const S = odd('ring', { cards: ['way.ice', 'side.pylon', 'side.pylon', 'side.pylon', 'gold.ray'] }), a = new Set(); for (let i = 0; i < 30 * 12 && !S.over; i++) { if (S.pause) S.pick(0); S.wall = 100; S.step(); for (const z of S.zones) if (z.k === 'sweep') a.add(Math.sin(z.a) > 0); } assert.equal(a.size, 2);
+});
