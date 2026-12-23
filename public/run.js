@@ -1,0 +1,62 @@
+// The flight: what lasts longer than one battle. A chain of short battles with a fork before each, one currency for
+// everything, modules that change the rules and a king known from the start. Plain data (saved as it is) and rules only.
+import { rng } from './battle.js';
+import { makeDeck, CARDS } from './cards.js';
+export const HOPS = 6, SLOTS = 4, ARENAS = ['valley', 'lava'];
+// a module changes how something works (battle.js reads them by name), greed is the only one that lives here
+export const MODS = { pull: 16, tenth: 18, edge: 16, refill: 16, flood: 14, greed: 12, tandem: 18, blood: 18, prism: 20, close: 14, near: 16, echo: 18 };
+// what the king does to one's habits: ash does not burn, maw swallows rockets, mute silences the helpers
+export const KINGS = ['ash', 'maw', 'mute'];
+const THREATS = [['runner', 'shield', 'bomber'], ['mole', 'banner'], ['hive', 'troll']], FIX = 25;
+export const threats = (hop) => THREATS.slice(0, Math.min(3, hop + 1)).flat();
+const mix = (R, l) => l.map((v) => [R(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
+const dice = (run, n) => rng(run.seed * 131 + run.hop * 977 + n * 7);
+
+export function newRun(seed, grade = 1) {
+  const R = rng(seed * 57 + 11), run = { v: 1, seed, grade, hop: 0, at: 'map', hull: 100, scrap: 0, cards: [], mods: [], king: KINGS[Math.floor(R() * 3)], stops: [], stop: null, shop: null, path: [], by: {}, kills: 0 };
+  run.stops = stops(run); return run;
+}
+// the fork: calm and poor, or dangerous and rich; the prize is seen beforehand
+function stops(run) {
+  const R = dice(run, 1), last = run.hop === HOPS - 1; if (last) return [{ arena: ARENAS[Math.floor(R() * 2)], threat: 'boss', danger: 2, king: run.king, scrap: 0, gift: null }];
+  const who = mix(R, threats(run.hop)), where = mix(R, [...ARENAS, ARENAS[Math.floor(R() * 2)]]), mods = mix(R, Object.keys(MODS).filter((k) => !run.mods.includes(k)));
+  return mix(R, run.hop ? [1, 2, 3] : [1, 2]).map((danger, i) => ({ arena: where[i], threat: who[i], danger, scrap: 8 + danger * 5 + run.hop, gift: danger === 3 || danger === 2 && !run.hop ? mods[0] : danger === 2 ? 'card' : run.hop && R() < 0.6 ? 'fix' : null }));
+}
+export function depart(run, i) { const s = run.stops[i]; if (run.at !== 'map' || !s) return false; run.stop = s; run.at = 'fight'; return true; }
+export const battleOf = (run) => ({ seed: run.seed + run.hop * 101, grade: run.grade, hull: run.hull, cards: run.cards, mods: run.mods, stop: { ...run.stop, hop: run.hop } });
+export function deckOf(run, R = dice(run, 2)) { const d = makeDeck(R); for (const id of run.cards) d.take(id); return d; }
+
+// the battle is over: its cards, damage and hull go into the flight
+export function finish(run, S) {
+  run.kills += S.kills; for (const k in S.stat.by) run.by[k] = (run.by[k] || 0) + S.stat.by[k]; run.cards = [...S.taken];
+  run.path.push({ ...run.stop, won: S.over === 'won' }); run.hull = Math.ceil(S.wall);
+  if (S.over !== 'won') { run.at = 'lost'; return run.at; } if (run.hop === HOPS - 1) { run.at = 'won'; return run.at; }
+  const { scrap, gift } = run.stop, k = run.mods.includes('greed') ? 2 : 1; run.scrap += scrap * k; run.got = scrap * k; run.at = 'dock';
+  run.shop = { cards: [], mods: [], free: gift === 'card' ? 1 : 0, gift: null, fix: 6, roll: 4, n: 0 }; if (gift === 'fix') run.hull = Math.min(100, run.hull + FIX);
+  if (MODS[gift]) { if (run.mods.length < SLOTS) run.mods.push(gift); else run.shop.gift = gift; } stock(run); return run.at;
+}
+function stock(run) {
+  const R = dice(run, 10 + run.shop.n), gift = run.shop.gift; run.shop.cards = deckOf(run, R).deal().map((c) => c.id);
+  run.shop.mods = [...(gift ? [gift] : []), ...mix(R, Object.keys(MODS).filter((k) => !run.mods.includes(k) && k !== gift)).slice(0, gift ? 1 : 2)];
+}
+export function price(run, id) {
+  if (MODS[id]) return id === run.shop.gift ? 0 : MODS[id]; if (run.shop.free) return 0; const n = run.cards.filter((c) => c === id).length; return CARDS[id].gold ? 20 : [8, 11, 15][n];
+}
+export function buy(run, id) {
+  if (run.at !== 'dock') return false; const mod = !!MODS[id], shelf = mod ? run.shop.mods : run.shop.cards, p = price(run, id); if (!shelf.includes(id) || p > run.scrap || mod && run.mods.length >= SLOTS) return false;
+  run.scrap -= p; shelf.splice(shelf.indexOf(id), 1);
+  if (mod) { run.mods.push(id); if (id === run.shop.gift) run.shop.gift = null; } else { run.cards.push(id); if (run.shop.free) run.shop.free = 0; const d = deckOf(run); run.shop.cards = shelf.filter((c) => d.can(c)); } return true;
+}
+export const mendable = (run) => run.hull < 100 && !run.mods.includes('greed');
+export function fix(run) { if (run.at !== 'dock' || !mendable(run) || run.scrap < run.shop.fix) return false; run.scrap -= run.shop.fix; run.shop.fix += 2; run.hull = Math.min(100, run.hull + 20); return true; }
+export function restock(run) { if (run.at !== 'dock' || run.scrap < run.shop.roll) return false; run.scrap -= run.shop.roll; run.shop.roll += 2; run.shop.n++; stock(run); return true; }
+export const worth = (id) => Math.floor(MODS[id] / 2);
+export function sell(run, id) { const i = run.mods.indexOf(id); if (run.at !== 'dock' || i < 0) return false; run.mods.splice(i, 1); run.scrap += worth(id); return true; }
+export function leave(run) { if (run.at !== 'dock') return false; run.hop++; run.shop = null; run.stop = null; run.at = 'map'; run.stops = stops(run); return true; }
+// a saved flight that can be flown on; anything else is as good as none
+export function whole(r) {
+  const num = (v) => Number.isFinite(v); try {
+    if (!r || r.v !== 1 || !['map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills].every(num) || r.hop < 0 || r.hop >= HOPS || r.hull <= 0 || !KINGS.includes(r.king)) return null;
+    if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || typeof r.by !== 'object' || !r.stops.every((s) => ARENAS.includes(s.arena)) || r.at === 'dock' !== !!r.shop || r.at === 'fight' && !r.stop) return null; return r;
+  } catch { return null; }
+}

@@ -67,5 +67,5 @@ export function makeDeck(R) {
   }
   // the line that has gone the furthest, for the name of what has been built: a helper only if he has gone further than the rest
   const chief = () => { const l = Object.keys(own).filter((id) => !CARDS[id].gold && CARDS[id].of !== 'way'), q = (id) => lv(id) + (CARDS[id].of === 'side' ? 0 : 0.5); return l.length ? l.reduce((a, b) => (q(b) > q(a) ? b : a)) : null; };
-  return { own, sides, lv, has, deal, take, road, pairs, chief, get way() { return way; }, get top() { return top; }, left: () => !way || Object.values(CARDS).some(open) };
+  return { own, sides, lv, has, deal, take, can: (id) => open(CARDS[id]), road, pairs, chief, get way() { return way; }, get top() { return top; }, left: () => !way || Object.values(CARDS).some(open) };
 }
