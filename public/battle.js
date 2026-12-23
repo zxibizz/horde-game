@@ -20,20 +20,23 @@ export const KIND = {
   bomber: { hp: 90, v: 36, r: 15, dps: 0, xp: 2.4, bomb: 13 },
   shield: { hp: 170, v: 27, r: 17, dps: 5, xp: 3.6 },
   mole: { hp: 220, v: 34, r: 18, dps: 7, xp: 4.5 },
-  banner: { hp: 250, v: 29, r: 16, dps: 3, xp: 5.5 },
+  banner: { hp: 250, v: 29, r: 16, dps: 3, xp: 5.5, aura: 105 },
   hive: { hp: 620, v: 24, r: 27, dps: 6, xp: 10, big: 1, air: 1 },
   troll: { hp: 1150, v: 19, r: 29, dps: 11, xp: 12, big: 1, plates: 2 },
   nest: { hp: 2030, v: 0, r: 34, dps: 0, xp: 7, big: 1, still: 1 },
   rock: { hp: 52, v: 62, r: 18, dps: 0, xp: 0.5, bomb: 2, air: 1, rock: 1 },
   boulder: { hp: 230, v: 40, r: 34, dps: 0, xp: 2, bomb: 4.5, air: 1, big: 1, rock: 1 },
+  // the two who end the first acts of a flight: with either of them dead the battle is won
+  chief: { hp: 2900, v: 15, r: 30, dps: 14, xp: 0, big: 1, lead: 1, aura: 130 },
+  queen: { hp: 3300, v: 14, r: 38, dps: 14, xp: 0, big: 1, lead: 1, air: 1 },
   boss: { hp: 9500, v: 12, r: 46, dps: 26, xp: 0, big: 1, boss: 1, plates: 3 },
 };
 // how each kind arrives, and how long the first of a squad takes: out of a gate, in a flash, down a ship's beam, from the
 // sky, from under the ground, and the king simply falls. Till he has arrived nobody can hit him and he hits nobody
-export const COME = { goblin: ['gate', 0.8], troll: ['gate', 1], runner: ['beam', 0.7], banner: ['beam', 0.8], shield: ['ship', 1.5], bomber: ['ship', 1.5], saucer: ['sky', 1.2], hive: ['sky', 1.8], mole: ['dig', 0.7], nest: ['root', 0.9], rock: ['drift', 0.01], boulder: ['drift', 0.01], boss: ['fall', 1.6] };
+export const COME = { goblin: ['gate', 0.8], troll: ['gate', 1], runner: ['beam', 0.7], banner: ['beam', 0.8], shield: ['ship', 1.5], bomber: ['ship', 1.5], saucer: ['sky', 1.2], hive: ['sky', 1.8], mole: ['dig', 0.7], nest: ['root', 0.9], rock: ['drift', 0.01], boulder: ['drift', 0.01], chief: ['beam', 1.4], queen: ['sky', 2], boss: ['fall', 1.6] };
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
-export const TUNE = { hp: 1.4, cards: [5, 4, 3, 2], up: 0, up2: 0.93, step: 0.55, boss: 26, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.02, 0.2, 1.2], pair: 0.2, danger: [0, 0.85, 1, 1.25], bite: 0.24, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, rush: [0.55, 0.55, 0.52, 0.62, 0.7], ring: 0.9, nest: 1, guard: 24, regrow: 13, leg: 19, rocks: [2.9, 2.9, 2.6, 2.2, 1.9], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
-  arm: { gun: 340, rocket: 200, grav: 60, laser: 255, wave: 150, saw: 230, rail: 1300, swarm: 95 }, mix: { gun: 56, rocket: 70, grav: 48, laser: 120, wave: 80, saw: 110, rail: 420, swarm: 70 }, pure: 1.25, sole: 1.6, mixed: 0.8, reply: 3, haste: 0.8, steadyfire: 1.4, lone: 0.3, crown: 0.7, swarm: [1.35, 2, 2.4, 2.1, 1.6], own: { pylon: 1.35, turret: 0.24, coil: 0.6, oil: 1.1, frost: 0.38, void: 0.9 }, chill: 1, lock: 0.65, ray: 170, jolt: 450, chip: 450, soak: 520, slick: 4.5, thick: 0.28, stuck: 1.42, bulk: 0.48, auto: 0.8 };
+export const TUNE = { hp: 1.4, cards: [5, 4, 3, 3, 3, 2, 1, 1, 1], late: 1.2, reign: 2, chief: 0.75, queen: 0.85, lead: 0.7, lead2: [1, 1, 1, 0.9, 0.8], up: 0, up2: 0.93, step: 0.42, boss: 26, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.02, 0.2, 1.2], pair: 0.2, danger: [0, 0.85, 1, 1.25], bite: 0.24, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, rush: [0.55, 0.55, 0.52, 0.62, 0.7], ring: 0.9, nest: 1, guard: 24, regrow: 13, leg: 19, rocks: [2.9, 2.9, 2.6, 2.2, 1.9], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
+  arm: { gun: 340, rocket: 200, grav: 60, laser: 255, wave: 150, saw: 230, rail: 1300, swarm: 95 }, mix: { gun: 56, rocket: 70, grav: 48, laser: 120, wave: 80, saw: 110, rail: 420, swarm: 70 }, pure: 1.25, sole: 1.6, mixed: 0.8, reply: 3, haste: 0.8, steadyfire: 1.4, lone: 0.3, crown: 0.7, swarm: [1.35, 1.6, 1.8, 1.7, 1.5], own: { pylon: 1.35, turret: 0.24, coil: 0.6, oil: 1.1, frost: 0.34, void: 0.9 }, chill: 1, lock: 0.65, ray: 170, jolt: 450, chip: 450, soak: 520, slick: 4.5, thick: 0.28, stuck: 1.42, bulk: 0.48, auto: 0.8 };
 const TAU = Math.PI * 2;
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
@@ -55,11 +58,15 @@ const TASK = {
   troll: ['0 troll 1 c; 3 goblin 7 l; 6 goblin 7 r; 12 troll 1 l; 13 goblin 8 c', 'troll 1 '],
 };
 const near = (hop, kind) => [['runner', 'shield', 'bomber'], ['mole', 'banner'], ['hive', 'troll']].slice(0, Math.min(3, hop + 1)).flat().filter((k) => kind !== 'rush' || k !== 'mole');
-export function script(R, { hop = 0, threat = 'shield', king = null, kind = null } = {}) {
-  const [a, b, c] = near(hop, kind).filter((k) => k !== threat).map((v) => [R(), v]).sort((p, q) => p[0] - q[0]).map((v) => v[1]), T = (k) => TASK[k][1];
+export function script(R, { hop = 0, threat = 'shield', king = null, kind = null, lead = null } = {}) {
+  const [a, b, c] = near(lead === 'chief' ? 1 : hop, kind).filter((k) => k !== threat).map((v) => [R(), v]).sort((p, q) => p[0] - q[0]).map((v) => v[1]), T = (k) => TASK[k][1];
   const l = king ? [
     ['horde', `0 goblin 7 c; 3 goblin 7 l; 6 ${T(a)}r; 8 goblin 8 r; 12 ${T(b)}c`],
     ['boss', `0 boss 1 c; 5 goblin 7 l; 9 goblin 7 r; 15 ${T(a)}l; 16 goblin 7 c; 23 ${T(c)}r; 24 goblin 10 r; 31 bomber 3 c; 38 ${T(b)}l; 39 goblin 10 c; 47 ${T(c)}r; 48 runner 5 l`],
+  ] : lead ? [
+    ['horde', `0 goblin 5 c; 3 goblin 5 l; 5 ${T(threat)}c; 8 goblin 7 r; 13 goblin 7 c`],
+    ['mix', `0 ${T(a)}l; 2 goblin 8 c; 8 ${T(threat)}r; 12 goblin 8 l`],
+    ['lead', `0 ${lead} 1 c; 4 goblin 7 l; 8 goblin 7 r; 13 ${T(threat)}l; 19 goblin 8 c; 26 ${T(b)}r; 33 goblin 8 l; 40 ${T(threat)}c; 47 goblin 9 r; 54 ${T(a)}l`],
   ] : [
     ['horde', `0 goblin 4 c; 3 goblin 4 l; ${hop ? `5 ${T(threat)}c; ` : ''}7 goblin 6 r; 12 goblin 6 c`],
     [threat, TASK[threat][0]],
@@ -71,19 +78,19 @@ export function script(R, { hop = 0, threat = 'shield', king = null, kind = null
 
 const QUICK = [1, 0.8, 0.62, 0.55];   // the load of a rocket by the level of Quick hands
 export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods = [], stop = {} } = {}) {
-  const { hop = 0, arena = 'valley', danger = 1, king: habit = null, kind = null } = stop, rush = kind === 'rush', round = kind === 'ring', brood = kind === 'nest', river = !rush && !round, OY = round ? HEART : 40, lava = arena === 'lava', [LX, RX, BT, TP] = round ? [-52, W + 52, -100, LEN + 85] : [0, W, 0, LEN], mod = (k) => mods.includes(k);
+  const { hop = 0, arena = 'valley', danger = 1, king: habit = null, kind = null, lead = null } = stop, last = habit || lead, rush = kind === 'rush', round = kind === 'ring', brood = kind === 'nest', river = !rush && !round, OY = round ? HEART : 40, lava = arena === 'lava', [LX, RX, BT, TP] = round ? [-52, W + 52, -100, LEN + 85] : [0, W, 0, LEN], mod = (k) => mods.includes(k);
   const R = rng(seed * 7919 + 3), Q = TUNE, map = GROUND[Math.floor(R() * GROUND.length)], deck = makeDeck(R, hop), has = deck.has, lv = deck.lv, sl = (k) => lv(`side.${k}`), wl = (p) => lv(`way.${p}`);
-  const S = { seed, grade, deck, owe: 0, arena, hop, mods, habit, kind, river, oy: OY, guard: round ? TUNE.guard : 0, guardAt: 0, waves: 0, mute: 0, t: 0, wave: 0, wt: 0, rank: 1, up: 0, xp: 0, need: 1, since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: hull, over: null, pause: null, offer: [], rolls: 1, boss: null, done: 0, kills: 0, taken: [],
+  const S = { seed, grade, deck, owe: 0, arena, hop, mods, habit, kind, lead, river, oy: OY, guard: round ? TUNE.guard : 0, guardAt: 0, waves: 0, mute: 0, t: 0, wave: 0, wt: 0, rank: 1, up: 0, xp: 0, need: 1, since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: hull, over: null, pause: null, offer: [], rolls: 1, boss: null, done: 0, kills: 0, taken: [],
     hero: { k: 'gun', x: MID, cd: 0.4, atk: 0, n: 0, a: Math.PI / 2 }, sides: [null, null], drones: [], way: null, force: 1, spark: 0, charge: 0.45, arm: null, mix: null, ripe: null, ripeT: 0, props: [],
     w: map.w, bridges: (river ? map.bridges : []).map((x) => ({ x, hp: 3, down: 0 })), grass: (rush ? [] : map.grass).map(([x, y, r]) => ({ x, y, r, dry: 1, t: 0 })),
     stat: { by: {}, lost: {}, react: { blast: 0, steam: 0, shatter: 0, short: 0 }, blows: 0, best: 0, all: 0, re: {} } };
-  const nests = hop > 2 ? [[195, 250], [82, 400], [308, 412], [195, 470]] : [[195, 250], [82, 412], [308, 424]], waves = brood ? nests.map(() => ({ name: 'nest', list: [] })) : script(R, { hop, threat: stop.threat, king: habit, kind }), seen = {}; S.waves = waves.length;
+  const nests = hop > 2 ? [[195, 250], [82, 400], [308, 412], [195, 470]] : [[195, 250], [82, 412], [308, 424]], waves = brood ? nests.map(() => ({ name: 'nest', list: [] })) : script(R, { hop, threat: stop.threat, king: habit, kind, lead }), seen = {}; S.waves = waves.length;
   // how far the flight has gone, in the waves of one long battle: what both sides' strength is reckoned from
-  const far = () => hop * 2.1 + Math.max(0, S.wave - 1) * 0.5, desperate = () => (mod('edge') && S.wall < 30 ? Q.edge : 1);
+  const far = () => Math.min(hop, 5) * 2.1 + Math.max(0, hop - 5) * Q.late + Math.max(0, S.wave - 1) * 0.5, desperate = () => (mod('edge') && S.wall < 30 ? Q.edge : 1);
   let id = 1, later = [], queue = [];
   const ev = (type, o = {}) => S.ev.push({ type, ...o }), at = (t, f) => later.push({ at: S.t + t, f });
   // how strong the horde is, how strong a reaction or a blow is, how strong one of ours is
-  const tough = () => Q.hp * (hop ? 1 : 0.62 + 0.38 * Math.min(1, S.t / 40)) * (1 + Q.up * far() + Q.up2 * far() ** 2) * Q.danger[danger] * (rush ? Q.rush[Math.min(hop, 4)] : Q[kind] || 1) * (1 + Q.step * (grade - 1));
+  const tough = () => Q.hp * (hop ? 1 : 0.62 + 0.38 * Math.min(1, S.t / 40)) * (1 + Q.up * far() + Q.up2 * far() ** 2) * Q.danger[danger] * (lead ? Q[lead] : 1) * (rush ? Q.rush[Math.min(hop, 4)] : Q[kind] || 1) * (1 + Q.step * (grade - 1));
   // time alone gives next to nothing: strength (S.force) comes from the levels of the cards and from what goes together
   const might = () => (1 + Q.might * far()) * S.force * desperate(), pw = () => (1 + Q.grow * far()) * S.force * desperate();
   const weigh = () => { S.force = 1 + Q.pair * deck.pairs().length + Object.keys(deck.own).reduce((a, id) => a + Q.lv[CARDS[id].gold ? 2 : lv(id)], 0); };
@@ -93,7 +100,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   // how far he is from what he goes for, and which way it lies
   const dist = (e) => (round ? hyp(e.x - MID, e.y - OY) : e.y), reach = (e) => e.k === 'nest' || dist(e) <= FAR, to = (e) => { if (!round) return [0, -1]; const d = dist(e) || 1; return [(MID - e.x) / d, (OY - e.y) / d]; }; S.far = dist; S.box = { l: LX, r: RX, b: BT, t: TP };
   const point = (x0, x, y) => Math.atan2(round ? y - OY : Math.max(20, y - OY), x - x0);
-  const up = (e) => !(e.dig > 0) && !(e.come > 0), weight = (e) => (KIND[e.k].boss || e.k === 'nest' ? 6 : KIND[e.k].rock ? 1.5 : KIND[e.k].big ? 4 : e.k === 'goblin' ? 1 : 1.8);
+  const up = (e) => !(e.dig > 0) && !(e.come > 0), weight = (e) => (KIND[e.k].boss || KIND[e.k].lead || e.k === 'nest' ? 6 : KIND[e.k].rock ? 1.5 : KIND[e.k].big ? 4 : e.k === 'goblin' ? 1 : 1.8);
   const inRiver = (e) => river && !KIND[e.k].air && !KIND[e.k].big && up(e) && !(e.fly > 0) && Math.abs(e.y - RIVER.y) < RIVER.h && !S.bridges.some((b) => !b.down && Math.abs(b.x - e.x) < S.w + 3);
   S.inRiver = inRiver;
 
@@ -102,9 +109,9 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
 
   // ---- the horde
   function spawn(k, x, y, o = {}) {
-    const K = KIND[k], hp = K.hp * (K.boss ? Q.boss * (1 + 0.2 * (grade - 1)) * (grade >= 5 ? 0.62 : 1) * Q.crown : tough() * (1 + (Q.swarm[grade - 1] - 1) * Math.min(1, hop / 2)) * (K.big && !K.still ? Q.bulk : 1)) * (0.94 + R() * 0.12);
+    const K = KIND[k], hp = K.hp * (K.boss ? Q.boss * (1 + 0.2 * (grade - 1)) * (grade >= 5 ? 0.62 : 1) * Q.crown * (hop > 5 ? Q.reign : 1) : K.lead ? tough() * Q.lead * Q.lead2[grade - 1] : tough() * (1 + (Q.swarm[grade - 1] - 1) * Math.min(1, hop / 2)) * (K.big && !K.still ? Q.bulk : 1)) * (0.94 + R() * 0.12);
     const e = { id: id++, k, x: clamp(x, LX + K.r, RX - K.r), y, hp, max: hp, r: K.r, slow: 0, stun: 0, ice: 0, chill: 0, burn: 0, hot: 0, oil: 0, wet: 0, hit: 0, fly: 0, kx: 0, ky: 0, ph: R() * 6.28, atk: 0, mv: 1, dead: 0, act: 7, age: 0, due: 0, wait: 0, plates: K.plates || 0, dig: k === 'mole' ? 1 : 0, come: 0, how: COME[k][0], ...o }; e.come0 = e.come;
-    e.file = e.x; S.e.push(e); if (K.boss) { S.boss ||= e; e.act = 6 + (S.boss === e ? 0 : 4); } if (!seen[k]) { seen[k] = 1; ev('seen', { k }); }
+    e.file = e.x; S.e.push(e); if (K.boss || K.lead) { S.boss ||= e; e.act = K.lead ? 2 : 6 + (S.boss === e ? 0 : 4); } if (!seen[k]) { seen[k] = 1; ev('seen', { k }); }
     return e;
   }
   // a squad arrives together and walks in loose ranks: one sees between them, and a hole in them stays a hole
@@ -148,17 +155,17 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (e.k === 'bomber') at(0.12, () => blast(x, y, 66, 62 * tough(), 'field', { push: 30, heat: 1 }));
     if (e.k === 'boulder') at(0.05, () => { if (!S.done) for (const q of [-1, 0, 1]) spawn('rock', x + q * 26, y + (q ? 0 : 16), { vx: q * 34 + (R() - 0.5) * 12 }); });
     if (e.k === 'nest') { ev('nestdead', { x, y }); if (S.e.some((p) => p.k === 'nest' && !p.dead)) nextWave(); else finale(); }
-    if (KIND[e.k].boss && !S.e.some((p) => KIND[p.k].boss && !p.dead)) { ev('bossdead', { x, y }); finale(); }
+    if (KIND[e.k].lead || KIND[e.k].boss && !S.e.some((p) => KIND[p.k].boss && !p.dead)) { ev('bossdead', { x, y }); finale(); }
   }
   // the last of what kept them here is gone: so are they, one after another
   function finale() { S.done = 1; queue = []; let i = 0; each((p) => { p.dig = p.come = 0; at(0.4 + i++ * 0.05, () => hurt(p, 1e7, 'field', { boom: 1 })); }); }
   const crack = (e) => { if (S.t - (e.cracked ?? -9) < 0.45) return; e.cracked = S.t; e.dome--; ev('crack', { x: e.x, y: e.y, n: e.dome }); if (e.dome <= 0) { e.dome = 0; e.soft = 4.5; e.stagger = 3; ev('open', { x: e.x, y: e.y }); } };
   const ready = (e, t = 0.7) => { if (S.t < e.wait) return false; e.wait = S.t + t; return true; };
   const told = (name, e) => { S.stat.react[name]++; ev('react', { name, x: e.x, y: e.y }); };
-  const steady = (e) => KIND[e.k].boss || KIND[e.k].still || S.e.some((b) => b.k === 'banner' && !b.dead && up(b) && !(b.ice > 0) && b !== e && hyp(b.x - e.x, b.y - e.y) < 105);   // under a banner nobody is slowed, held or frozen
+  const steady = (e) => KIND[e.k].boss || KIND[e.k].lead || KIND[e.k].still || S.e.some((b) => KIND[b.k].aura && !b.dead && up(b) && !(b.ice > 0) && b !== e && hyp(b.x - e.x, b.y - e.y) < KIND[b.k].aura);   // under a banner nobody is slowed, held or frozen
   // n units back along (dx, dy); far enough, and he leaves the ground
   function push(e, n, dx = 0, dy = 1) {
-    const K = KIND[e.k]; if (K.boss || K.still || !up(e) || e.dead) return; const q = (K.big ? 0.12 : 26 / (12 + e.r)) * (steady(e) ? 0.4 : 1) * (e.oil > 0 ? 1.6 : 1) * n, l = hyp(dx, dy) || 1;
+    const K = KIND[e.k]; if (K.boss || K.lead || K.still || !up(e) || e.dead) return; const q = (K.big ? 0.12 : 26 / (12 + e.r)) * (steady(e) ? 0.4 : 1) * (e.oil > 0 ? 1.6 : 1) * n, l = hyp(dx, dy) || 1;
     e.kx += dx / l * q * 6; e.ky += dy / l * q * 6; if (q > 20 && !K.air && !(e.ice > 0)) { e.fly = 0.5; e.spin = dx < 0 ? -1 : 1; }
   }
   const stun = (e, t) => { if (!steady(e)) e.stun = Math.max(e.stun, KIND[e.k].big ? t * 0.5 : t); };
@@ -535,6 +542,20 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (e.show > 0) e.show -= dt; return e.dome > 0 ? 0.35 : 1;
   }
 
+  // ---- the two who end an act. The one with the standard goes from flank to flank, and whoever is by him can be neither held
+  // nor slowed: strike where he is not. The mother stays far off and bears by turns those with shields and those that fly
+  function leader(e, dt) {
+    e.act -= dt; e.side ||= R() < 0.5 ? 1 : -1; if (e.show > 0) e.show -= dt;
+    if (e.k === 'chief') {
+      if (e.act <= 0) { e.act = 9; e.side = -e.side; e.show = 1; ev('roar', { x: e.x, y: e.y }); for (let i = 0; i < 4; i++) spawn(i % 2 ? 'runner' : 'goblin', MID + e.side * 105 + (i - 1.5) * 34, e.y + 34 + (i % 2) * 22, { called: 1, how: 'beam', come: 0.9 + i * 0.1 }); }
+      e.x += clamp(MID + e.side * 105 - e.x, -58 * dt, 58 * dt);
+    } else {
+      if (e.act <= 0) { e.act = 7.5; e.show = 1; e.turn = (e.turn || 0) + 1; const k = e.turn % 2 ? 'shield' : 'saucer', n = e.turn % 2 ? 2 : 4; ev('spawned', { x: e.x, y: e.y }); for (let i = 0; i < n; i++) spawn(k, e.x + (i - (n - 1) / 2) * 42, e.y - 30, { called: 1, how: 'ship', come: 0.5 + i * 0.1 }); }
+      e.x += Math.cos(e.age * 0.55) * 62 * dt;
+    }
+    return e.y < (e.k === 'chief' ? 340 : 400) && e.age < 55 ? 0.12 : 1;
+  }
+
   // ---- the cards
   const nest = (n) => { for (let i = S.drones.length; i < n; i++) { S.drones.push({ i, x: NEST[i], cd: 0.5 + i * 0.12, atk: 0, gone: 0, since: S.t }); ev('joined', { x: NEST[i], k: 'drone' }); } };
   S.take = (id) => {
@@ -549,7 +570,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   S.reroll = () => { if (S.pause !== 'card' || S.rolls <= 0 || !deck.way || S.offer[0]?.free) return false; S.rolls--; S.offer = deck.deal(); return true; };
   const breath = () => (S.up < 2 ? 8 : Q.breath);
   // so many cards in this battle, spread over what there is to kill
-  const plenty = brood ? Q.crop : waves.reduce((a, w) => a + w.list.reduce((b, g) => b + g.n * KIND[g.k].xp, 0), 0), CARDN = TUNE.cards[habit ? 3 : Math.min(hop, 2)]; S.need = plenty * 0.7 / (CARDN + 0.4);
+  const plenty = brood ? Q.crop : waves.reduce((a, w) => a + w.list.reduce((b, g) => b + g.n * KIND[g.k].xp, 0), 0), CARDN = TUNE.cards[hop] || 1; S.need = plenty * 0.7 / (CARDN + 0.4);
   const more = () => S.up < CARDN && deck.left();
   S.fill = () => (S.rise ? 1 : more() ? Math.min(1, S.xp / S.need, S.since / breath()) : 1); S.more = more; S.progress = () => (S.wave - 1 + Math.min(1, S.wt / (rush ? Q.leg : 22))) / S.waves;
   function nextWave() {
@@ -595,13 +616,13 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
       if (S.wt > Q.leg) { if (S.wave < S.waves) nextWave(); else { S.done = 1; queue = []; ev('jump'); each((e) => { e.dead = 0.001; }); } }
     } else if (brood || rush) { if (brood && !S.done) hatch(dt, alive); }
     else if (!queue.length && !S.done && S.wave < S.waves && (S.wt > 25 || alive <= 4)) nextWave();
-    else if (!queue.length && !S.done && !habit && !alive && !S.rise) S.done = 1;
-    if (S.done && !alive && ((S.calm = (S.calm || 0) + dt) > 3 || !habit && S.calm > 0.9 || !later.length)) { S.over = 'won'; ev('won'); return; }
+    else if (!queue.length && !S.done && !last && !alive && !S.rise) S.done = 1;
+    if (S.done && !alive && ((S.calm = (S.calm || 0) + dt) > 3 || !last && S.calm > 0.9 || !later.length)) { S.over = 'won'; ev('won'); return; }
     for (const b of S.bridges) if (b.down && (b.down -= dt) <= 0) { b.down = 0; b.hp = 3; ev('bridge', { x: b.x, y: RIVER.y }); }
     for (const g of S.grass) if (!g.dry && (g.t -= dt) <= 0) g.dry = 1;
     if (rush) for (const p of S.props) if ((p.y -= 26 * dt) < 8) p.gone = 1;
     S.props = S.props.filter((p) => !p.gone); zones(dt);
-    const A = S.e.filter((e) => !e.dead), flags = A.filter((e) => e.k === 'banner' && up(e) && !(e.ice > 0)); if (S.boss?.dead) S.boss = A.find((e) => KIND[e.k].boss) || null;
+    const A = S.e.filter((e) => !e.dead), flags = A.filter((e) => KIND[e.k].aura && up(e) && !(e.ice > 0)); if (S.boss?.dead) S.boss = A.find((e) => KIND[e.k].boss || KIND[e.k].lead) || null;
     for (const e of S.e) walk(e, dt, flags); if (S.over) return;
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) apart(A[i], A[j]);
     for (const e of A) e.x = clamp(e.x, LX + e.r, RX - e.r);
@@ -621,16 +642,16 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (mod('flood') && !river && !e.soaked) { e.soaked = 1; e.wet = 6; }   // no river to wade through: they come wet as they are
     if (e.tow) { const w = e.tow, q = Math.min(1, (w.t += dt) / 0.32); e.x = w.x0 + (w.x - w.x0) * q * q; e.y = w.y0 + (w.y - w.y0) * q * q; e.file = e.x; if (q >= 1) e.tow = null; return; }
     if (e.ice > 0) { e.ice -= dt; return; } if (e.stun > 0) { e.stun -= dt; return; }
-    const go = K.boss ? king(e, dt) : 1; e.fast = flags.some((b) => b !== e && hyp(b.x - e.x, b.y - e.y) < 105);
+    const go = K.boss ? king(e, dt) : 1; e.fast = !K.lead && flags.some((b) => b !== e && hyp(b.x - e.x, b.y - e.y) < KIND[b.k].aura);
     let v = K.v * go * (e.slow > 0 ? 0.58 : 1) * (e.held > S.t ? 0.15 : 1) * (e.held2 > S.t ? 0.4 : 1) * (e.mired > S.t && !K.boss ? (steady(e) ? 0.6 : Q.thick) : 1) * (e.fast ? 1.45 : 1) * (inRiver(e) ? 0.45 : 1) * (round ? 0.92 : e.y > 450 && !K.rock ? 2.1 : rush && !K.rock ? 1.3 : 1.08);
-    if (K.still) return;
+    if (K.still) return; if (K.lead) v *= leader(e, dt);
     if (e.dig > 0) { const [ux, uy] = to(e); e.x += ux * 62 * dt; e.y += uy * 62 * dt; e.ph += dt * 8; e.mv = 1; if (dist(e) < (round ? 125 : 128)) { e.dig = 0; e.stun = 0.5; ev('emerge', { x: e.x, y: e.y }); } return; }
     if (e.k === 'hive') { e.act -= dt; if (e.act <= 3.6 && (round ? dist(e) < 300 : e.y < 470)) { e.act = 7.4; ev('spawned', { x: e.x, y: e.y }); for (let i = 0; i < 3; i++) spawn('goblin', e.x + (i - 1) * 32, e.y - 16, { called: 1, how: 'ship', come: 0.5, hp: 30 * tough(), max: 30 * tough() }); } if ((round ? dist(e) < 230 : e.y < 450) && e.age < 26) v *= 0.05; }
     if (K.rock) { e.x += (e.vx || 0) * dt; if (e.x < e.r + 2 || e.x > W - e.r - 2) e.vx = -e.vx; }
-    else if (river && !K.air && !(e.held > S.t)) { // to the nearest bridge that stands, then back to one's own file
+    else if (river && !K.air && !K.lead && !(e.held > S.t)) { // to the nearest bridge that stands, then back to one's own file
       let tx = e.file; if (e.y > RIVER.y + RIVER.h - 4) { let g = 1e9; for (const b of S.bridges) if (!b.down) { const d = Math.abs(b.x - e.x); if (d < g) { g = d; tx = e.y < 470 ? clamp(e.x, b.x - S.w + 12, b.x + S.w - 12) : e.file; } } }
       else if (e.y > RIVER.y - RIVER.h) tx = e.x; e.x += clamp(tx - e.x, -46 * dt, 46 * dt) * (e.slow > 0 ? 0.6 : 1);
-    } else if (K.air) e.x += Math.sin(S.t * 1.7 + e.ph) * 22 * dt;
+    } else if (K.lead) {} else if (K.air) e.x += Math.sin(S.t * 1.7 + e.ph) * 22 * dt;
     if (dist(e) > (round ? (S.guard > 0 ? DOME + (K.big ? 16 : 6) : K.big ? 48 : 34) : K.boss ? 50 : K.big ? 28 : 14)) { const [ux, uy] = to(e); e.x += ux * v * dt; e.y += uy * v * dt; e.mv = v / K.v; e.ph += dt * 7 * Math.min(2.2, e.mv + 0.1) * Math.sqrt(K.v / 33); e.atk = 0; return; }
     if (K.bomb) { if (K.rock) ev('crash', { x: e.x, y: e.y, k: e.k }); wound(K.bomb, e.k); e.dead = 0.001; ev('bomb', { x: e.x, y: e.y }); return; }
     // whoever gets through does his harm and is done with: a hole in the line costs hull, it does not end the flight at once
