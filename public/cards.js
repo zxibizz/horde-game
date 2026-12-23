@@ -6,11 +6,13 @@
 export const TOP = 3, ROOM = 6;
 // Whose blow it is, chosen before anything else: the first arm decides whom the finger reaches. SECOND: with which battle comes
 // the choice of another one, which lives off those the first has struck, or of the same one made stronger (mix.pure).
-export const ARMS = ['gun', 'rocket', 'grav', 'laser'], SECOND = 2;
+export const ARMS = ['gun', 'rocket', 'grav', 'laser', 'wave', 'saw', 'rail', 'swarm'], SECOND = 2;
+// what gives nothing together: the first undoes the second, or both do the same
+export const EMPTY = { rocket: ['wave', 'swarm'], wave: ['grav'] };
 export const WAYS = ['fire', 'ice', 'volt'], SIDES = ['pylon', 'turret', 'coil', 'oil', 'frost', 'void'];
 export const GUN = ['twin', 'bounce', 'pierce', 'boom', 'spin', 'crit'];
 // what the blow grows by: three lines for any arm, and one that only this arm has
-export const BLOW = ['wide', 'again', 'trail'], ONLY = { gun: 'burst', rocket: 'split', grav: 'hole', laser: 'cross' };
+export const BLOW = ['wide', 'again', 'trail'], ONLY = { gun: 'burst', rocket: 'split', grav: 'hole', laser: 'cross', wave: 'ram', saw: 'back', rail: 'shrap', swarm: 'flock' };
 // the second line of everybody at the sides: it opens once he is here
 export const OWN = { pylon: 'fan', turret: 'shell', coil: 'ball', oil: 'acid', frost: 'hail', void: 'star' };
 // id → { id, of: whose, p: which, who: the arms it is for (none: for all), gold, line: [any of these at III], side: with whom }
@@ -28,7 +30,7 @@ const gold = (p, line, side, who) => add('gold', p, { gold: 1, line, side, who }
 gold('fire', ['way.fire'], 'oil'); gold('ice', ['way.ice'], 'frost'); gold('volt', ['way.volt'], 'coil');
 gold('gun', ['gun.spin', 'gun.twin', 'gun.bounce', 'gun.boom'], 'turret'); gold('ray', ['gun.pierce', 'gun.crit'], 'pylon'); gold('rain', [...BLOW, 'split'].map((p) => `blow.${p}`), 'void', ['rocket']);
 // which helpers answer an arm well: a card says so beforehand
-export const SUITS = { gun: ['turret', 'frost', 'void'], rocket: ['oil', 'frost', 'turret'], grav: ['pylon', 'coil', 'turret'], laser: ['coil', 'frost', 'void'] };
+export const SUITS = { gun: ['turret', 'frost', 'void'], rocket: ['oil', 'frost', 'turret'], grav: ['pylon', 'coil', 'turret'], laser: ['coil', 'frost', 'void'], wave: ['oil', 'coil', 'pylon'], saw: ['frost', 'void', 'coil'], rail: ['turret', 'pylon', 'coil'], swarm: ['oil', 'frost', 'void'] };
 export const LINES = Object.keys(CARDS).filter((id) => !CARDS[id].gold);
 // who makes the most of whom; both here: everything hits harder, and a card says so beforehand
 export const PAIRS = [['fire', 'oil'], ['fire', 'pylon'], ['fire', 'void'], ['ice', 'frost'], ['ice', 'turret'], ['ice', 'coil'], ['volt', 'coil'], ['volt', 'frost'], ['volt', 'void'], ['oil', 'coil'], ['oil', 'pylon'], ['frost', 'turret'], ['frost', 'coil'], ['void', 'oil']];
@@ -42,7 +44,7 @@ export function makeDeck(R, hop = 0) {
   const best = (c) => c.line.reduce((a, b) => (lv(b) > lv(a) ? b : a));   // the line of a summit that has gone the furthest
   const mine = (c) => !c.who || c.who.includes(arm), due = () => !arm || !mix && hop >= SECOND;
   const open = (c) => {
-    if (c.of === 'arm') return !arm; if (!mine(c)) return false; if (c.of === 'mix') return !mix && hop >= SECOND && c.p !== arm;
+    if (c.of === 'arm') return !arm; if (!mine(c)) return false; if (c.of === 'mix') return !mix && hop >= SECOND && c.p !== arm && !EMPTY[arm]?.includes(c.p);
     if (c.gold) return !top && total() >= 8 && lv(best(c)) >= TOP && lv(`side.${c.side}`) >= 2;
     if (c.of === 'way') return way === c.p && lv(c.id) < TOP;
     if (has(c.id)) return lv(c.id) < TOP;
@@ -64,7 +66,9 @@ export function makeDeck(R, hop = 0) {
   }
   function deal() {
     const show = (l) => l.map((id) => ({ ...CARDS[id], lv: 1, fits: [], free: 1 }));
-    if (!arm) return show(ARMS.map((p) => `arm.${p}`)); if (due()) return show([...ARMS.filter((p) => p !== arm), 'pure'].map((p) => `mix.${p}`));
+    if (!arm) return show(ARMS.map((p) => `arm.${p}`)); if (due()) {   // three of those that go with the first, and the same one again
+      const l = ARMS.filter((p) => p !== arm && !EMPTY[arm]?.includes(p)).map((p) => [R(), p]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((q) => q[1]); return show([...ARMS.filter((p) => l.includes(p)), 'pure'].map((p) => `mix.${p}`));
+    }
     if (!way) return WAYS.map((p) => ({ ...CARDS[`way.${p}`], lv: 1, fits: [] }));
     const all = Object.values(CARDS).filter(open), out = [];
     const put = (list) => {
