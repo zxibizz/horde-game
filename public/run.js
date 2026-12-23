@@ -2,19 +2,21 @@
 // everything, modules that change the rules and a king known from the start. Plain data (saved as it is) and rules only.
 import { rng } from './battle.js';
 import { makeDeck, CARDS } from './cards.js';
-export const HOPS = 6, SLOTS = 4, ARENAS = ['valley', 'lava'];
+// Cards are earned in battle and nowhere else, modules are got between battles and nowhere else.
+export const HOPS = 6, SLOTS = 3, SHELF = 3, ARENAS = ['valley', 'lava'];
 // a module changes how something works (battle.js reads them by name), greed is the only one that lives here
 export const MODS = { pull: 16, tenth: 18, edge: 16, refill: 16, flood: 14, greed: 12, tandem: 18, blood: 18, prism: 20, close: 14, near: 16, echo: 18 };
 // what the king does to one's habits: ash does not burn, maw swallows rockets, mute silences the helpers
 export const KINGS = ['ash', 'maw', 'mute'];
 const THREATS = [['runner', 'shield', 'bomber'], ['mole', 'banner'], ['hive', 'troll']];
+const WIDER = [18, 30, 42];   // a flight begins with SLOTS places for modules, each further one costs more
 export const FIX = 25, MEND = 20;   // what a stop's gift mends, and what a repair in the dock does
 export const threats = (hop) => THREATS.slice(0, Math.min(3, hop + 1)).flat();
 const mix = (R, l) => l.map((v) => [R(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
 const dice = (run, n) => rng(run.seed * 131 + run.hop * 977 + n * 7);
 
 export function newRun(seed, grade = 1, hop = 0) {
-  const R = rng(seed * 57 + 11), run = { v: 1, seed, grade, hop, at: 'map', hull: 100, scrap: 0, cards: [], mods: [], king: KINGS[Math.floor(R() * 3)], stops: [], stop: null, shop: null, path: [], by: {}, kills: 0 };
+  const R = rng(seed * 57 + 11), run = { v: 1, seed, grade, hop, at: 'map', hull: 100, scrap: 0, cards: [], mods: [], slots: SLOTS, king: KINGS[Math.floor(R() * 3)], stops: [], stop: null, shop: null, path: [], by: {}, kills: 0 };
   run.stops = stops(run); return run;
 }
 // the fork: calm and poor, or dangerous and rich; the prize is seen beforehand
@@ -33,21 +35,19 @@ export function finish(run, S) {
   run.path.push({ ...run.stop, won: S.over === 'won' }); run.hull = Math.ceil(S.wall);
   if (S.over !== 'won') { run.at = 'lost'; return run.at; } if (run.hop === HOPS - 1) { run.at = 'won'; return run.at; }
   const { scrap, gift } = run.stop, k = run.mods.includes('greed') ? 2 : 1; run.scrap += scrap * k; run.got = scrap * k; run.at = 'dock';
-  run.shop = { cards: [], mods: [], free: gift === 'card' ? 1 : 0, gift: null, fix: 6, roll: 4, n: 0 }; if (gift === 'fix') run.hull = Math.min(100, run.hull + FIX);
-  if (MODS[gift]) { if (run.mods.length < SLOTS) run.mods.push(gift); else run.shop.gift = gift; } stock(run); return run.at;
+  run.shop = { mods: [], gift: null, fix: 6, roll: 4, n: 0 }; if (gift === 'fix') run.hull = Math.min(100, run.hull + FIX);
+  if (MODS[gift]) { if (run.mods.length < run.slots) run.mods.push(gift); else run.shop.gift = gift; } stock(run); return run.at;
 }
 function stock(run) {
-  const R = dice(run, 10 + run.shop.n), gift = run.shop.gift; run.shop.cards = deckOf(run, R).deal().map((c) => c.id);
-  run.shop.mods = [...(gift ? [gift] : []), ...mix(R, Object.keys(MODS).filter((k) => !run.mods.includes(k) && k !== gift)).slice(0, gift ? 1 : 2)];
+  const R = dice(run, 10 + run.shop.n), gift = run.shop.gift; run.shop.mods = [...(gift ? [gift] : []), ...mix(R, Object.keys(MODS).filter((k) => !run.mods.includes(k) && k !== gift)).slice(0, gift ? SHELF - 1 : SHELF)];
 }
-export function price(run, id) {
-  if (MODS[id]) return id === run.shop.gift ? 0 : MODS[id]; if (run.shop.free) return 0; const n = run.cards.filter((c) => c === id).length; return CARDS[id].gold ? 20 : [8, 11, 15][n];
-}
+export const price = (run, id) => (id === run.shop.gift ? 0 : MODS[id]);
 export function buy(run, id) {
-  if (run.at !== 'dock') return false; const mod = !!MODS[id], shelf = mod ? run.shop.mods : run.shop.cards, p = price(run, id); if (!shelf.includes(id) || p > run.scrap || mod && run.mods.length >= SLOTS) return false;
-  run.scrap -= p; shelf.splice(shelf.indexOf(id), 1);
-  if (mod) { run.mods.push(id); if (id === run.shop.gift) run.shop.gift = null; } else { run.cards.push(id); if (run.shop.free) run.shop.free = 0; const d = deckOf(run); run.shop.cards = shelf.filter((c) => d.can(c)); } return true;
+  if (run.at !== 'dock' || !run.shop.mods.includes(id) || price(run, id) > run.scrap || run.mods.length >= run.slots) return false;
+  run.scrap -= price(run, id); run.shop.mods.splice(run.shop.mods.indexOf(id), 1); run.mods.push(id); if (id === run.shop.gift) run.shop.gift = null; return true;
 }
+export const wider = (run) => WIDER[run.slots - SLOTS] ?? null;
+export function widen(run) { const p = wider(run); if (run.at !== 'dock' || p === null || p > run.scrap) return false; run.scrap -= p; run.slots++; return true; }
 export const mendable = (run) => run.hull < 100 && !run.mods.includes('greed');
 export function fix(run) { if (run.at !== 'dock' || !mendable(run) || run.scrap < run.shop.fix) return false; run.scrap -= run.shop.fix; run.shop.fix += 2; run.hull = Math.min(100, run.hull + MEND); return true; }
 export function restock(run) { if (run.at !== 'dock' || run.scrap < run.shop.roll) return false; run.scrap -= run.shop.roll; run.shop.roll += 2; run.shop.n++; stock(run); return true; }
@@ -57,7 +57,8 @@ export function leave(run) { if (run.at !== 'dock') return false; run.hop++; run
 // a saved flight that can be flown on; anything else is as good as none
 export function whole(r) {
   const num = (v) => Number.isFinite(v); try {
-    if (!r || r.v !== 1 || !['map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills].every(num) || r.hop < 0 || r.hop >= HOPS || r.hull <= 0 || !KINGS.includes(r.king)) return null;
-    if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => ARENAS.includes(s.arena) && (s.threat === 'boss' || THREATS.flat().includes(s.threat))) || r.at === 'dock' !== !!r.shop || r.shop && !(r.shop.cards.every((c) => CARDS[c]) && r.shop.mods.every((m) => MODS[m]) && [r.shop.fix, r.shop.roll, r.shop.n].every(num)) || r.at === 'fight' && !r.stop) return null; return r;
+    if (r && r.slots === undefined) r.slots = 4;   // 0.13 had four places from the start
+    if (!r || !(r.slots >= SLOTS && r.slots <= SLOTS + WIDER.length) || r.v !== 1 || !['map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills].every(num) || r.hop < 0 || r.hop >= HOPS || r.hull <= 0 || !KINGS.includes(r.king)) return null;
+    if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => ARENAS.includes(s.arena) && (s.threat === 'boss' || THREATS.flat().includes(s.threat))) || r.at === 'dock' !== !!r.shop || r.shop && !(r.shop.mods.every((m) => MODS[m]) && [r.shop.fix, r.shop.roll, r.shop.n].every(num)) || r.at === 'fight' && !r.stop) return null; return r;
   } catch { return null; }
 }

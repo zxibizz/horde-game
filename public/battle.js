@@ -24,7 +24,7 @@ export const KIND = {
 // sky, from under the ground, and the king simply falls. Till he has arrived nobody can hit him and he hits nobody
 export const COME = { goblin: ['gate', 0.8], troll: ['gate', 1], runner: ['beam', 0.7], banner: ['beam', 0.8], shield: ['ship', 1.5], bomber: ['ship', 1.5], saucer: ['sky', 1.2], hive: ['sky', 1.8], mole: ['dig', 0.7], boss: ['fall', 1.6] };
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
-export const TUNE = { hp: 1.25, up: 0, up2: 0.93, step: 0.24, boss: 26, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.08, 0.26, 0.7], pair: 0.15, danger: [0, 0.85, 1, 1.25], bite: 0.24, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, salvo: 8, need: 9, needUp: 5, breath: 12 };
+export const TUNE = { hp: 1.4, cards: [4, 3, 2], up: 0, up2: 0.93, step: 0.24, boss: 26, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.02, 0.2, 1.2], pair: 0.2, danger: [0, 0.85, 1, 1.25], bite: 0.24, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, salvo: 8, need: 9, needUp: 5, breath: 12 };
 const TAU = Math.PI * 2;
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
@@ -393,7 +393,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   S.reroll = () => { if (S.pause !== 'card' || S.rolls <= 0 || !deck.way) return false; S.rolls--; S.offer = deck.deal(); return true; };
   const breath = () => (S.up < 2 ? 8 : Q.breath);
   // so many cards in this battle, spread over what there is to kill
-  const plenty = waves.reduce((a, w) => a + w.list.reduce((b, g) => b + g.n * KIND[g.k].xp, 0), 0), CARDN = habit ? 1 : hop ? 2 : 3; S.need = plenty * 0.7 / (CARDN + 0.4);
+  const plenty = waves.reduce((a, w) => a + w.list.reduce((b, g) => b + g.n * KIND[g.k].xp, 0), 0), CARDN = habit ? TUNE.cards[2] : TUNE.cards[hop ? 1 : 0]; S.need = plenty * 0.7 / (CARDN + 0.4);
   const more = () => S.up < CARDN && deck.left();
   S.fill = () => (S.rise ? 1 : more() ? Math.min(1, S.xp / S.need, S.since / breath()) : 1); S.more = more; S.progress = () => (S.wave - 1 + Math.min(1, S.wt / 22)) / S.waves;
   function nextWave() {
@@ -402,7 +402,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   }
   // what was brought along is here already; without a way the way comes first of all
   for (const c of cards) S.take(c); S.ev.length = 0; S.brought = cards.length; S.rank = Math.max(1, cards.length); if (mod('flood')) for (const b of S.bridges) b.down = 1e9;
-  nextWave(); if (!deck.way) { S.offer = deck.deal(); S.pause = 'card'; }
+  nextWave(); if (!deck.way || stop?.gift === 'card' && deck.left()) { S.offer = deck.deal(); S.pause = 'card'; }   // the card promised on the map comes at once
   // is there a crowd that the blow would do most to right now: frozen, in oil, or pulled together? the picture lights it up
   function ripen() {
     S.ripe = null; if (S.charge < 1) return; let best = 3.4;

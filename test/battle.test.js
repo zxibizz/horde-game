@@ -16,7 +16,7 @@ test('the same seed is the same battle', () => {
 test('a battle ends at every stop of every stage, gives its cards, and its numbers stay numbers', () => {
   for (let grade = 1; grade <= GRADES; grade++) for (const hop of [0, 3, 5]) {
     const S = makeBattle({ seed: grade, grade, stop: { hop, arena: hop % 2 ? 'lava' : 'valley', threat: 'runner', danger: 2, king: hop === 5 ? 'mute' : null } }); run(S, 'good', 30 * 400);
-    assert.ok(S.over, `stage ${grade}, stop ${hop} goes on after six minutes`); assert.ok(S.taken.length <= (hop ? 3 : 4), `${S.taken.length} cards`); if (S.over === 'won') assert.ok(S.taken.length >= (hop === 5 ? 1 : 2), `${S.taken.length} cards`);
+    assert.ok(S.over, `stage ${grade}, stop ${hop} goes on after six minutes`); assert.ok(S.taken.length <= (hop === 5 ? 3 : hop ? 4 : 5), `${S.taken.length} cards`); if (S.over === 'won') assert.ok(S.taken.length >= (hop === 5 ? 1 : 2), `${S.taken.length} cards`);
     for (const v of [S.wall, S.t, S.stat.all, ...Object.values(S.stat.by)]) assert.ok(Number.isFinite(v));
   }
 });
@@ -69,6 +69,10 @@ test('cards: an offer has no twins in a battle, every card and every level has i
   for (const id of LINES) { assert.ok(en[`c.${id}`], id); for (let n = 1; n <= TOP; n++) assert.ok(en[`c.${id}.${n}`], `${id} ${n}`); }
   for (const id of Object.keys(CARDS)) if (CARDS[id].gold) assert.ok(en[`c.${id}`] && en[`c.${id}.d`], id);
   for (const k of SIDES) assert.ok(en[`who.${k}`], k); for (const k of Object.keys(en)) if (k.startsWith('c.')) assert.ok(CARDS[k.split('.').slice(1, 3).join('.')], `${k}: no such card`);
+});
+
+test('a stop that promises a card gives it at once', () => {
+  const at = (gift) => makeBattle({ seed: 3, cards: ['way.fire', 'gun.twin'], stop: { hop: 1, threat: 'runner', danger: 1, gift } }), S = at('card'); assert.equal(at(null).pause, null); assert.equal(S.pause, 'card'); assert.equal(S.offer.length, 3); S.pick(0); assert.equal(S.pause, null); assert.equal(S.taken.length, 3); assert.equal(S.up, 0);
 });
 
 test('other cards: as many times as there are rolls', () => {

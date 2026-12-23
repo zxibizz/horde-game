@@ -1,6 +1,8 @@
 // The battle's sounds: public/sfx/*.wav, some recorded (CREDITS.md), some synthesized (tools/sounds.py), loaded on the first sound and played through the kit's
 // effects bus. A horde makes hundreds of sounds a second: each kind has its least gap, and the frequent ones are quiet.
-import { note, semi, vary, haptic, live, fxBus, level } from './kit/audio.js';
+import { note, semi, vary, haptic as buzz, live, fxBus, level } from './kit/audio.js';
+// a page nobody has touched yet may not vibrate: the browser refuses and says so in the console
+const haptic = (p) => { if (navigator.userActivation?.hasBeenActive !== false) buzz(p); };
 const FILES = ['gun1', 'gun2', 'gun3', 'burst', 'blast', 'gob1', 'gob2', 'gob3', 'gob4', 'laugh', 'troll', 'roar', 'zap', 'beam', 'launch', 'saucer', 'whoosh', 'glasshit1', 'glasshit2', 'glass1', 'won', 'fail', 'star', 'thud', 'stonehit', 'rumble', 'bong'];
 const bufs = {}, last = {}; let loading = false, failedAt = -1e9, n = 0;
 function loadAll(ctx) {

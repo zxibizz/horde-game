@@ -6,14 +6,14 @@ himself. A flight is six stops, six battles of a minute or two, and is all about
 - **The flight**: before every stop a fork of two or three: the arena, the threat, the danger and the prize are seen
   beforehand, calm and poor or dangerous and rich. Damage to the hull goes on to the next battle. In the dock scrap, the one
   currency, buys cards, modules and repairs, or other goods. It is saved at every step and can be left at any moment.
-- **Modules** (four places, a dozen of them) change the rules: a rocket pulls before it explodes, the bridges are gone,
+- **Modules** (a dozen of them; three places, up to three more for scrap) change the rules: a rocket pulls before it explodes, the bridges are gone,
   helpers strike only together with a rocket. **The king** at the end has a habit known from the start: he does not burn,
   he swallows rockets or he silences the helpers.
 - **Two arenas**: a valley with a river, and fields of lava, where the river burns, cracks explode and ice is weaker.
-- **Cards**: a battle gives one to three, the dock sells more, some twenty in a flight. A card is a line of three levels, and
-  the third turns it into something else. First comes the way of the Gunner (fire, ice or current; it closes the other
-  two), then there is room for six lines, two of them those who stand beside him. A line at III and its own helper at II
-  open a **summit**, once in a flight. The end names the build and tells what did the work.
+- **Cards** are earned in battle and nowhere else, some twenty in a flight; **modules** and repairs are what the dock sells.
+  A card is a line of three levels, and the third turns it into something else. First comes the way of the Gunner (fire, ice
+  or current; it closes the other two), then there is room for six lines, two of them those who stand beside him. A line at
+  III and its own helper at II open a **summit**, once in a flight. The end names the build and tells what did the work.
 - **The big blow** is the one thing for the finger: a tap on the field, every seven or eight seconds, is a rocket. The
   volley he fires himself when a crowd is worth it. A moment worth a blow is lit on the enemies. A tap on a barrel is free.
 - **Elements meet**: fire on ice is steam, a hit breaks the frozen, lightning runs along the wet and the cold.

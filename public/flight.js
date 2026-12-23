@@ -3,7 +3,7 @@
 import { t } from './kit/i18n.js';
 import { $ } from './kit/ui.js';
 import { CARDS, TOP } from './cards.js';
-import { MODS, HOPS, SLOTS, FIX, MEND, deckOf, price, buy, mendable, fix, restock, sell, worth, leave, depart } from './run.js';
+import { MODS, HOPS, FIX, MEND, deckOf, price, buy, mendable, fix, restock, wider, widen, sell, worth, leave, depart } from './run.js';
 import { cardArt, face, modArt, kingArt, nutArt, skullArt, planetArt, arenaArt } from './view.js';
 import { tick, deal } from './sounds.js';
 
@@ -39,15 +39,15 @@ let open = null;   // whose words are being read: one of his own modules
 export function dock(run, keep, go) {
   const again = (k) => { if (k) deal(k); keep(); draw(); }, deck = () => deckOf(run);
   function draw() {
-    bars(run, 'dock'); const s = run.shop, d = deck(), full = run.mods.length >= SLOTS, w = Math.min(470, $('dock').clientWidth - 24 || 366), art = Math.min(96, (w - 20) / 3 - 18);
+    bars(run, 'dock'); const s = run.shop, d = deck(), full = run.mods.length >= run.slots;
     $('dockGot').textContent = `+${run.got || 0}`; $('dockN').textContent = `${run.hop + 1}/${HOPS}`;
     $('btnFix').hidden = !mendable(run); $('btnFix').disabled = run.scrap < s.fix; $('btnFix').replaceChildren(svg('wrench'), `+${MEND}`, coins(s.fix));
     const pay = (id, no) => { const p = price(run, id); return el('span', `pay${p > run.scrap || no ? ' no' : ''}`, no ? t('dock.full') : p ? coins(p) : t('dock.free')); }, can = (id) => price(run, id) <= run.scrap;
-    $('dockCards').replaceChildren(...s.cards.map((id) => { const c = CARDS[id], n = c.gold ? 0 : d.lv(id) + 1, own = c.of === 'side' ? (n > 1 ? c.p : 'side') : c.of, b = el('button', `pick ${kind(id)}${c.gold ? ' gold' : n >= TOP ? ' top' : ''}`, el('em', '', c.gold ? t('golden') : t(`who.${own}`)), cardArt(id, art, art * 0.86, n), c.gold ? null : el('span', 'lv', ...ROME.slice(1).map((r, j) => el('i', j < n ? (j === n - 1 ? 'on now' : 'on') : '', r))), el('b', '', t(`c.${id}`)), el('small', '', t(`c.${id}.${c.gold ? 'd' : n}`)), pay(id)); b.disabled = !can(id); b.onclick = () => buy(run, id) && again('buy'); return b; }));
-    $('dockMods').replaceChildren(...s.mods.map((id) => { const b = el('button', 'ware', modArt(id, 44), el('span', '', el('b', '', t(`mod.${id}`)), el('small', '', t(`mod.${id}.d`))), pay(id, full)); b.disabled = full || !can(id); b.onclick = () => buy(run, id) && again('buy'); return b; }));
+    $('dockMods').replaceChildren(...s.mods.map((id) => { const b = el('button', 'ware', modArt(id, 58), el('span', '', el('b', '', t(`mod.${id}`)), el('small', '', t(`mod.${id}.d`))), pay(id, full)); b.disabled = full || !can(id); b.onclick = () => buy(run, id) && again('buy'); return b; }));
     $('btnRoll').disabled = run.scrap < s.roll; $('rollCost').replaceChildren(nutArt(20), String(s.roll));
     if (!run.mods.includes(open)) open = null;
-    $('slots').replaceChildren(...Array.from({ length: SLOTS }, (_, i) => { const id = run.mods[i], b = el('button', `slot${id && id === open ? ' on' : ''}`, id ? modArt(id, 40) : null); b.disabled = !id; if (id) { b.setAttribute('aria-label', t(`mod.${id}`)); b.onclick = () => { open = open === id ? null : id; tick(); draw(); }; } return b; }));
+    $('slots').replaceChildren(...Array.from({ length: run.slots }, (_, i) => { const id = run.mods[i], b = el('button', `slot${id && id === open ? ' on' : ''}`, id ? modArt(id, 40) : null); b.disabled = !id; if (id) { b.setAttribute('aria-label', t(`mod.${id}`)); b.onclick = () => { open = open === id ? null : id; tick(); draw(); }; } return b; }));
+    const w = wider(run); if (w !== null) { const b = el('button', 'more', el('b', '', '+'), coins(w, 16)); b.disabled = w > run.scrap; b.title = t('dock.slot'); b.setAttribute('aria-label', `${t('dock.slot')}: ${w}`); b.onclick = () => widen(run) && again('buy'); $('slots').append(b); }
     $('slotWord').hidden = !open; if (open) { const id = open, b = el('button', 'sell', t('dock.sell'), coins(`+${worth(id)}`)); b.onclick = () => sell(run, id) && again('sell'); $('slotWord').replaceChildren(el('span', '', el('b', '', t(`mod.${id}`)), el('small', '', t(`mod.${id}.d`))), b); }
     $('dockHave').replaceChildren(...taken(d, 32));
   }

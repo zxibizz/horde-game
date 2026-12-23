@@ -1,7 +1,7 @@
 // The flight's rules: node --test test/run.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, SLOTS, MEND } from '../public/run.js';
+import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, widen, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, SLOTS, MEND } from '../public/run.js';
 import { makeBattle } from '../public/battle.js';
 import { fly } from './fly.js';
 import en from '../public/lang/en.js';
@@ -23,10 +23,10 @@ test('damage and cards go on with the flight, a lost battle ends it', () => {
   const run = newRun(3); depart(run, 0); const S = won(run, 'won', 61.4); finish(run, S); assert.equal(run.hull, 62); assert.deepEqual(run.cards, S.taken); leave(run); depart(run, 0); assert.equal(battleOf(run).hull, 62); finish(run, won(run, 'lost', 0)); assert.equal(run.at, 'lost'); assert.equal(whole(run), null);
 });
 
-test('the dock: nothing is bought without scrap, modules have four places, a sale gives half', () => {
-  const run = docked(8); run.scrap = 0; run.shop.free = 0; for (const id of [...run.shop.cards, ...run.shop.mods.filter((k) => k !== run.shop.gift)]) assert.equal(buy(run, id), false); assert.equal(restock(run), false); run.hull = 50; assert.equal(fix(run), false);
-  run.scrap = 500; assert.ok(fix(run)); assert.equal(run.hull, 50 + MEND); const c = run.shop.cards[0], p = price(run, c), had = run.scrap; assert.ok(buy(run, c)); assert.equal(run.scrap, had - p); assert.ok(run.cards.includes(c)); assert.ok(deckOf(run).lv(c) > 0);
-  for (let i = 0; i < 30 && run.mods.length < SLOTS; i++) { if (run.shop.mods.length) buy(run, run.shop.mods[0]); else restock(run); run.scrap = 500; } assert.equal(run.mods.length, SLOTS); while (!run.shop.mods.length) { run.scrap = 500; restock(run); } assert.equal(buy(run, run.shop.mods[0]), false, 'no fifth place');
+test('the dock: nothing is bought without scrap, modules have their places, more of them cost scrap, a sale gives half', () => {
+  const run = docked(8); run.scrap = 0; assert.equal(run.shop.cards, undefined); for (const id of run.shop.mods.filter((k) => k !== run.shop.gift)) assert.equal(buy(run, id), false); assert.equal(restock(run), false); run.hull = 50; assert.equal(fix(run), false);
+  run.scrap = 500; assert.ok(fix(run)); assert.equal(run.hull, 50 + MEND); const c = run.shop.mods[0], p = price(run, c), had = run.scrap, cards = [...run.cards]; assert.ok(buy(run, c)); assert.equal(run.scrap, had - p); assert.ok(run.mods.includes(c)); assert.equal(buy(run, 'gun.twin'), false, 'cards are not for sale'); assert.deepEqual(run.cards, cards);
+  for (let i = 0; i < 30 && run.mods.length < run.slots; i++) { if (run.shop.mods.length) buy(run, run.shop.mods[0]); else restock(run); run.scrap = 500; } assert.equal(run.mods.length, SLOTS); while (!run.shop.mods.length) { run.scrap = 500; restock(run); } assert.equal(buy(run, run.shop.mods[0]), false, 'no place left'); for (const n of [1, 2, 3]) { run.scrap = 0; assert.equal(widen(run), false); run.scrap = 500; assert.ok(widen(run)); assert.equal(run.slots, SLOTS + n); } assert.equal(widen(run), false); assert.ok(buy(run, run.shop.mods[0]));
   const m = run.mods[0], s = run.scrap; assert.ok(sell(run, m)); assert.equal(run.scrap, s + worth(m)); assert.ok(!run.mods.includes(m));
 });
 
@@ -36,6 +36,7 @@ test('greed doubles the scrap and takes the repair away', () => {
 
 test('a saved flight comes back as it was, a spoiled one is dropped', () => {
   for (const run of [newRun(2), docked(2)]) assert.deepEqual(whole(JSON.parse(JSON.stringify(run))), run);
+  const old = docked(2); delete old.slots; old.shop.cards = ['gun.twin']; old.shop.free = 1; assert.equal(whole(old).slots, 4);
   const f = newRun(2); depart(f, 0); assert.ok(whole(JSON.parse(JSON.stringify(f))));
   for (const bad of [null, 1, {}, { ...newRun(2), hop: 9 }, { ...newRun(2), hull: 0 }, { ...newRun(2), cards: ['no.such'] }, { ...newRun(2), mods: 'x' }, { ...newRun(2), at: 'dock' }, { ...newRun(2), stops: null }]) assert.equal(whole(bad), null);
 });
