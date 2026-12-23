@@ -248,7 +248,7 @@ export default {
   "kind.nest": "Nester",
   "kind.nest.d": "Sie brüten die Horde aus: zerstöre alle",
   "hint.rush": "Schieß die Felsen ab, bevor sie das Schiff treffen",
-  "hint.ring": "Jetzt kommen sie von allen Seiten",
+  "hint.ring": "Sie kommen von allen Seiten. Der Schild fängt die ersten Treffer ab und erneuert sich",
   "hint.nest": "Solange ein Nest steht, kommt die Horde weiter",
   "arena.space": "Offenes All",
 };

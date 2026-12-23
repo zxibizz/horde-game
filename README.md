@@ -7,7 +7,7 @@ himself. A flight is six stops, six battles of a minute or two, and is all about
   beforehand, calm and poor or dangerous and rich. Damage to the hull goes on to the next battle. In the dock scrap, the one
   currency, buys modules, places for them and repairs, or other goods. It is saved at every step and can be left at any moment.
 - **Four kinds of battle**: the ordinary one, the horde against the ship; a *breakout*, where the ship is in flight between
-  rocks and has to hold out until it jumps; a *beacon*, beset from every side; *nests*, which hatch the horde till they are
+  rocks and has to hold out until it jumps; a *beacon*, beset from every side under a dome that takes the first blows; *nests*, which hatch the horde till they are
   destroyed. The second and the fourth stop offer one of each, the third and the fifth one special beside two ordinary.
 - **Modules** (a dozen of them; three places, up to three more for scrap) change the rules: a rocket pulls before it explodes, the bridges are gone,
   helpers strike only together with a rocket. **The king** at the end has a habit known from the start: he does not burn,

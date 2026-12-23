@@ -149,7 +149,7 @@ loop((dt, now) => {
 });
 
 // ---------- the finger ----------
-document.addEventListener('pointerdown', (e) => { if (mode !== 'play' || e.target !== cv || e.pointerType === 'mouse' && e.button !== 0) return; const p = field(e.clientX - left, e.clientY); if (p.y < -20) return; S.tap(p.x, p.y); });
+document.addEventListener('pointerdown', (e) => { if (mode !== 'play' || e.target !== cv || e.pointerType === 'mouse' && e.button !== 0) return; const p = field(e.clientX - left, e.clientY); if (p.y < S.box.b - 20) return; S.tap(p.x, p.y); });
 document.addEventListener('keydown', (e) => {
   if (anySheetOpen() || e.repeat) return; if (mode === 'cards') { const b = $('picks').children[+e.key - 1]; if (b) b.click(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'play') pause(); else if (mode === 'pause') resume(); } else if (e.code === 'Space' && mode === 'play') { e.preventDefault(); let b = null, n = 0; for (const o of S.e) if (!o.dead && !(o.come > 0)) { const v = S.e.filter((p) => !p.dead && Math.hypot(p.x - o.x, p.y - o.y) < 80).length; if (v > n) { n = v; b = o; } } if (b) S.tap(b.x, b.y); }

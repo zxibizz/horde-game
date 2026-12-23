@@ -248,7 +248,7 @@ export default {
   "kind.nest": "Nesten",
   "kind.nest.d": "Hier komt de horde uit: vernietig ze allemaal",
   "hint.rush": "Schiet de rotsen kapot voor ze het schip raken",
-  "hint.ring": "Nu komen ze van alle kanten",
+  "hint.ring": "Ze komen van alle kanten. Het schild vangt de eerste klappen op en herstelt zich",
   "hint.nest": "Zolang er één nest staat, blijft de horde komen",
   "arena.space": "Open ruimte",
 };

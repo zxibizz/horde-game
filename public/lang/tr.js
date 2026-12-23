@@ -248,7 +248,7 @@ export default {
   "kind.nest": "Yuvalar",
   "kind.nest.d": "Sürü buradan çıkıyor: hepsini yok et",
   "hint.rush": "Kayaları gemiye çarpmadan vur",
-  "hint.ring": "Artık her yandan geliyorlar",
+  "hint.ring": "Her yandan geliyorlar. Kalkan ilk darbeleri tutar, sonra yenilenir",
   "hint.nest": "Tek bir yuva bile kalsa sürü durmaz",
   "arena.space": "Açık uzay",
 };

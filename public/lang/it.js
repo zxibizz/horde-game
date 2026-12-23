@@ -248,7 +248,7 @@ export default {
   "kind.nest": "Nidi",
   "kind.nest.d": "Da lì esce l’orda: distruggili tutti",
   "hint.rush": "Distruggi le rocce prima che colpiscano la nave",
-  "hint.ring": "Ora arrivano da ogni lato",
+  "hint.ring": "Arrivano da ogni lato. Lo scudo regge i primi colpi, poi si rigenera",
   "hint.nest": "Finché resta un nido, l’orda continua",
   "arena.space": "Spazio aperto",
 };

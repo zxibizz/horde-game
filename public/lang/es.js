@@ -248,7 +248,7 @@ export default {
   "kind.nest": "Nidos",
   "kind.nest.d": "De ellos sale la horda: destrúyelos todos",
   "hint.rush": "Destruye las rocas antes de que den en la nave",
-  "hint.ring": "Ahora vienen por todos lados",
+  "hint.ring": "Vienen por todos lados. El escudo para los primeros golpes y luego se rehace",
   "hint.nest": "Mientras quede un nido, la horda no parará",
   "arena.space": "Espacio abierto",
 };

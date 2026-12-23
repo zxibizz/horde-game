@@ -249,7 +249,7 @@ export default {
   "kind.nest": "Nests",
   "kind.nest.d": "They hatch the horde: destroy them all",
   "hint.rush": "Shoot the rocks before they hit the ship",
-  "hint.ring": "They come from every side now",
+  "hint.ring": "They come from every side. The shield takes the first blows, then grows back",
   "hint.nest": "While one nest lives, the horde keeps coming",
   "arena.space": "Open space",
 };

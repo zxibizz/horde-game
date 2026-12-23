@@ -248,7 +248,7 @@ export default {
   "kind.nest": "Nids",
   "kind.nest.d": "La horde en sort : détruis-les tous",
   "hint.rush": "Détruis les rochers avant qu’ils touchent le vaisseau",
-  "hint.ring": "Ils arrivent maintenant de partout",
+  "hint.ring": "Ils arrivent de partout. Le bouclier encaisse les premiers coups, puis se reforme",
   "hint.nest": "Tant qu’il reste un nid, la horde continue",
   "arena.space": "Espace profond",
 };

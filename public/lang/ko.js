@@ -248,7 +248,7 @@ export default {
   "kind.nest": "둥지",
   "kind.nest.d": "무리를 낳는 둥지를 모두 부숴라",
   "hint.rush": "배에 부딪히기 전에 바위를 쏴라",
-  "hint.ring": "이제 사방에서 몰려온다",
+  "hint.ring": "사방에서 몰려온다. 보호막이 첫 공격을 막고 나중에 다시 생긴다",
   "hint.nest": "둥지가 하나라도 남으면 무리는 계속 온다",
   "arena.space": "우주 공간",
 };

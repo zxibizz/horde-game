@@ -248,7 +248,7 @@ export default {
   "kind.nest": "巢穴",
   "kind.nest.d": "敌群由此孵化：全部摧毁",
   "hint.rush": "在岩石撞上飞船前击碎它",
-  "hint.ring": "现在敌人从四面八方来",
+  "hint.ring": "敌人从四面八方来。护盾挡住最初的攻击，之后会恢复",
   "hint.nest": "只要还有一个巢穴，敌群就不会停",
   "arena.space": "开放太空",
 };

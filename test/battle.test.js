@@ -124,3 +124,13 @@ test('up close only: nests are shot from afar all the same, without the extra fo
 test('the ray that never stops sweeps both ways at the beacon', () => {
   const S = odd('ring', { cards: ['way.ice', 'side.pylon', 'side.pylon', 'side.pylon', 'gold.ray'] }), a = new Set(); for (let i = 0; i < 30 * 12 && !S.over; i++) { if (S.pause) S.pick(0); S.wall = 100; S.step(); for (const z of S.zones) if (z.k === 'sweep') a.add(Math.sin(z.a) > 0); } assert.equal(a.size, 2);
 });
+
+test('the dome over the beacon takes the first blows, breaks, and comes back; the ship has none', () => {
+  assert.equal(odd('nest').guard, 0); const S = odd('ring', { cards: ['way.fire'] }), seen = []; let broke = 0, back = 0;
+  for (let i = 0; i < 30 * 120 && !back && !S.over; i++) { if (S.pause) S.pick(0); S.hero.cd = 1e9; S.salvo = 1e9; if (broke) { S.wall = 100; for (const e of S.e) if (S.far(e) < 200) e.hp = 0.001; } S.step(); for (const e of S.ev.splice(0)) { seen.push(e.type); if (e.type === 'wardoff') broke = S.t; if (e.type === 'wardon') back = S.t; } if (!broke) assert.equal(S.wall, 100); }
+  assert.ok(seen.includes('ward') && broke, 'broken'); assert.ok(back - broke >= 12, `${broke} ${back}`); assert.ok(S.guard > 0);
+});
+
+test('shots that miss leave the field on every side', () => {
+  const S = odd('ring'); for (let i = 0; i < 30 * 60 && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); S.ev.length = 0; for (const s of S.shots) assert.ok(s.t <= 0 || s.y > S.box.b - 60 && s.y < S.box.t + 60 && s.x > S.box.l - 60 && s.x < S.box.r + 60, `${s.x} ${s.y}`); }
+});

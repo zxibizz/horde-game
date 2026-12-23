@@ -248,7 +248,7 @@ export default {
   "kind.nest": "巣",
   "kind.nest.d": "群れを産む巣をすべて壊せ",
   "hint.rush": "船に当たる前に岩を撃て",
-  "hint.ring": "今度は四方から来る",
+  "hint.ring": "敵は四方から来る。シールドが最初の攻撃を防ぎ、やがて復活する",
   "hint.nest": "巣が一つでも残る限り、群れは止まらない",
   "arena.space": "宇宙空間",
 };

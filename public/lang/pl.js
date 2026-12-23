@@ -248,7 +248,7 @@ export default {
   "kind.nest": "Gniazda",
   "kind.nest.d": "Rodzą hordę: zniszcz wszystkie",
   "hint.rush": "Zestrzel skały, zanim trafią w statek",
-  "hint.ring": "Teraz idą ze wszystkich stron",
+  "hint.ring": "Idą ze wszystkich stron. Tarcza przyjmie pierwsze ciosy, potem się odnowi",
   "hint.nest": "Póki stoi choć jedno gniazdo, horda nie ustanie",
   "arena.space": "Otwarty kosmos",
 };
