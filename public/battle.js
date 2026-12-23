@@ -409,6 +409,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   function rain(x, y, m, o, B) {
     at(0.45, () => pit(x, y, 146, 3, { m, gold: 1, soft: 0, src: 'void' })); for (let i = 0; i < 12; i++) at(0.9 + i * 0.16, () => { const X = clamp(x + (R() - 0.5) * 150, LX + 12, RX - 12), Y = clamp(y + (R() - 0.5) * 130, BT + 18, TP - 10); ev('rain', { x: X, y: Y }); at(0.4, () => blast(X, Y, 60, 80 * m, 'rocket', { ...o, ...B, blow: 1 })); });
   }
+  const sturdy = (l) => l.reduce((a, b) => (!a || b.hp > a.hp ? b : a), null);   // the sturdiest of those struck
   // the second one lives off those the first has struck
   function second(x, y, hits, spots, direct, o) {
     const k = S.mix, d = Q.mix[k] * might(), left = hits.filter((e) => !e.dead), go = { ...o, hit: 1, hard: 1 };
@@ -416,8 +417,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     else if (k === 'rocket') { const n = Math.min(6, hits.length); blast(x, y, 44 + n * 9, d * (1 + n * 0.28), 'rocket', { ...o, ...brand(), blow: 1, push: 30, big: n > 3 }); }
     else if (k === 'grav') { ev('pull', { x, y, from: left.map((e) => [e.x, e.y]) }); left.forEach((e, i) => tow(e, x, y, i)); at(0.34, () => clash(left.filter((e) => !e.dead), x, y, d, go)); }
     else if (k === 'wave') { if (!left.length) return; ev('gust', { x, y, r: hyp(x - MID, y - OY) + 40, a: point(MID, x, y), half: 0.5, hard: 1, thin: 1 }); shove(left, 62); at(0.2, () => ram(left, d, o)); }
-    else if (k === 'rail') { const e = under(x, y, left); if (e) { fling(k, x, y, [e], 1); hurt(e, d, 'rail', { ...go, boom: 1 }); } }
-    else if (k === 'saw') { if (!direct) return; const l = hops({ x, y, r: 0 }, 4, 125, new Set(hits)); if (l.length) { fling(k, x, y, l, 1); l.forEach((e, i) => at(0.06 + i * 0.05, () => { ev('cutby', { x: e.x, y: e.y }); hurt(e, d, 'saw', go); })); } }
+    else if (k === 'rail') { const e = sturdy(left); if (e) { fling(k, x, y, [e], 1); hurt(e, d, 'rail', { ...go, boom: 1 }); } }
+    else if (k === 'saw') { if (!direct) return; const got = new Set(hits), near = hops({ x, y, r: 0 }, 4, 125, got), l = near.length ? near : hops(hits[hits.length - 1], 4, 125, got); if (l.length) { fling(k, x, y, l, 1); l.forEach((e, i) => at(0.06 + i * 0.05, () => { ev('cutby', { x: e.x, y: e.y }); hurt(e, d, 'saw', go); })); } }
     else if (k === 'swarm') { const l = left.slice(0, 12); if (l.length) { fling(k, x, y, l, 1); at(0.36, () => { for (const e of l) if (!e.dead) { ev('pop1', { x: e.x, y: e.y }); hurt(e, d, 'swarm', { ...go, boom: 1 }); } }); } }
     else if (direct) { ev('cut', { x, y, thin: 1, w: 1 }); for (const e of struck('laser', x, y)) hurt(e, d, 'laser', go); }
   }
@@ -677,7 +678,7 @@ const reckon = (S, x, y) => {
   else if (S.mix === 'rocket') { const q = Math.min(6, n); for (const e of heap ? l : S.e) if (heap || !e.dead && Math.hypot(e.x - x, e.y - y) < 44 + q * 9) add(e, d * (1 + q * 0.28)); }
   else if (S.mix === 'laser' && (heap || l.some((e) => Math.hypot(e.x - x, e.y - y) < e.r + 16))) for (const e of heap ? l : S.struck('laser', x, y)) add(e, d);
   else if (S.mix === 'swarm') { for (const e of l) if (e.hp > got.get(e)) add(e, d); } else if (S.mix === 'wave') { for (const e of l) if (e.hp > got.get(e)) add(e, d * 0.8); }
-  else if (S.mix === 'rail') { const e = l.find((p) => p.hp > got.get(p) && (heap || Math.hypot(p.x - x, p.y - y) < p.r + 30)); if (e) add(e, d); } else if (S.mix === 'saw' && (heap || l.some((e) => Math.hypot(e.x - x, e.y - y) < e.r + 16))) { let c = 4; for (const e of S.e) if (c && !e.dead && !got.has(e) && Math.hypot(e.x - x, e.y - y) < 150) { add(e, d); c--; } }
+  else if (S.mix === 'rail') { const e = l.reduce((a, p) => (p.hp > got.get(p) && (!a || p.hp - got.get(p) > a.hp - got.get(a)) ? p : a), null); if (e) add(e, d); } else if (S.mix === 'saw' && (heap || l.some((e) => Math.hypot(e.x - x, e.y - y) < e.r + 16))) { let c = 4; for (const e of S.e) if (c && !e.dead && !got.has(e) && Math.hypot(e.x - x, e.y - y) < 150) { add(e, d); c--; } }
   const by = (h) => S.sides.some((q) => q?.k === h);
   if (by('frost') && !heap) for (const e of l) if (e.ice > 0 || e.chill > 1) add(e, TUNE.chip * 0.5 * m); if (by('oil') && heap) for (const e of l) if (e.oil > 0) add(e, TUNE.arm.grav * 2 * m);
   if (by('oil') && S.arm === 'rocket') for (const z of S.zones) if (z.k === 'oil' && Math.hypot(z.x - x, z.y - y) < 86 + z.r) for (const e of S.e) if (Math.hypot(z.x - e.x, z.y - e.y) < 58) add(e, TUNE.soak * 0.7 * m);

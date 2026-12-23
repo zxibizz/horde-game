@@ -30,7 +30,7 @@ const gold = (p, line, side, who) => add('gold', p, { gold: 1, line, side, who }
 gold('fire', ['way.fire'], 'oil'); gold('ice', ['way.ice'], 'frost'); gold('volt', ['way.volt'], 'coil');
 gold('gun', ['gun.spin', 'gun.twin', 'gun.bounce', 'gun.boom'], 'turret'); gold('ray', ['gun.pierce', 'gun.crit'], 'pylon'); gold('rain', [...BLOW, 'split'].map((p) => `blow.${p}`), 'void', ['rocket']);
 // which helpers answer an arm well: a card says so beforehand
-export const SUITS = { gun: ['turret', 'frost', 'void'], rocket: ['oil', 'frost', 'turret'], grav: ['pylon', 'coil', 'turret'], laser: ['coil', 'frost', 'void'], wave: ['oil', 'coil', 'pylon'], saw: ['frost', 'void', 'coil'], rail: ['turret', 'pylon', 'coil'], swarm: ['oil', 'frost', 'void'] };
+export const SUITS = { gun: ['turret', 'frost', 'void'], rocket: ['oil', 'frost', 'turret'], grav: ['pylon', 'coil', 'turret'], laser: ['coil', 'frost', 'void'], wave: ['frost', 'coil', 'pylon'], saw: ['frost', 'void', 'coil'], rail: ['coil', 'frost', 'void'], swarm: ['oil', 'frost', 'void'] };
 export const LINES = Object.keys(CARDS).filter((id) => !CARDS[id].gold);
 // who makes the most of whom; both here: everything hits harder, and a card says so beforehand
 export const PAIRS = [['fire', 'oil'], ['fire', 'pylon'], ['fire', 'void'], ['ice', 'frost'], ['ice', 'turret'], ['ice', 'coil'], ['volt', 'coil'], ['volt', 'frost'], ['volt', 'void'], ['oil', 'coil'], ['oil', 'pylon'], ['frost', 'turret'], ['frost', 'coil'], ['void', 'oil']];
