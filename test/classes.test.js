@@ -35,7 +35,7 @@ test('the big ones trample a turret, only the king tramples a fortress', () => {
 
 test('the Trooper jumps out, fights there and comes home; his gun is silent meanwhile', () => {
   const S = at(['be.leap', 'way.volt']); put(S, 195, 300); assert.equal(S.hero.out.phase, 'go'); const l = go(S, (_, q) => has(q, 'home')); assert.ok(has(l, 'home')); assert.equal(S.hero.out, null); assert.ok(l.some((e) => e.type === 'blast' && e.src === 'leap'));
-  put(S, 195, 300); go(S, () => !S.pause && S.hero.out?.phase === 'stay'); S.charge = 1; assert.equal(S.tap(90, 260), 'jump'); assert.equal(S.hero.out.phase, 'go'); assert.ok(Math.abs(S.hero.out.x0 - 195) < 2, 'from where he stands');
+  S.props.length = 0; put(S, 195, 300); go(S, () => !S.pause && S.hero.out?.phase === 'stay'); S.charge = 1; S.props.length = 0; assert.equal(S.tap(90, 260), 'jump'); assert.equal(S.hero.out.phase, 'go'); assert.ok(Math.abs(S.hero.out.x0 - 195) < 2, 'from where he stands');
 });
 
 test('the Glutton spits the Trooper out', () => {

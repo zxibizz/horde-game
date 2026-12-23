@@ -1,7 +1,7 @@
 {
   "name": "Horda",
   "short_name": "Horda",
-  "description": "Un artillero contra una horda alienígena",
+  "description": "Un héroe contra una horda alienígena",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

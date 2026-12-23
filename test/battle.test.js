@@ -67,7 +67,7 @@ test('cards: an offer has no twins in a battle, every card and every level has i
     }
     assert.ok(k >= 1); assert.ok(S.sides.filter(Boolean).length <= 2);
   }
-  for (const id of LINES) { assert.ok(en[`c.${id}`], id); for (let n = 1; n <= TOP; n++) assert.ok(en[`c.${id}.${n}`], `${id} ${n}`); }
+  for (const id of LINES) { assert.ok(en[`c.${id}`], id); for (let n = 1; n <= (['be', 'spec'].includes(CARDS[id].of) ? 1 : TOP); n++) assert.ok(en[`c.${id}.${n}`], `${id} ${n}`); }
   for (const id of Object.keys(CARDS)) if (CARDS[id].gold) assert.ok(en[`c.${id}`] && en[`c.${id}.d`], id);
   for (const k of SIDES) assert.ok(en[`who.${k}`], k); for (const k of Object.keys(en)) if (k.startsWith('c.')) assert.ok(CARDS[k.split('.').slice(1, 3).join('.')], `${k}: no such card`);
 });

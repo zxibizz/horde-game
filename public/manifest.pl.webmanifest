@@ -1,7 +1,7 @@
 {
   "name": "Horda",
   "short_name": "Horda",
-  "description": "Jeden strzelec przeciw hordzie obcych",
+  "description": "Jeden bohater przeciw hordzie obcych",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",

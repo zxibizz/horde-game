@@ -1,7 +1,7 @@
 {
   "name": "Orda",
   "short_name": "Orda",
-  "description": "Un mitragliere contro un'orda aliena",
+  "description": "Un eroe contro un'orda aliena",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

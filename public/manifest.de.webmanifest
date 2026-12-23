@@ -1,7 +1,7 @@
 {
   "name": "Horde",
   "short_name": "Horde",
-  "description": "Ein Schütze gegen eine Alien-Horde",
+  "description": "Ein Held gegen eine Alien-Horde",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

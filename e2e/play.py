@@ -2,7 +2,7 @@
 
 - the home screen: a bot's battle behind the title, one button; a tap opens the map of the flight;
 - the map: the king is known, two stops to choose from; a tap on one begins the battle;
-- the way is chosen first: three cards, no others;
+- who flies is chosen first: three cards, no others; half-way he goes one of two ways further;
 - the rocket falls where a finger touches the field, then it has to load; the hint about it goes and does not return;
 - the cards: three, a tap takes one and the battle goes on; the pause stands still and shows what was taken;
 - a won battle leads to the dock: buying, repair, selling a module; then to the map again, with three stops;
@@ -61,8 +61,8 @@ def main():
             page.locator('#stops button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'cards'")
             page.wait_for_timeout(700)
-            c.ok(page.locator('#picks button').count() == 3 and page.locator('#btnOther').is_hidden(), 'the way is chosen first')
-            page.screenshot(path=OUT / 'way.png')
+            c.ok(page.locator('#picks button').count() == 3 and page.locator('#btnOther').is_hidden(), 'who flies is chosen first')
+            page.screenshot(path=OUT / 'who.png')
             page.locator('#picks button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'play' && __horde.S.charge >= 1 && !document.getElementById('hint').hidden && __horde.S.e.some((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50))", timeout=25000)
             at = ev("(() => { const e = __horde.S.e.find((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)), p = __horde.screenAt(e.x, e.y); return [__horde.left + p.x, p.y]; })()")
@@ -122,8 +122,10 @@ def main():
             page.tap('#btnPlay')
             ev("__horde.run.hop = 5; __horde.run.stops = [{ arena: 'lava', threat: 'boss', danger: 2, king: __horde.run.king, scrap: 0, gift: null }]; __horde.start()")
             page.wait_for_function("__horde.mode === 'cards'")
-            page.wait_for_timeout(600)
-            page.locator('#picks button').nth(1).tap()
+            for n in (3, 2):   # who he is, then his way further
+                page.wait_for_timeout(600)
+                c.ok(page.locator('#picks button').count() == n, f'a free choice of {n}')
+                page.locator('#picks button').nth(1).tap()
             ev("__horde.step(900); __horde.S.over = 'won'")
             page.wait_for_selector('#btnNext', state='visible')
             page.screenshot(path=OUT / 'end.png')
@@ -152,16 +154,17 @@ def main():
             c.ok(got == [3, 2, 0.2, False], f'0.9 is taken over: {got}')
 
         def kinds():
-            for kind, own in (('rush', 'way.volt,side.coil,side.void'), ('ring', 'way.ice,side.frost,side.pylon,drone.wing'), ('nest', 'way.fire,side.oil,side.turret')):
+            for kind, own in (('rush', 'way.volt,side.coil,side.void'), ('ring', 'way.ice,side.frost,side.pylon,drone.wing'), ('nest', 'way.fire,side.oil,side.turret'),
+                              ('ring', 'be.tech,way.volt,spec.belt,post.wire,post.more,side.coil'), ('nest', 'be.leap,way.fire,spec.ram,leap.hop,leap.trail,side.oil'), ('front', 'be.tech,way.ice,spec.fort,post.hot,post.boom,side.frost'), ('front', 'be.leap,way.volt,spec.ward,leap.fist,leap.stay,side.void')):
                 page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop=2&kind={kind}&at=12&cards={own},gun.twin,rocket.split')
                 page.wait_for_function('__horde.mode === "cards" || __horde.S.t > 13')
                 page.evaluate('__horde.mode === "cards" && document.querySelector("#picks button").click()')
                 page.wait_for_function('__horde.mode === "play"')
                 page.wait_for_timeout(600)
-                page.screenshot(path=OUT / f'kind-{kind}.png')
+                page.screenshot(path=OUT / f'kind-{kind}-{own[:7]}.png')
                 page.evaluate('__horde.step(12000)')
                 page.wait_for_function("['dock', 'end'].includes(__horde.mode)", timeout=15000)
-                c.ok(not page.errors, f'{kind}: played to its end {page.errors[:2] or ""}')
+                c.ok(not page.errors, f'{kind} {own[:7]}: played to its end {page.errors[:2] or ""}')
                 page.context.close()
 
         k, n = (int(v) for v in part.split(':')[1].split('/')) if ':' in part else (1, 1)   # a share of the sizes, to run side by side
@@ -195,6 +198,13 @@ def main():
             page.wait_for_timeout(200)
             bad += page.evaluate(FIT)
             page.screenshot(path=OUT / f'end-{w}x{h}.png')
+            page.evaluate("__horde.start(); __horde.run.hop = 2; __horde.run.at = 'map'; __horde.run.cards = []; __horde.start()")
+            for free in ('who', 'spec'):
+                page.wait_for_function("__horde.mode === 'cards'")
+                page.wait_for_timeout(650)
+                bad += page.evaluate(FIT)
+                page.screenshot(path=OUT / f'{free}-{w}x{h}.png')
+                page.evaluate("document.querySelectorAll('#picks button')[1].click()")
             page.evaluate("__horde.home()")
             page.wait_for_timeout(200)
             bad += page.evaluate(FIT)
