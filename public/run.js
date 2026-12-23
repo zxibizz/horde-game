@@ -7,13 +7,14 @@ export const HOPS = 6, SLOTS = 4, ARENAS = ['valley', 'lava'];
 export const MODS = { pull: 16, tenth: 18, edge: 16, refill: 16, flood: 14, greed: 12, tandem: 18, blood: 18, prism: 20, close: 14, near: 16, echo: 18 };
 // what the king does to one's habits: ash does not burn, maw swallows rockets, mute silences the helpers
 export const KINGS = ['ash', 'maw', 'mute'];
-const THREATS = [['runner', 'shield', 'bomber'], ['mole', 'banner'], ['hive', 'troll']], FIX = 25;
+const THREATS = [['runner', 'shield', 'bomber'], ['mole', 'banner'], ['hive', 'troll']];
+export const FIX = 25, MEND = 20;   // what a stop's gift mends, and what a repair in the dock does
 export const threats = (hop) => THREATS.slice(0, Math.min(3, hop + 1)).flat();
 const mix = (R, l) => l.map((v) => [R(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
 const dice = (run, n) => rng(run.seed * 131 + run.hop * 977 + n * 7);
 
-export function newRun(seed, grade = 1) {
-  const R = rng(seed * 57 + 11), run = { v: 1, seed, grade, hop: 0, at: 'map', hull: 100, scrap: 0, cards: [], mods: [], king: KINGS[Math.floor(R() * 3)], stops: [], stop: null, shop: null, path: [], by: {}, kills: 0 };
+export function newRun(seed, grade = 1, hop = 0) {
+  const R = rng(seed * 57 + 11), run = { v: 1, seed, grade, hop, at: 'map', hull: 100, scrap: 0, cards: [], mods: [], king: KINGS[Math.floor(R() * 3)], stops: [], stop: null, shop: null, path: [], by: {}, kills: 0 };
   run.stops = stops(run); return run;
 }
 // the fork: calm and poor, or dangerous and rich; the prize is seen beforehand
@@ -48,7 +49,7 @@ export function buy(run, id) {
   if (mod) { run.mods.push(id); if (id === run.shop.gift) run.shop.gift = null; } else { run.cards.push(id); if (run.shop.free) run.shop.free = 0; const d = deckOf(run); run.shop.cards = shelf.filter((c) => d.can(c)); } return true;
 }
 export const mendable = (run) => run.hull < 100 && !run.mods.includes('greed');
-export function fix(run) { if (run.at !== 'dock' || !mendable(run) || run.scrap < run.shop.fix) return false; run.scrap -= run.shop.fix; run.shop.fix += 2; run.hull = Math.min(100, run.hull + 20); return true; }
+export function fix(run) { if (run.at !== 'dock' || !mendable(run) || run.scrap < run.shop.fix) return false; run.scrap -= run.shop.fix; run.shop.fix += 2; run.hull = Math.min(100, run.hull + MEND); return true; }
 export function restock(run) { if (run.at !== 'dock' || run.scrap < run.shop.roll) return false; run.scrap -= run.shop.roll; run.shop.roll += 2; run.shop.n++; stock(run); return true; }
 export const worth = (id) => Math.floor(MODS[id] / 2);
 export function sell(run, id) { const i = run.mods.indexOf(id); if (run.at !== 'dock' || i < 0) return false; run.mods.splice(i, 1); run.scrap += worth(id); return true; }

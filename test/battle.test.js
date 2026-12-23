@@ -13,17 +13,12 @@ test('the same seed is the same battle', () => {
   assert.deepEqual([a.t, a.kills, a.wall, a.taken, a.e.length], [b.t, b.kills, b.wall, b.taken, b.e.length]);
 });
 
-test('a battle ends in every stage, builds a dozen cards, and its numbers stay numbers', () => {
-  for (let grade = 1; grade <= GRADES; grade++) {
-    const S = makeBattle({ seed: grade, grade }); run(S, 'good');
-    assert.ok(S.over, `stage ${grade} goes on after ten minutes`); assert.ok(S.taken.length >= 8, `stage ${grade}: ${S.taken.length} cards`);
+test('a battle ends at every stop of every stage, gives its cards, and its numbers stay numbers', () => {
+  for (let grade = 1; grade <= GRADES; grade++) for (const hop of [0, 3, 5]) {
+    const S = makeBattle({ seed: grade, grade, stop: { hop, arena: hop % 2 ? 'lava' : 'valley', threat: 'runner', danger: 2, king: hop === 5 ? 'mute' : null } }); run(S, 'good', 30 * 400);
+    assert.ok(S.over, `stage ${grade}, stop ${hop} goes on after six minutes`); assert.ok(S.taken.length <= (hop ? 3 : 4), `${S.taken.length} cards`); if (S.over === 'won') assert.ok(S.taken.length >= (hop === 5 ? 1 : 2), `${S.taken.length} cards`);
     for (const v of [S.wall, S.t, S.stat.all, ...Object.values(S.stat.by)]) assert.ok(Number.isFinite(v));
   }
-});
-
-test('the choice tells: cards taken with sense win where cards and blows at random do not', () => {
-  let good = 0, wild = 0, idle = 0; for (let seed = 1; seed <= 4; seed++) for (const who of ['good', 'wild', 'idle']) { const S = makeBattle({ seed, grade: 2 }); run(S, who); if (S.over === 'won') who === 'good' ? good++ : who === 'wild' ? wild++ : idle++; }
-  assert.ok(good >= 3, `good won ${good} of 4`); assert.ok(good > wild, `wild won ${wild}`); assert.ok(good > idle, `idle won ${idle}`);
 });
 
 test('the big blow is always a rocket, and only when it is ready; the volley he fires himself', () => {
@@ -31,7 +26,7 @@ test('the big blow is always a rocket, and only when it is ready; the volley he 
     until(S, () => S.charge >= 1 && !S.pause); S.ev.length = 0; S.tap(195, 250); assert.equal(S.ev.find((o) => o.type === 'strike')?.k, 'rocket'); assert.ok(S.charge < 1);
     S.ev.length = 0; S.tap(195, 250); assert.ok(!S.ev.some((o) => o.type === 'strike'), 'not ready: no blow');
   }
-  let n = 0; const Q = makeBattle({ seed: 3 }); for (let i = 0; i < 30 * 60; i++) { if (Q.pause) PLAYERS.plan(Q); Q.step(); n += Q.ev.splice(0).filter((e) => e.type === 'volley').length; } assert.ok(n > 1, `${n} volleys in a minute without a tap`);
+  let n = 0; const Q = makeBattle({ seed: 3 }); for (let i = 0; i < 30 * 60 && !Q.over; i++) { if (Q.pause) PLAYERS.plan(Q); Q.step(); n += Q.ev.splice(0).filter((e) => e.type === 'volley').length; } assert.ok(n > 1, `${n} volleys in a minute without a tap`);
 });
 
 test('the way comes first and closes the other two', () => {
@@ -57,8 +52,8 @@ test('a tap on a barrel is free', () => {
 });
 
 test('every kind arrives in its own way, and nobody is hit before he is there', () => {
-  assert.deepEqual(Object.keys(COME).sort(), Object.keys(KIND).sort()); const S = makeBattle({ seed: 2 }), hows = new Set();
-  for (let i = 0; i < 30 * 400 && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); for (const e of S.e) if (e.come > 0 && !e.dead) { hows.add(e.how); assert.equal(e.hp, e.max, `${e.k} is hurt on his way in`); } S.ev.length = 0; }
+  assert.deepEqual(Object.keys(COME).sort(), Object.keys(KIND).sort()); const hows = new Set();
+  for (const [hop, threat] of [[2, 'mole'], [3, 'bomber'], [5, 'boss']]) for (let i = 0, S = makeBattle({ seed: 2, stop: { hop, threat, king: hop === 5 ? 'ash' : null } }); i < 30 * 200 && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); for (const e of S.e) if (e.come > 0 && !e.dead) { hows.add(e.how); assert.equal(e.hp, e.max, `${e.k} is hurt on his way in`); } S.ev.length = 0; }
   assert.ok(hows.size >= 5, [...hows].join(' '));
 });
 
@@ -69,7 +64,7 @@ test('cards: an offer has no twins in a battle, every card and every level has i
       if (S.pause === 'card') { assert.ok(S.offer.length >= 1); const ids = S.offer.map((c) => c.id); assert.equal(new Set(ids).size, ids.length); for (const id of ids) assert.ok(CARDS[id], id); k++; }
       if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); S.ev.length = 0;
     }
-    assert.ok(k >= 8); assert.ok(S.sides.filter(Boolean).length <= 2);
+    assert.ok(k >= 1); assert.ok(S.sides.filter(Boolean).length <= 2);
   }
   for (const id of LINES) { assert.ok(en[`c.${id}`], id); for (let n = 1; n <= TOP; n++) assert.ok(en[`c.${id}.${n}`], `${id} ${n}`); }
   for (const id of Object.keys(CARDS)) if (CARDS[id].gold) assert.ok(en[`c.${id}`] && en[`c.${id}.d`], id);
@@ -78,4 +73,12 @@ test('cards: an offer has no twins in a battle, every card and every level has i
 
 test('other cards: as many times as there are rolls', () => {
   const S = makeBattle({ seed: 5 }); until(S, () => S.pause === 'card' && S.deck.way); const n = S.rolls; assert.ok(n > 0); for (let i = 0; i < n; i++) assert.ok(S.reroll()); assert.equal(S.reroll(), false);
+});
+
+test('an arena, a module and a habit of the king change the rules', () => {
+  const at = (o) => makeBattle({ seed: 4, cards: ['way.fire', 'side.oil', 'gun.twin'], ...o }), all = (S, who = 'good') => run(S, who, 30 * 60);
+  assert.ok(all(at({ stop: { hop: 1, arena: 'lava', threat: 'runner', danger: 1 } })).some((e) => e.type === 'vent')); assert.ok(!all(at({ stop: { hop: 1, threat: 'runner', danger: 1 } })).some((e) => e.type === 'vent'));
+  const F = at({ mods: ['flood'], stop: { hop: 1, threat: 'runner', danger: 1 } }); all(F); assert.ok(F.bridges.every((b) => b.down > 0));
+  assert.ok(all(at({ stop: { hop: 5, threat: 'boss', king: 'mute', danger: 1 } })).some((e) => e.type === 'mute')); assert.ok(all(at({ mods: ['pull'], stop: { hop: 1, threat: 'runner', danger: 1 } })).some((e) => e.type === 'hole'));
+  const B = at({ hull: 41, stop: { hop: 1, threat: 'runner', danger: 1 } }); assert.equal(B.wall, 41); assert.equal(B.brought, 3); assert.equal(B.deck.way, 'fire'); assert.equal(B.pause, null);
 });

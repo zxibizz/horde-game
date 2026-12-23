@@ -5,6 +5,7 @@ import { K, R, O, Y1, G, C, GR, FOE, TALL, HUE, carrier } from './foes.js';
 import { MEN, ICON, TINT, gat, art, fire, hole, keg, mine, flake } from './men.js';
 import { CARDS } from './cards.js';
 import { place, hull } from './place.js';
+import { MOD, HABIT, nut, skull, planet } from './signs.js';
 export const V0 = { k: 1, dpr: 1, q: 1, stop: 0, calm: 0 };
 const F = 0.8; let cv, x, S = null, WY = 700, TY = 132, HZ = 0, VH = 844, bg = null, fg = null, bank = new Map(), held = 0, frames = 0, fx = [], marks = [], shake = 0, now = 0, ripe = { t: 0, k: '' };
 export const sc = (y) => 1 / (1 + max(-40, y) / LEN * (1 / F - 1)), sy = (y) => HZ + (WY - HZ) * sc(y), px = (X, y) => W / 2 + (X - W / 2) * lerp(1, sc(y), 0.8);
@@ -13,9 +14,9 @@ export const screenAt = (X, y) => ({ x: px(X, y) * V0.k, y: sy(y) * V0.k });
 // foot: what the ship takes at the bottom, head: where the panel at the top ends, in the pixels of the page
 export function fit(canvas, w, h, foot, head) {
   cv = canvas; x = cv.getContext('2d'); V0.k = w / W; VH = h / V0.k; V0.dpr = min(2.5, max(1.5, window.devicePixelRatio || 1)) * V0.q;
-  cv.width = Math.round(w * V0.dpr); cv.height = Math.round(h * V0.dpr); WY = VH - foot / V0.k; TY = head / V0.k + 46; HZ = (TY - F * WY) / (1 - F); for (const b of bank.values()) b.c.width = 0; bank.clear(); held = 0; if (fg) fg.width = 0; paint(); fg = layer((g) => hull(g, WY, VH));
+  cv.width = Math.round(w * V0.dpr); cv.height = Math.round(h * V0.dpr); WY = VH - foot / V0.k; TY = head / V0.k + 46; HZ = (TY - F * WY) / (1 - F); for (const b of bank.values()) b.c.width = 0; bank.clear(); held = 0; paint();
 }
-const U = () => V0.k * V0.dpr, layer = (f) => { const [c, g] = mk(cv.width, cv.height); g.scale(U(), U()); g.lineJoin = 'round'; f(g); return c; }, paint = () => { if (bg) bg.width = 0; bg = layer((g) => place(g, S, sy, px, sc, VH)); };
+const U = () => V0.k * V0.dpr, layer = (f) => { const [c, g] = mk(cv.width, cv.height); g.scale(U(), U()); g.lineJoin = 'round'; f(g); return c; }, paint = () => { if (bg) bg.width = 0; bg = layer((g) => place(g, S, sy, px, sc, VH)); if (fg) fg.width = 0; fg = layer((g) => hull(g, WY, VH, S?.arena)); };
 // a drawing kept as a sprite: feet at (0, 0), 24 units above the lower edge. tint: laid over it; [colour, 1] — nothing but the outline of that colour
 function spr(key, draw, box = 170, tint = '') {
   const k = key + tint, b = bank.get(k); if (b) { b.at = frames; return b; } if (held > HOLD) sweep(); const q = U() * 1.12, [c, g] = mk(box * q, box * q); g.scale(q, q); g.translate(box / 2, box - 24); g.lineJoin = 'round'; draw(g);
@@ -31,6 +32,15 @@ const shot2 = (w, h, f) => { const d = min(3, window.devicePixelRatio || 1), [c,
 export const cardArt = (id, w, h, n = 1) => shot2(w, h, (g) => { const k = min(w / 104, h / 94); g.translate(w / 2, h / 2); g.scale(k, k); art(g, id, n); });
 // a small sign of one of ours: for the pairs on a card and the rows at the end
 export const mini = (k, s) => shot2(s, s, (g) => { g.scale(s / 50, s / 50); g.translate(25, 25); ICON[k](g); });
+// the signs of the flight: a module, the king's habit, scrap, danger, a planet
+const sign = (f) => (s, k) => shot2(s, s, (g) => { g.scale(s / 50, s / 50); g.translate(25, 25); f(g, k); });
+export const modArt = (id, s) => sign(MOD[id])(s), kingArt = (k, s) => sign(HABIT[k])(s), nutArt = sign(nut), skullArt = sign(skull), planetArt = sign(planet);
+// a view of an arena for the fork: the river and a bridge, drawn once in every size
+const views = new Map();
+export function arenaArt(k, w, h) {
+  const key = `${k}${w}x${h}`; if (!views.has(key)) views.set(key, shot2(w, h, (g) => { const q = w / W * 1.12, my = sy(RIVER.y); g.translate(w / 2, h * 0.56); g.scale(q, q); g.translate(-W / 2, -my); place(g, { arena: k, bridges: [{ x: 128 }], w: 34 }, sy, px, sc, VH); const X = px(128, RIVER.y), a = sy(RIVER.y + RIVER.h) - 12, b = sy(RIVER.y - RIVER.h) + 12; ink(g, B(X - 28, a, 56, b - a, 3), '#a9b6dc', K, 3); for (const x of [-28, 28]) line(g, `M${X + x} ${a - 6} V${b + 3}`, Y1, 6); }));
+  const s = views.get(key); return shot2(w, h, (g) => g.drawImage(s, 0, 0, w, h));
+}
 const WIDE = { runner: 86, shield: 84, banner: 90, hive: 142, troll: 128, boss: 148 };
 export const face = (k, w, h, o) => shot2(w, h, (g) => { const m = MEN[k], q = k === 'gun' ? h / 128 : m ? h / (k[0] === 'd' ? 50 : 118) : min(h / (TALL[k] + 18), w / (WIDE[k] || 60)); g.translate(w / 2, h - (m ? 6 : 10) * q); g.scale(q, q); if (k === 'gun') { m(g, o || {}); turn(g, 22, -31, 0.2, () => gat(g, o || {}), 1.12); } else if (m) m(g, o, 0.35); else FOE[k](g, 0.6, 0); });
 
@@ -49,6 +59,7 @@ const EV = {
   arrive: (e) => { if (e.how === 'gate' || e.how === 'ship' || e.how === 'fall') add(e.how, e.t + 0.5, e); },
   came: (e) => { if (e.how === 'fall') { quake(16); stop(0.14); mark(e.x, e.y, 62, 'pit'); add('wave', 0.45, { ...e, r: 150 }); for (let i = 0; i < 14; i++) add('clod', 0.9, { ...e, a: i * 0.45, d: 70 + random() * 90, h: 60 + random() * 60 }); add('dust', 0.7, e); } else if (e.how === 'beam') ring(e, 30, '#9ff6ff', 0.3); else if (e.how === 'dig') add('dirt', 0.5, e); else if (e.how !== 'sky') add('dust', 0.3, e); },
   bomb: (e) => { add('blast', 0.5, { ...e, y: 14, r: 56, big: 1 }); quake(6); }, bossdead(e) { for (let i = 0; i < 8; i++) add('blast', 0.6 + i * 0.13, { x: e.x + (random() - 0.5) * 130, y: e.y + random() * 90, r: 74 }); quake(14); stop(0.3); }, hurt: () => { S.hurtT = 1; }, bridge: (e) => { if (e.down) for (let i = 0; i < 9; i++) add('plank', 0.7, { ...e, a: i * 0.7 }); else ring(e, 40, G); }, spawned: (e) => puff(e, 40, GR, 0.4), fed: (e) => ring(e, 100, { fire: O, volt: Y1, ice: '#7cc7f2', oil: '#7a5ac0' }[e.el]), healed: (e) => ring(e, 110, GR, 0.6), wave: (e) => add('dust', 0.4, { x: MID, y: e.y }),
+  eaten: (e) => { ring({ ...e, y: e.y + 10 }, 70, '#c06bff', 0.5); add('plus', 0.9, { x: e.x, y: e.y + 60, c: '#d99bff', n: 3 }); }, mute: (e) => { for (const r of [160, 330, 520]) ring(e, r, '#b49cff', 0.7); quake(4); for (const h of S.sides) if (h) add('call', 0.6, { x: h.x }); }, mended: (e) => { if (many('plus') < 4) add('plus', 0.7, { x: e.x, y: 26, c: GR, n: 1 }); }, leak: (e) => { puff({ x: e.x, y: 14 }, 30, HUE[e.k], 0.35); add('dust', 0.4, { x: e.x, y: 4 }); quake(4); },
 };
 const label = (s, X, Y, n, c, w = 4.5) => { x.font = `900 ${n}px Nunito, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = K; x.lineWidth = w; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
 // the side of the sprite each kind fits into
@@ -103,6 +114,7 @@ function effect(f) {
   else if (f.k === 'lob' && f.mine) turn(x, lerp(f.x0, X, u), lerp(WY - 50, Y, u) - sin(u * PI) * 90, u * 7, () => mine(x), 0.8 * lerp(1, s, u));
   else if (f.k === 'lob') { const h = sin(u * PI) * 80; if (f.lit) flameAt(lerp(f.x0, X, u), lerp(WY - 40, Y, u) - h + 8, 20, 32, f.t * 14); turn(x, lerp(f.x0, X, u), lerp(WY - 40, Y, u) - h, u * 9, () => { ink(x, B(-4, -15, 8, 6, 2), Y1, K, 2); ink(x, B(-9, -10, 18, 22, 5), '#8f63c9', K, 2.4); flat(x, B(-9, -2, 18, 5, 0), Y1); }, 1.05); }
   else if (f.k === 'num') { x.globalAlpha = min(1, 3 - 3 * u); label(String(f.n), X + f.dx, Y - (34 + 30 * k) * s, min(23, 12 + f.n ** 0.4), '#fff2a8', 4); }
+  else if (f.k === 'plus') { x.globalAlpha = min(1, 2.4 - 2.4 * u); for (let i = 0; i < f.n; i++) turn(x, X + (i - (f.n - 1) / 2) * 30, Y - 30 - u * 46 - (i % 2) * 14, 0, () => ink(x, P('M-3.4 -9 H3.4 V-3.4 H9 V3.4 H3.4 V9 H-3.4 V3.4 H-9 V-3.4 H-3.4Z'), f.c, K, 2.4)); }
   else if (f.k === 'ring') { x.globalAlpha = 1 - u; line(x, E(X, Y - 10 * s, f.r * k * s, f.r * 0.7 * k * s), f.c, 6 * (1 - u) + 1); }
   else if (f.k === 'spark') { x.globalAlpha = 1 - u; const a = X + sin(f.r0) * 6, b = Y - 20 * s; flat(x, star(a, b, (f.act ? 13 : 9) * s, 5, 0.36, f.r0), f.act ? O : Y1); flat(x, E(a, b, 3 * s), '#fff'); }
   else if (f.k === 'chip') { x.globalAlpha = 1 - u; for (let i = 0; i < 3; i++) flat(x, E(X + sin(f.r0 + i * 2) * 22 * k * s, Y - (20 + 16 * sin(u * PI) - 14 * u) * s + i * 3, 2.2 * s), f.kn || '#fff'); }
@@ -138,7 +150,7 @@ function foe(e) {
   const [k, v, p] = look(e), hitK = e.hit > 0.5 ? 1 : 0, z = s * 1.16 * (hitK && !big ? 1.06 : 1), YY = Y + wade * s - air - (T.air ? 16 * s + sin(e.ph) * 3 : 0), XX = X + (e.stun > 0 && !(e.fly > 0) ? sin(now * 38) * (big ? 2 : 1) : 0), rot = spin || (big && e.stun > 0 ? sin(now * 13) * 0.07 : 0), up = e.fly > 0 ? h * 0.45 * s : 0;
   if (ripe.on && S.ripe && good(e)) { x.save(); x.globalAlpha *= 0.55 + 0.45 * sin(now * 9); const c = { ice: '#fff', oil: '#ffb13d', held: '#d9a8ff' }[ripe.k], o = body(k, v, p, f, c), d = 3.2; for (const [a, b] of [[d, 0], [-d, 0], [0, d], [0, -d]]) lay(o, XX + a, YY + b, z, 1, rot, up); x.restore(); }
   lay(body(k, v, p, f, e.ice > 0 ? 'rgba(150,215,255,.62)' : hitK ? (big ? 'rgba(255,255,255,.24)' : 'rgba(255,255,255,.7)') : e.oil > 0 ? 'rgba(74,48,150,.4)' : ''), XX, YY, z, 1, rot, up);
-  if (wade) { x.restore(); x.save(); line(x, `M${X - 14} ${Y + 2} q7 -4 14 0 t14 0`, '#fff', 2.6); }
+  if (wade) { x.restore(); x.save(); line(x, `M${X - 14} ${Y + 2} q7 -4 14 0 t14 0`, S.arena === 'lava' ? '#ffe27a' : '#fff', 2.6); }
   if (e.ice > 0) { x.globalAlpha = 0.92; const w = (big ? 38 : 21) * s, t = Y - h * 0.8 * s; ink(x, P(`M${X - w} ${Y + 3} L${X - w * 1.05} ${t + 9} L${X - w * 0.4} ${t - 5} L${X + w * 0.5} ${t} L${X + w * 1.05} ${t + 13} L${X + w} ${Y + 3}Z`), 'rgba(170,226,255,.45)', '#e9f9ff', 2.4); line(x, `M${X - w * 0.6} ${Y - h * 0.52 * s} l${w * 0.5} ${-h * 0.14 * s} M${X + w * 0.2} ${Y - h * 0.2 * s} l${w * 0.4} ${-h * 0.1 * s}`, '#fff', 3); }
   if (e.burn > 0) { flameAt(X - 6 * s, Y - h * 0.45 * s, (big ? 22 : 12) * s, (big ? 40 : 24) * s, e.age * 9 + e.id + 2); flameAt(X + 3 * s, Y - h * 0.82 * s, (big ? 30 : 17) * s, (big ? 50 : 32) * s, e.age * 9 + e.id); }
   if (e.wet > 0 && !wade && e.id % 2) flat(x, P(`M${X + 13 * s} ${Y - h * 0.7 * s} q4 6 0 8 q-4 -2 0 -8Z`), '#9fe0ff');
@@ -157,6 +169,7 @@ function zone(z) {
   } else if (z.k === 'blaze') { flat(x, wob(X, Y, z.r * s, 12, 0.07, 1, 0.42), '#e8502a'); flat(x, wob(X, Y, z.r * 0.66 * s, 10, 0.08, 3, 0.4), Y1); for (let i = 0; i < 7; i++) flameAt(X + cos(i * 0.9) * z.r * 0.66 * s, Y + sin(i * 0.9) * z.r * 0.28 * s + 2, 25 * s, (38 + 8 * sin(t * 8 + i)) * s, t * 9 + i * 2); }
   else if (z.k === 'rime') { flat(x, wob(X, Y, z.r * s, 12, 0.06, 2, 0.6), 'rgba(196,236,255,.7)'); line(x, wob(X, Y, z.r * s, 12, 0.06, 2, 0.6), '#fff', 2.4); for (let i = 0; i < 6; i++) turn(x, X + cos(i * 1.05) * z.r * 0.6 * s, Y + sin(i * 1.05) * z.r * 0.34 * s, i, () => flake(x, 9, '#fff')); }
   else if (z.k === 'mine') { flat(x, E(X, Y + 4 * s, 19 * s, 6 * s), 'rgba(20,40,50,.3)'); lay(spr('mine' + (z.big ? 1 : 0), (g) => mine(g, z.big), 80), X, Y, s * (z.big ? 1.05 : 0.86)); if ((t * 1.5 + z.x) % 1 < 0.3) flat(x, E(X, Y - 4 * s, 5 * s), '#fff'); }
+  else if (z.k === 'vent') { const u = 1 - z.t / 1.4, r = z.r * s; x.globalAlpha = 1; flat(x, wob(X, Y, r * (0.4 + 0.6 * u), 11, 0.08, z.x, 0.5), `rgba(255,${floor(150 - 70 * u)},40,${0.25 + 0.4 * u})`); line(x, E(X, Y, r, r * 0.5), floor(t * 9) % 2 ? '#fff' : R, 3.4); for (let i = 0; i < 5; i++) { const a = i * 1.26 + z.x; line(x, `M${X} ${Y} L${X + cos(a) * r * 0.4} ${Y + sin(a) * r * 0.24} L${X + cos(a + 0.35) * r * 0.85 * u} ${Y + sin(a + 0.35) * r * 0.42 * u}`, i % 2 ? Y1 : O, 2 + 3 * u); } }
   else if (z.k === 'orb') hole(x, X, Y - 20 * s, z.r * 0.62 * s, t, 0.8, 0);
   else if (z.k === 'hole') { const f = z.fed, r = z.r * 0.74 * s; hole(x, X, Y - 10, r, t, 0.62, f.fire > 0.3); for (let i = 0; i < 10; i++) { const q = 1 - ((i * 0.1 + t * 0.8) % 1), a = i * 2.4 - t * 2; flat(x, E(X + cos(a) * r * 1.5 * q, Y - 10 + sin(a) * r * 0.95 * q, 2.6 * q + 0.6), '#e6dcff'); } if (f.fire > 0.3) for (let i = 0; i < 7; i++) { const q = i * 0.9 - t * 4; flameAt(X + cos(q) * r * 0.8, Y - 6 + sin(q) * r * 0.5, 22 * s, 36 * s, t * 9 + i); } if (f.ice > 0.3) for (let i = 0; i < 5; i++) { const q = i * 1.26 - t * 3; turn(x, X + cos(q) * r * 0.75, Y - 12 + sin(q) * r * 0.46, t, () => flake(x, 10, '#fff')); } if (f.oil > 0.3) for (let i = 0; i < 5; i++) { const q = i * 1.26 - t * 3.4 + 0.5; flat(x, E(X + cos(q) * r * 0.6, Y - 12 + sin(q) * r * 0.38, 7), '#3d2b78'); } }
   else if (z.k === 'sweep') beam(z.x, z.a, z.w * (0.85 + 0.15 * sin(t * 40)));
@@ -176,7 +189,7 @@ function trace(m) { // what a blow leaves on the ground
 function ground() {
   for (const m of marks) trace(m);
   for (const g of S.grass) { const X = px(g.x, g.y), Y = sy(g.y), r = g.r * sc(g.y), n = 20; if (!g.dry) { x.globalAlpha = min(0.8, g.t / 6); flat(x, wob(X, Y, r * 0.9, 10, 0.08, g.x, 0.42), 'rgba(48,40,60,.5)'); x.globalAlpha = 1; continue; } flat(x, wob(X, Y, r, 11, 0.07, g.x, 0.42), '#d6b04a'); let d = '', d2 = ''; for (let i = 0; i < n; i++) { const a = i * 2.4, q = Math.sqrt(i / n) * r * 0.88, w = sin(now * 1.6 + i) * 1.6, l = `M${X + cos(a) * q} ${Y + sin(a) * q * 0.4} l${-4 + w} -13 m${4 - w} 13 l${1 + w} -17 m${-1 - w} 17 l${5 + w} -12 `; if (i % 2) d += l; else d2 += l; } line(x, d, '#a87b25', 2.6); line(x, d2, '#ffe07a', 2.2); }
-  const a = sy(RIVER.y + RIVER.h), b = sy(RIVER.y - RIVER.h); let d = ''; for (let i = 0; i < 10; i++) { const X = ((i * 47 + now * 16) % 430) - 20; d += `M${X} ${lerp(a, b, 0.25 + (i % 3) * 0.27)} q6 -4 12 0 t12 0 `; } line(x, d, 'rgba(255,255,255,.7)', 2.4);
+  const a = sy(RIVER.y + RIVER.h), b = sy(RIVER.y - RIVER.h); let d = ''; for (let i = 0; i < 10; i++) { const X = ((i * 47 + now * 16) % 430) - 20; d += `M${X} ${lerp(a, b, 0.25 + (i % 3) * 0.27)} q6 -4 12 0 t12 0 `; } if (S.arena === 'lava') { line(x, d, 'rgba(255,236,130,.85)', 3); for (let i = 0; i < 7; i++) { const u = (now * 0.5 + i * 0.37) % 1; x.globalAlpha = 1 - u; flat(x, E(((i * 61 + floor(now * 0.5 + i * 0.37) * 97) % 390), lerp(a, b, 0.2 + (i % 4) * 0.2) - u * 26, 3.4 * (1 - u) + 0.6), i % 2 ? Y1 : '#ff7a3a'); } x.globalAlpha = 1; } else line(x, d, 'rgba(255,255,255,.7)', 2.4);
   for (const q of S.bridges) {
     const X0 = px(q.x - S.w, RIVER.y), X1 = px(q.x + S.w, RIVER.y), y0 = a - 12, y1 = b + 12, w = X1 - X0; if (q.down) { for (const X of [X0, X1]) line(x, `M${X} ${y0 + 4} v13 M${X} ${y1 - 13} v13`, K, 6); ink(x, B(X0 + 3, y1 - 9, w * 0.3, 7, 2), '#a9b6dc', K, 2); ink(x, B(X1 - 3 - w * 0.22, y0 + 3, w * 0.22, 7, 2), '#a9b6dc', K, 2); continue; }
     lay(spr(`br${S.w}`, (g) => { g.translate(-w / 2, -(y1 - y0)); flat(g, B(2, 6, w, y1 - y0, 4), 'rgba(15,40,80,.35)'); const n = 5, H = (y1 - y0) / n; for (let i = 0; i < n; i++) { ink(g, B(0, i * H, w, H, 2), i % 2 ? '#93a3cc' : '#a9b6dc', K, 1.8); for (let j = 0; j < 4; j++) line(g, `M${w * (0.2 + j * 0.2) - 4} ${i * H + H * 0.68} l8 ${-H * 0.36}`, '#7384b3', 2); } line(g, `M0 0 H${w} V${y1 - y0} H0Z`, K, 2.8); for (const X of [0, w]) { line(g, `M${X} -9 V${y1 - y0 + 3}`, K, 9); line(g, `M${X} -8 V${y1 - y0 + 2}`, Y1, 4.4); for (let y = -4; y < y1 - y0; y += 9) line(g, `M${X - 2.2} ${y + 3} l4.4 -3`, K, 2.4); } }, 240), (X0 + X1) / 2, y1);
@@ -201,27 +214,30 @@ function gauge() {
   x.globalAlpha = on ? 1 : 0.62; const im = spr('icrocket', (g) => { g.translate(0, -26); ICON.rocket(g); }, 100); x.drawImage(im.c, -im.box / 2 * 0.72, (-im.box + 24 + 26) * 0.72, im.box * 0.72, im.box * 0.72); x.globalAlpha = 1; line(x, E(0, 0, r + 2.5), on ? '#fff' : '#2b2d4a', on ? 2.4 : 1);
   if (two && S.charge > 1) { const p = new Path2D(); p.arc(0, 0, r + 7, -PI / 2, -PI / 2 + TAU * min(1, S.charge - 1)); line(x, p, S.charge >= 2 ? '#ff7a3a' : '#ffd85a', 4); } x.restore();
 }
+const HUSH = 'rgba(52,44,86,.62)', still = (X, Y) => { if (floor(now * 7 + X) % 3) return; line(x, `M${X - 10} ${Y - 44} l7 -6 l3 8 l8 -7`, '#c9bcff', 2.8); };
 function mate(h) {
-  const m = MEN[h.k], big = S.deck.lv(`side.${h.k}`) > 2 || CARDS[S.deck.top]?.side === h.k ? 1 : 0, Y = WY + 1, pop = min(1, (S.t - h.since) * 3 + 0.4), ph = h.k === 'void' ? floor(now * 12) % 12 : 0; flat(x, E(h.x, Y, 23, 5), 'rgba(20,24,60,.3)');
-  if (h.k === 'turret') { const a = PI / 2 - (h.a ?? PI / 2), hot = h.hot > S.t; lay(spr(`tt${big}${floor(a * 9)}`, (g) => m(g, big, floor(a * 9) / 9), 150), h.x, Y, 0.86 * pop); if (h.atk > 0.7) flash(h.x + sin(a) * 38, Y - 32 - cos(a) * 38, hot ? 15 : 10, a); if (hot) flameAt(h.x, Y - 36, 22, 34, now * 10); }
-  else lay(spr('m' + h.k + big + ph, (g) => m(g, big, 0.4 + ph * PI / 30), 150), h.x - (h.k === 'frost' ? 5 : 0), Y + h.atk * 3, 0.82 * pop, h.k === 'oil' || h.k === 'frost' ? 1 - h.atk * 0.09 : 1);
+  const hush = S.t < S.mute ? HUSH : '', m = MEN[h.k], big = S.deck.lv(`side.${h.k}`) > 2 || CARDS[S.deck.top]?.side === h.k ? 1 : 0, Y = WY + 1, pop = min(1, (S.t - h.since) * 3 + 0.4), ph = h.k === 'void' ? floor(now * 12) % 12 : 0; flat(x, E(h.x, Y, 23, 5), 'rgba(20,24,60,.3)');
+  if (h.k === 'turret') { const a = PI / 2 - (h.a ?? PI / 2), hot = h.hot > S.t; lay(spr(`tt${big}${floor(a * 9)}`, (g) => m(g, big, floor(a * 9) / 9), 150, hush), h.x, Y, 0.86 * pop); if (h.atk > 0.7) flash(h.x + sin(a) * 38, Y - 32 - cos(a) * 38, hot ? 15 : 10, a); if (hot) flameAt(h.x, Y - 36, 22, 34, now * 10); }
+  else lay(spr('m' + h.k + big + ph, (g) => m(g, big, 0.4 + ph * PI / 30), 150, hush), h.x - (h.k === 'frost' ? 5 : 0), Y + h.atk * 3, 0.82 * pop, h.k === 'oil' || h.k === 'frost' ? 1 - h.atk * 0.09 : 1);
+  if (hush) still(h.x, Y);
   if (h.k === 'coil' && h.atk > 0.4) for (const s of [-1, 1]) line(x, `M${h.x + s * 11} ${Y - 62} l${s * 9} -7 l${s * -4} -5 l${s * 10} -8`, '#fff', 3.2); if (h.k === 'pylon' && h.atk > 0.2) { flat(x, E(h.x, Y - 52, 22 * h.atk), 'rgba(159,246,255,.6)'); flat(x, E(h.x, Y - 52, 10 * h.atk), '#fff'); }
 }
 const LOOK = { fire: 'dfire', ice: 'dice', volt: 'dvolt' };
 function copter(d) {
-  if (d.gone > 0) return; const n = LOOK[S.way] || 'drone', s = spr(n, MEN[n], 90), pop = min(1, (S.t - d.since) * 2.2), X = d.x + sin(now * 1.7 + d.i * 2) * 4, Y = WY - (d.i > 1 ? 78 : 40) + sin(now * 3.1 + d.i) * 3 - (1 - pop) * 90;
+  if (d.gone > 0) return; const n = LOOK[S.way] || 'drone', s = spr(n, MEN[n], 90, S.t < S.mute ? HUSH : ''), pop = min(1, (S.t - d.since) * 2.2), X = d.x + sin(now * 1.7 + d.i * 2) * 4, Y = WY - (d.i > 1 ? 78 : 40) + sin(now * 3.1 + d.i) * 3 - (1 - pop) * 90;
   if (d.dive) { const u = min(1, d.dive.t / 0.5), q = u * u, A = px(d.dive.x, d.dive.y), C2 = sy(d.dive.y); turn(x, lerp(X, A, q), lerp(Y, C2, q) - sin(u * PI) * 26, (A - X) * 0.004 * u, () => { flameAt(0, 6, 15, 26, now * 12); lay(s, 0, 0, 1); }, lerp(1, sc(d.dive.y), q) * 1.15); return; }
   flat(x, E(d.x, WY - 2, 12, 3), 'rgba(20,24,60,.2)'); lay(s, X, Y + d.atk * 3, 1.05, 1, sin(now * 1.7 + d.i * 2) * 0.08); if (d.atk > 0.6) flash(X, Y - 36, 8);
 }
 export function scene(battle) { S = battle; fx = []; marks = []; shake = 0; V0.stop = 0; ripe.on = 0; if (cv) paint(); }
 export function tell(e) { const f = EV[e.type]; if (f) f(e.type === 'plate' || e.type === 'arrive' ? { ...e, kind: e.k } : { ...e }); }
+const LOW = ['oil', 'rime', 'hole', 'vent'];   // they lie on the ground, under everybody
 export function draw(dt) {
   now += dt; frames++; shake = max(0, shake - dt * 26); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(bg, 0, 0); x.setTransform(U(), 0, 0, U(), 0, 0); if (!S) return;
   const q = shake > 0.3 ? shake * 0.5 : 0; if (q) x.translate(sin(now * 71) * q, cos(now * 57) * q);
   // the light on a crowd worth striking goes on for a moment only: a hint, not a lamp
   if (S.ripe) { if (ripe.k !== S.ripe.k || now - ripe.seen > 0.6) { ripe.t = now; ripe.k = S.ripe.k; } ripe.seen = now; ripe.on = now - ripe.t < 2.4; } else ripe.on = 0;
-  ground(); for (const z of S.zones) if (z.k === 'oil' || z.k === 'rime' || z.k === 'hole') zone(z); for (const m of marks) m.t += dt; marks = marks.filter((m) => m.t < 26);
-  const l = []; for (const z of S.zones) if (!['oil', 'rime', 'hole', 'hail', 'sweep'].includes(z.k)) l.push([z.y, () => zone(z)]); for (const e of S.e) if (!e.dead && e.y < LEN + 14) l.push([e.y, () => foe(e)]);
+  ground(); for (const z of S.zones) if (LOW.includes(z.k)) zone(z); for (const m of marks) m.t += dt; marks = marks.filter((m) => m.t < 26);
+  const l = []; for (const z of S.zones) if (!LOW.includes(z.k) && z.k !== 'hail' && z.k !== 'sweep') l.push([z.y, () => zone(z)]); for (const e of S.e) if (!e.dead && e.y < LEN + 14) l.push([e.y, () => foe(e)]);
   for (const p of S.props) if (!p.gone) l.push([p.y, () => { const X = px(p.x, p.y), f = min(1, (S.t - p.born) / 1.1), g = sy(p.y), Y = g - (1 - f) ** 1.5 * 260; flat(x, E(X, g + 1, 15 * f, 4.6 * f), 'rgba(15,40,60,.28)'); if (f < 1) { ink(x, P(`M${X - 24} ${Y - 52} Q${X} ${Y - 92} ${X + 24} ${Y - 52} Q${X} ${Y - 62} ${X - 24} ${Y - 52}Z`), '#fff', K, 2.4); line(x, `M${X - 22} ${Y - 53} L${X} ${Y - 26} L${X + 22} ${Y - 53}`, K, 1.8); } lay(spr('keg', keg, 90), X, Y, sc(p.y) * 1.05); }]);
   for (const f of fx) { f.t += dt; if (f.k === 'dead' || f.k === 'clod' || f.k === 'gate') l.push([f.k === 'gate' ? f.y + 60 : f.y + 1, () => f.t < f.life && effect(f)]); } fx = fx.filter((f) => f.t < f.life); l.sort((a, b) => b[0] - a[0]); for (const [, f] of l) f();
   x.drawImage(fg, 0, 0, W, VH); if (S.hurtT > 0) { S.hurtT -= dt * 4; x.globalAlpha = max(0, S.hurtT) * 0.6; line(x, `M0 ${WY + 4} H${W}`, '#ff3b2e', 9); x.globalAlpha = 1; }

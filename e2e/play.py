@@ -1,10 +1,13 @@
 """The game in Chromium: pwpy e2e/play.py [game-kit checkout] [flow|sizes|sizes:1/3]
 
-- the home screen: a bot's battle behind the title, one button; a tap begins the battle;
+- the home screen: a bot's battle behind the title, one button; a tap opens the map of the flight;
+- the map: the king is known, two stops to choose from; a tap on one begins the battle;
 - the way is chosen first: three cards, no others;
 - the rocket falls where a finger touches the field, then it has to load; the hint about it goes and does not return;
 - the cards: three, a tap takes one and the battle goes on; the pause stands still and shows what was taken;
-- a won battle opens the next stage, a lost one offers the same again; the stage is kept over a reload;
+- a won battle leads to the dock: buying, repair, selling a module; then to the map again, with three stops;
+- a flight left in the middle of a battle goes on after a reload, with the same battle; it can be given up with two taps;
+- the king beaten opens the next stage, a lost flight begins anew; the stage is kept over a reload;
 - the stage reached in 0.9 (`horde4.*`) and the settings are taken over;
 - phones from small to large, a tablet, a desktop: buttons, cards and the hero are on the screen, words fit;
 - the recordings and the music load and decode; no errors in the console.
@@ -21,8 +24,11 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 GAME = pathlib.Path(__file__).resolve().parents[1]
 OUT = shots(GAME)
-FIT = '''() => [...document.querySelectorAll('button, .pick b, .pick small, .pick em, #endBuild b, #endRows span, h1, h2')].filter((e) => e.offsetParent && !e.closest('[hidden]')).flatMap((e) => {
+FIT = '''() => [...document.querySelectorAll('button, .pick b, .pick small, .pick em, .modList b, .modList small, #endBuild b, #endRows span, h1, h2')].filter((e) => e.offsetParent && !e.closest('[hidden]')).flatMap((e) => {
   const r = e.getBoundingClientRect(), n = e.id || e.textContent.slice(0, 20); return r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 ? [n + ' off'] : !e.matches('.pick') && e.scrollWidth > e.clientWidth + 1 ? [n + ' wide'] : []; })'''
+
+# the map and the dock may be scrolled: nothing sticks out at the sides, no word is cut
+WIDE = '''() => [...document.querySelectorAll('#map *, #dock *')].filter((e) => e.offsetParent).flatMap((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || !e.matches('.pick, .view, .view *, .track *, .foot2') && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline' ? [(e.id || e.className || e.tagName) + ': ' + e.textContent.slice(0, 24)] : []; })'''
 
 
 def main():
@@ -47,6 +53,11 @@ def main():
             ev = page.evaluate
             c.ok(ev("__horde.mode === 'home' && !!__horde.S.demo"), 'home: a battle goes on behind the title')
             page.tap('#btnPlay')
+            page.wait_for_function("__horde.mode === 'map'")
+            page.wait_for_timeout(500)
+            c.ok(page.locator('#stops button').count() == 2 and page.locator('#king b').inner_text() != '', 'the map: two stops, the king is known')
+            page.screenshot(path=OUT / 'map.png')
+            page.locator('#stops button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'cards'")
             page.wait_for_timeout(700)
             c.ok(page.locator('#picks button').count() == 3 and page.locator('#btnOther').is_hidden(), 'the way is chosen first')
@@ -71,14 +82,49 @@ def main():
             c.ok(ev('__horde.S.t') == t0 and page.locator('#gotAll .got').count() == ev('Object.keys(__horde.S.deck.own).length'), 'the pause stands still and shows what was taken')
             page.tap('#btnResume')
             page.wait_for_function(f'__horde.S.t > {t0}')
-            ev("__horde.S.over = 'won'")
+            page.tap('#btnPause')
+            page.tap('#btnHome')
+            page.reload()
+            page.wait_for_selector('body.ready')
+            c.ok(page.locator('#btnNew').is_visible() and ev("__horde.progress.run.at") == 'fight', 'a flight left in a battle waits')
+            page.tap('#btnPlay')
+            page.wait_for_function("__horde.mode === 'cards' && __horde.S.t < 1")
+            page.wait_for_timeout(700)
+            page.locator('#picks button').nth(0).tap()
+            page.wait_for_function("__horde.mode === 'play'")
+            ev("__horde.S.wall = 40, __horde.run.scrap = 60, __horde.run.mods = ['echo'], __horde.S.over = 'won'")
+            page.wait_for_function("__horde.mode === 'dock'")
+            page.screenshot(path=OUT / 'dock.png')
+            page.tap('#btnFix')
+            c.ok(ev('__horde.run.hull') >= 60, 'the dock mends the hull')
+            n, had = ev('__horde.run.cards.length'), ev('__horde.run.scrap')
+            page.locator('#dockCards button').nth(0).tap()
+            c.ok(ev('__horde.run.cards.length') == n + 1 and ev('__horde.run.scrap') <= had, 'a card is bought')
+            page.locator('#slots button').nth(0).tap()
+            page.tap('.sell')
+            c.ok(ev("!__horde.run.mods.includes('echo') && !__horde.progress.run.mods.includes('echo')"), 'a module is sold, and it is saved')
+            page.tap('#btnOn')
+            c.ok(ev("__horde.mode") == 'map' and page.locator('#stops button').count() == 3, 'the fork has three stops')
+            page.tap('#btnMapHome')
+            page.tap('#btnNew')
+            c.ok(ev('!!__horde.progress.run'), 'one tap does not give a flight up')
+            page.tap('#btnNew')
+            c.ok(ev('__horde.progress.run === null') and page.locator('#btnNew').is_hidden(), 'two do')
+            page.tap('#btnPlay')
+            ev("__horde.run.hop = 5; __horde.run.stops = [{ arena: 'lava', threat: 'boss', danger: 2, king: __horde.run.king, scrap: 0, gift: null }]; __horde.start()")
+            page.wait_for_function("__horde.mode === 'cards'")
+            page.wait_for_timeout(600)
+            page.locator('#picks button').nth(1).tap()
+            ev("__horde.step(900); __horde.S.over = 'won'")
             page.wait_for_selector('#btnNext', state='visible')
             page.screenshot(path=OUT / 'end.png')
             c.ok(page.locator('#endBuild b').inner_text() != '', 'the end names what was built')
-            c.ok(ev('__horde.progress.open') == 2, 'a victory opens the next stage')
+            c.ok(ev('__horde.progress.open') == 2 and ev('__horde.progress.run') is None, 'the king beaten opens the next stage')
             page.tap('#btnNext')
-            page.wait_for_function("__horde.mode === 'cards' && __horde.S.grade === 2")
-            page.wait_for_timeout(500)
+            page.wait_for_function("__horde.mode === 'map' && __horde.run.grade === 2")
+            page.locator('#stops button').nth(1).tap()
+            page.wait_for_function("__horde.mode === 'cards'")
+            page.wait_for_timeout(600)
             page.locator('#picks button').nth(1).tap()
             page.wait_for_function("__horde.mode === 'play'")
             ev("__horde.S.over = 'lost'")
@@ -100,7 +146,7 @@ def main():
         if not part.startswith('sizes'):
             flow()
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part != 'flow' else ():
-            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=130')
+            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,rocket.napalm,drone.wing&mods=close,tandem,near')
             bad = page.evaluate(FIT)
             page.evaluate('__horde.step(9000, (s) => s.pause === "card"); __horde.cards()')
             page.wait_for_timeout(650)
@@ -113,7 +159,16 @@ def main():
             page.tap('#btnPause')
             page.screenshot(path=OUT / f'pause-{w}x{h}.png')
             bad += page.evaluate(FIT)
-            page.evaluate("__horde.end()")
+            page.evaluate("__horde.resume(); __horde.S.over = 'won'; __horde.after()")
+            page.wait_for_timeout(200)
+            page.evaluate("document.querySelector('#slots button').click()")
+            bad += page.evaluate(WIDE)
+            page.screenshot(path=OUT / f'dock-{w}x{h}.png')
+            page.evaluate("document.querySelector('#btnOn').click()")
+            page.wait_for_timeout(450)
+            bad += page.evaluate(WIDE)
+            page.screenshot(path=OUT / f'map-{w}x{h}.png')
+            page.evaluate("document.querySelector('#stops button').click(); if (__horde.S.pause) __horde.S.pick(0); __horde.S.over = 'lost'; __horde.after()")
             page.wait_for_timeout(200)
             bad += page.evaluate(FIT)
             page.screenshot(path=OUT / f'end-{w}x{h}.png')

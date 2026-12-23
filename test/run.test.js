@@ -1,0 +1,49 @@
+// The flight's rules: node --test test/run.test.js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, SLOTS, MEND } from '../public/run.js';
+import { makeBattle } from '../public/battle.js';
+import { fly } from './fly.js';
+import en from '../public/lang/en.js';
+
+// a battle won without fighting it
+const won = (run, over = 'won', hull = run.hull) => { const S = makeBattle(battleOf(run)); if (S.pause) S.pick(0); S.over = over; S.wall = hull; return S; };
+const docked = (seed, o = {}) => { const run = Object.assign(newRun(seed), o); depart(run, 0); finish(run, won(run)); return run; };
+
+test('a flight goes through six stops to the king; the same seed is the same flight', () => {
+  const a = newRun(5), b = newRun(5); assert.deepEqual(a, b); assert.ok(KINGS.includes(a.king));
+  for (let hop = 0; hop < HOPS; hop++) {
+    assert.equal(a.hop, hop); assert.equal(a.at, 'map'); assert.equal(a.stops.length, hop === HOPS - 1 ? 1 : hop ? 3 : 2); assert.equal(new Set(a.stops.map((s) => s.danger)).size, a.stops.length);
+    if (hop === HOPS - 1) assert.equal(a.stops[0].king, a.king); assert.equal(leave(a), false); assert.ok(depart(a, 0)); assert.equal(depart(a, 0), false); finish(a, won(a)); if (hop < HOPS - 1) { assert.equal(a.at, 'dock'); leave(a); }
+  }
+  assert.equal(a.at, 'won'); assert.equal(a.path.length, HOPS);
+});
+
+test('damage and cards go on with the flight, a lost battle ends it', () => {
+  const run = newRun(3); depart(run, 0); const S = won(run, 'won', 61.4); finish(run, S); assert.equal(run.hull, 62); assert.deepEqual(run.cards, S.taken); leave(run); depart(run, 0); assert.equal(battleOf(run).hull, 62); finish(run, won(run, 'lost', 0)); assert.equal(run.at, 'lost'); assert.equal(whole(run), null);
+});
+
+test('the dock: nothing is bought without scrap, modules have four places, a sale gives half', () => {
+  const run = docked(8); run.scrap = 0; run.shop.free = 0; for (const id of [...run.shop.cards, ...run.shop.mods.filter((k) => k !== run.shop.gift)]) assert.equal(buy(run, id), false); assert.equal(restock(run), false); run.hull = 50; assert.equal(fix(run), false);
+  run.scrap = 500; assert.ok(fix(run)); assert.equal(run.hull, 50 + MEND); const c = run.shop.cards[0], p = price(run, c), had = run.scrap; assert.ok(buy(run, c)); assert.equal(run.scrap, had - p); assert.ok(run.cards.includes(c)); assert.ok(deckOf(run).lv(c) > 0);
+  for (let i = 0; i < 30 && run.mods.length < SLOTS; i++) { if (run.shop.mods.length) buy(run, run.shop.mods[0]); else restock(run); run.scrap = 500; } assert.equal(run.mods.length, SLOTS); while (!run.shop.mods.length) { run.scrap = 500; restock(run); } assert.equal(buy(run, run.shop.mods[0]), false, 'no fifth place');
+  const m = run.mods[0], s = run.scrap; assert.ok(sell(run, m)); assert.equal(run.scrap, s + worth(m)); assert.ok(!run.mods.includes(m));
+});
+
+test('greed doubles the scrap and takes the repair away', () => {
+  const a = docked(6), b = docked(6, { mods: ['greed'] }); assert.equal(b.got, a.got * 2); b.hull = 30; assert.equal(fix(b), false);
+});
+
+test('a saved flight comes back as it was, a spoiled one is dropped', () => {
+  for (const run of [newRun(2), docked(2)]) assert.deepEqual(whole(JSON.parse(JSON.stringify(run))), run);
+  const f = newRun(2); depart(f, 0); assert.ok(whole(JSON.parse(JSON.stringify(f))));
+  for (const bad of [null, 1, {}, { ...newRun(2), hop: 9 }, { ...newRun(2), hull: 0 }, { ...newRun(2), cards: ['no.such'] }, { ...newRun(2), mods: 'x' }, { ...newRun(2), at: 'dock' }, { ...newRun(2), stops: null }]) assert.equal(whole(bad), null);
+});
+
+test('whole flights with bots come to an end, and sense goes further than chance', () => {
+  let wise = 0, blind = 0; for (let seed = 1; seed <= 5; seed++) { wise += fly(seed, 1).run.path.length; blind += fly(seed, 1, { fight: 'wild', wise: false }).run.path.length; } assert.ok(wise > blind, `${wise} stops against ${blind}`);
+});
+
+test('everything on the way has its words', () => {
+  for (const id of Object.keys(MODS)) assert.ok(en[`mod.${id}`] && en[`mod.${id}.d`], id); for (const k of KINGS) assert.ok(en[`king.${k}`] && en[`king.${k}.d`], k); for (const k of ARENAS) assert.ok(en[`arena.${k}`] && en[`arena.${k}.d`], k); for (const k of [...threats(9), 'boss']) assert.ok(en[`foe.${k}`], k);
+});
