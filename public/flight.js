@@ -9,9 +9,9 @@ import { tick, deal } from './sounds.js';
 
 export const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false)); return e; };
 export const svg = (id) => { const s = document.createElement('span'); s.className = 'i'; s.innerHTML = `<svg><use href="#i-${id}"/></svg>`; return s; };
-export const ROME = ['', 'I', 'II', 'III'], kind = (id) => { const [of, p] = id.split('.'); return of === 'side' || of === 'way' ? p : of === 'gold' ? CARDS[id].side : of; };
+export const ROME = ['', 'I', 'II', 'III'], kind = (id) => { const [of, p] = id.split('.'); return ['side', 'way', 'arm'].includes(of) || of === 'mix' && p !== 'pure' ? p : of === 'gold' ? CARDS[id].side : of; };
 // one of the cards taken, with its level
-export const small = (deck, id, s = 40) => { const n = deck.lv(id), { gold, of } = CARDS[id], e = el('span', `got ${kind(id)}${gold || n >= TOP ? ' gold' : ''}`, cardArt(id, s, s * 0.9, n), gold || of === 'be' || of === 'spec' ? null : el('i', '', ROME[n])); e.title = t(`c.${id}`); return e; };
+export const small = (deck, id, s = 40) => { const n = deck.lv(id), { gold, of } = CARDS[id], e = el('span', `got ${kind(id)}${gold || n >= TOP ? ' gold' : ''}`, cardArt(id, s, s * 0.9, n), gold || of === 'arm' || of === 'mix' ? null : el('i', '', ROME[n])); e.title = t(`c.${id}`); return e; };
 export const taken = (deck, s) => Object.keys(deck.own).map((id) => small(deck, id, s));
 export const modRow = (id, s = 40) => el('li', '', modArt(id, s), el('span', '', el('b', '', t(`mod.${id}`)), el('small', '', t(`mod.${id}.d`))));
 const coins = (n, s = 20) => el('span', 'coins num', nutArt(s), String(n));

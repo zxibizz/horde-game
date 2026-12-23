@@ -22,7 +22,7 @@ export const KIND = {
   banner: { hp: 250, v: 29, r: 16, dps: 3, xp: 5.5 },
   hive: { hp: 620, v: 24, r: 27, dps: 6, xp: 10, big: 1, air: 1 },
   troll: { hp: 1150, v: 19, r: 29, dps: 11, xp: 12, big: 1, plates: 2 },
-  nest: { hp: 1500, v: 0, r: 34, dps: 0, xp: 7, big: 1, still: 1 },
+  nest: { hp: 2030, v: 0, r: 34, dps: 0, xp: 7, big: 1, still: 1 },
   rock: { hp: 52, v: 62, r: 18, dps: 0, xp: 0.5, bomb: 2, air: 1, rock: 1 },
   boulder: { hp: 230, v: 40, r: 34, dps: 0, xp: 2, bomb: 4.5, air: 1, big: 1, rock: 1 },
   boss: { hp: 9500, v: 12, r: 46, dps: 26, xp: 0, big: 1, boss: 1, plates: 3 },
@@ -122,7 +122,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   // ---- damage and the meeting of elements
   function hurt(e, d, src, o = {}) {
     if (e.dead || !up(e)) return;
-    if (KIND[e.k].boss) { if (habit === 'maw' && src === 'rocket') { d *= 0.45; if (o.hit && !(S.t < e.ate)) { e.ate = S.t + 0.5; ev('eaten', { x: e.x, y: e.y }); } } if (habit === 'ash' && o.burn) d *= 0.08; }
+    if (KIND[e.k].boss) { if (habit === 'maw' && (src === 'rocket' || o.act && src === S.arm)) { d *= 0.45; if (o.hit && !(S.t < e.ate)) { e.ate = S.t + 0.5; ev('eaten', { x: e.x, y: e.y }); } } if (habit === 'ash' && o.burn) d *= 0.08; }
     if (e.dome > 0) { if (o.act || o.react) crack(e); d *= 0.08; }
     if (e.soft > 0) d *= 1.6; if (e.mired > S.t && o.act && ['gun', 'rocket', 'laser'].includes(src)) { const n = 1 + (Q.stuck - 1) * answer('void'); d *= n; o = { ...o, re: 'void', part: 1 - 1 / n }; }
     if (e.ice > 0 && o.hit) { d *= 1.5; if (o.hard && ready(e, 0.5)) told('shatter', e); }

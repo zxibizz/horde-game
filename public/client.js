@@ -3,7 +3,7 @@
 //
 // A flight is six battles of a minute or two (run.js), with a map and a dock between them (flight.js); it is saved at every
 // step and can be left at any moment. A battle stands still while a card is being picked; the finger has one thing in it:
-// a tap on the field sends a rocket there. What stays: the stage reached. On the home screen a bot plays behind the title.
+// a tap on the field strikes there. What stays: the stage reached. On the home screen a bot plays behind the title.
 import './lang.js';   // first: it puts the words into the page
 import { VERSION } from './version.js';
 import { t } from './kit/i18n.js';
@@ -15,7 +15,7 @@ import { addIcons } from './kit/icons.js';
 import { $, on, langSheet, settingsSheet, anySheetOpen, closeTopSheet, versionLabel } from './kit/ui.js';
 import { perfStrip } from './kit/perf.js';
 import { makeBattle, PLAYERS, DT, W, GRADES, KIND, KINDS } from './battle.js';
-import { CARDS, SIDES, TOP } from './cards.js';
+import { CARDS, SIDES, ARMS, TOP } from './cards.js';
 import { newRun, depart, battleOf, finish, whole, HOPS, ARENAS, KINGS, MODS } from './run.js';
 import { el, svg, ROME, kind, taken, modRow, map, dock, track } from './flight.js';
 import { V0, fit, field, screenAt, scene, tell, draw, cardArt, mini, face, modArt, kingArt, kindArt } from './view.js';
@@ -59,9 +59,9 @@ function resize() {
 // ---------- a battle ----------
 function begin(o) { S = makeBattle(o); S.bot = bot; acc = 0; scene(S); still = 2; }
 // behind the title: the middle of somebody's flight
-const SHOW = [['way.fire', 'gun.boom', 'side.oil', 'side.pylon', 'gun.twin'], ['way.ice', 'side.frost', 'gun.bounce', 'side.turret', 'drone.wing'], ['way.volt', 'side.coil', 'side.void', 'gun.spin', 'rocket.split'], ['be.tech', 'way.volt', 'post.more', 'post.wire', 'side.coil', 'spec.fort'], ['be.leap', 'way.fire', 'leap.hop', 'leap.slam', 'side.oil', 'spec.ram']];
+const SHOW = [['arm.rocket', 'way.fire', 'gun.boom', 'side.oil', 'side.frost', 'blow.split'], ['arm.gun', 'way.ice', 'side.frost', 'blow.burst', 'side.turret', 'drone.wing'], ['arm.grav', 'way.volt', 'side.coil', 'side.pylon', 'blow.hole', 'gun.spin'], ['arm.laser', 'way.fire', 'side.coil', 'side.void', 'blow.cross', 'blow.trail']];
 function demo() {
-  const n = Math.floor(Math.random() * 1e6), own = SHOW[n % SHOW.length]; begin({ seed: 1 + n, cards: [...own, ...own.filter((c) => !/^(be|spec)/.test(c)).slice(0, 3)], stop: { hop: 2, arena: ARENAS[n % 2], threat: ['troll', 'banner', 'mole'][n % 3], danger: 1 } });
+  const n = Math.floor(Math.random() * 1e6), own = SHOW[n % SHOW.length]; begin({ seed: 1 + n, cards: [...own, ...own.filter((c) => !c.startsWith('arm')).slice(0, 3)], stop: { hop: 2, arena: ARENAS[n % 2], threat: ['troll', 'banner', 'mole'][n % 3], danger: 1 } });
   S.demo = 1; S.bot = PLAYERS.good; for (let i = 0; i < 30 * (12 + (n % 20)) && !S.over; i++) once(false);
 }
 function once(loud) {
@@ -93,14 +93,13 @@ let pend = [], hintT = 0;
 const known = (k) => progress.taught.includes(k), learn = (k) => { if (!known(k)) { progress.taught.push(k); keep(); } };
 const WITH = { shield: 'shield', mole: 'mole', banner: 'banner', hive: 'hive', troll: 'troll', dome: 'boss' };
 function notice(e) {
-  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { const k = e.k === 'race' ? 'race' : FIRST[S.deck.cls]; learn(k); if (hintK === k) hintT = 0; } else if (e.type === 'planted' && S.posts.length > 1) later('race'); else if (e.type === 'unplanted' && e.how === 'crushed') later('crushed'); else if (['vent', 'eaten', 'mute'].includes(e.type)) later(e.post ? 'bitten' : e.type);
+  if (e.type === 'card') cards(); else if (e.type === 'seen' && WITH[e.k]) later(e.k); else if (e.type === 'dome') later('dome'); else if (e.type === 'supply' && S.t > 20) later('keg'); else if (e.type === 'strike') { learn(e.k); if (hintK === e.k) hintT = 0; } else if (['vent', 'eaten', 'mute'].includes(e.type)) later(e.type);
 }
-const FIRST = { gun: 'tap', tech: 'plant', leap: 'jump' };   // what the finger learns first in each class
 let hintK = ''; const later = (k) => { if (!known(k) && !pend.includes(k) && !S.bot) pend.push(k); };
 function hints(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0 || !hintT) $('hint').hidden = true;
-  const first = FIRST[S.deck.cls], need = first && S.charge >= 1 && !known(first) && !S.bot ? first : null;
-  if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need) learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini({ tap: 'rocket', plant: 'post', jump: 'jump' }[k], 44) : k === 'race' || k === 'crushed' ? mini('post', 44) : k === 'keg' ? mini('field', 44) : k === 'vent' ? mini('fire', 44) : k === 'eaten' || k === 'bitten' ? kingArt('maw', 44) : k === 'mute' ? kingArt('mute', 44) : KINDS.includes(k) ? kindArt(k, 44) : face(WITH[k], 44, 44), t(`hint.${k}`)); $('hint').hidden = false; } }
+  const first = S.arm, need = first && S.charge >= 1 && !known(first) && !S.bot ? first : null;
+  if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need) learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini(k, 44) : k === 'keg' ? mini('field', 44) : k === 'vent' ? mini('fire', 44) : k === 'eaten' ? kingArt('maw', 44) : k === 'mute' ? kingArt('mute', 44) : KINDS.includes(k) ? kindArt(k, 44) : face(WITH[k], 44, 44), t(`hint.${k}`)); $('hint').hidden = false; } }
   // the finger shows where a first blow would tell
   let at = null; if (need && hintK === need) { let b = 0; for (const e of S.e) if (!e.dead && !(e.come > 0) && e.y < 520 && !S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)) { let n = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 70) n++; if (n > b) { b = n; at = e; } } }
   $('finger').hidden = !at; if (at) { const p = screenAt(at.x, at.y); $('finger').style.transform = `translate(${(left + p.x).toFixed(0)}px, ${p.y.toFixed(0)}px)`; }
@@ -122,12 +121,12 @@ function roadTo(c) {
 let openedAt = 0;
 function cards() {
   if (S.bot || mode === 'cards' && !S.offer.length) return; mode = 'cards'; openedAt = performance.now(); $('hint').hidden = $('finger').hidden = true; if (hintT > 5) hintT = 0;
-  const w = Math.min(cv.clientWidth - 24, 470), art = Math.min(118, (w - 20) / 3 - 14);
+  const w = Math.min(cv.clientWidth - 24, 470), art = S.offer.length > 3 ? clamp(win.h * 0.15, 74, 116) : Math.min(118, (w - 20) / 3 - 14);
   const free = S.offer[0]?.free, first = free || !S.deck.way; $('pickLevel').textContent = t(free ? `pick.${S.offer[0].of}` : first ? 'way' : 'pick'); $('picks').className = `${free ? 'free' : ''} n${S.offer.length}`; $('picks').replaceChildren(...S.offer.map((c, i) => {
-    const own = c.of === 'side' ? (c.lv > 1 ? c.p : 'side') : c.of, b = el('button', `pick ${kind(c.id)}${c.gold ? ' gold' : c.lv >= TOP ? ' top' : ''}`, el('em', '', c.gold ? t('golden') : c.of === 'spec' ? t(`c.be.${S.deck.cls}`) : t(`who.${own}`)), cardArt(c.id, art, art * 0.88, c.lv),
+    const own = c.of === 'side' ? (c.lv > 1 ? c.p : 'side') : c.of, b = el('button', `pick ${kind(c.id)}${c.gold ? ' gold' : c.lv >= TOP ? ' top' : ''}`, el('em', '', c.gold ? t('golden') : t(`who.${own}`)), cardArt(c.id, art, art * 0.88, c.lv),
       c.gold || c.free ? null : el('span', 'lv', ...ROME.slice(1).map((r, j) => el('i', j < c.lv ? (j === c.lv - 1 ? 'on now' : 'on') : '', r))), el('b', '', t(`c.${c.id}`)), el('small', '', t(`c.${c.id}.${c.gold ? 'd' : c.lv}`)),
       el('span', 'foot', c.fits.length ? el('span', 'pair', svg('star'), ...c.fits.slice(0, 3).map((k) => mini(k, 24))) : null, first ? null : roadTo(c)));
-    if (c.fits.length) b.title = t('pair'); b.style.animationDelay = `${i * 70}ms`; b.onclick = () => { if (mode !== 'cards' || performance.now() - openedAt < 380) return; tick(); mode = 'play'; S.pick(i); const l = S.ev.splice(0); for (const e of l) { tell(e); hear(e); } if (c.gold || c.free || c.lv >= TOP) S.cry = { s: `${t(`c.${c.id}`)}${c.gold || c.free ? '!' : ' III'}`, gold: c.gold || c.of === 'spec', t: 0 }; show(null); if (S.pause === 'card') cards(); }; return b;
+    if (c.fits.length) b.title = t('pair'); b.style.animationDelay = `${i * 70}ms`; b.onclick = () => { if (mode !== 'cards' || performance.now() - openedAt < 380) return; tick(); mode = 'play'; S.pick(i); const l = S.ev.splice(0); for (const e of l) { tell(e); hear(e); } if (c.gold || c.free || c.lv >= TOP) S.cry = { s: `${t(`c.${c.id}`)}${c.gold || c.free ? '!' : ' III'}`, gold: c.gold || c.of === 'mix', t: 0 }; show(null); if (S.pause === 'card') cards(); }; return b;
   }));
   $('btnOther').hidden = first || S.rolls < 1; $('rolls').textContent = `×${S.rolls}`; $('gotRow').replaceChildren(...taken(S.deck, 34)); show('choose');
 }
@@ -177,11 +176,11 @@ function after() { if (!run || run.at !== 'fight') return; finish(run, S); log()
 function end() {
   mode = 'end'; const won = run.at === 'won', up = won && run.grade === progress.open && progress.open < GRADES && !trial; if (up) { progress.open++; keep(); } if (!won) muffleMusic(true);
   $('endWord').textContent = t(won ? 'won' : 'lost'); $('end').classList.toggle('won', won); $('endStage').textContent = `${t('stage')} ${run.grade}`; $('endTrack').replaceChildren(...track(run, won ? HOPS : run.hop));
-  const by = {}; for (const [k, v] of Object.entries(run.by)) { const own = ['gun', 'rocket', 'volley', 'drone', 'way', 'tech', 'post', 'leap'].includes(k) || S.sides.some((h) => h?.k === k) ? k : 'field'; by[own] = (by[own] || 0) + v; }
+  const by = {}; for (const [k, v] of Object.entries(run.by)) { const own = [...ARMS, 'drone', 'way'].includes(k) || S.sides.some((h) => h?.k === k) ? k : 'field'; by[own] = (by[own] || 0) + v; }
   const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1, rows = Object.entries(by).filter(([, v]) => v / sum > 0.015).sort((a, b) => b[1] - a[1]).slice(0, 6), top = rows[0]?.[1] || 1, way = S.deck.way, name = (k) => t(k === 'way' ? `c.way.${way}` : `who.${k}`), pic = (k, s = 34) => (SIDES.includes(k) ? face(k, s, s * 1.1) : mini(k === 'way' ? way : k, s));
   // what was built: the summit gives it its name, or else the way and the line that has gone the furthest; and the two that did the most together
-  const crown = S.deck.top, chief = S.deck.chief(), got = crown || chief || (way ? `way.${way}` : `be.${S.deck.cls}`), two = rows.slice(0, 2);
-  $('endBuild').hidden = !got; if (got) { $('endBuild').className = crown ? 'gold' : ''; $('endBuild').replaceChildren(cardArt(got, 76, 68, crown ? 1 : S.deck.lv(got)), el('span', '', el('b', '', crown ? t(`c.${crown}`) : [t(S.deck.spec ? `c.spec.${S.deck.spec}` : `c.be.${S.deck.cls}`), way && t(`c.way.${way}`), chief && t(`c.${chief}`)].filter(Boolean).join(' · ')), two.length > 1 ? el('small', '', `${name(two[0][0])} + ${name(two[1][0])} — ${Math.round((two[0][1] + two[1][1]) / sum * 100)}% ${t('damage')}`) : null)); }
+  const crown = S.deck.top, chief = S.deck.chief(), got = crown || chief || (way ? `way.${way}` : `arm.${S.arm}`), two = rows.slice(0, 2);
+  $('endBuild').hidden = !got; if (got) { $('endBuild').className = crown ? 'gold' : ''; $('endBuild').replaceChildren(cardArt(got, 76, 68, crown ? 1 : S.deck.lv(got)), el('span', '', el('b', '', crown ? t(`c.${crown}`) : [t(`c.arm.${S.arm}`) + (S.mix && S.mix !== 'pure' ? ` + ${t(`c.arm.${S.mix}`)}` : ''), way && t(`c.way.${way}`), chief && t(`c.${chief}`)].filter(Boolean).join(' · ')), two.length > 1 ? el('small', '', `${name(two[0][0])} + ${name(two[1][0])} — ${Math.round((two[0][1] + two[1][1]) / sum * 100)}% ${t('damage')}`) : null)); }
   $('endRows').replaceChildren(...rows.map(([k, v]) => { const bar = el('i'); bar.style.transform = `scaleX(${(v / top).toFixed(3)})`; return el('li', '', pic(k), el('span', '', name(k), el('u', '', bar)), el('b', 'num', `${Math.round(v / sum * 100)}%`)); }));
   $('endGot').replaceChildren(...run.mods.map((id) => { const e = el('span', 'got mod', modArt(id, 36)); e.title = t(`mod.${id}`); return e; }), ...taken(S.deck, 36)); $('nextWord').textContent = up ? `${t('stage')} ${run.grade + 1}` : t('again'); $('btnNext').onclick = () => { if (up) { progress.grade = progress.open; keep(); } run = null; go(); }; show('end');
 }

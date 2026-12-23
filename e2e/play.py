@@ -2,8 +2,8 @@
 
 - the home screen: a bot's battle behind the title, one button; a tap opens the map of the flight;
 - the map: the king is known, two stops to choose from; a tap on one begins the battle;
-- who flies is chosen first: three cards, no others; half-way he goes one of two ways further;
-- the rocket falls where a finger touches the field, then it has to load; the hint about it goes and does not return;
+- the arm is chosen first, one of four; with the third battle comes a second one, of four as well;
+- the blow lands where a finger touches the field, then it has to load; the hint about it goes and does not return;
 - the cards: three, a tap takes one and the battle goes on; the pause stands still and shows what was taken;
 - a won battle leads to the dock: buying, repair, selling a module; then to the map again, with three stops;
 - the second fork offers the other kinds of battle, each is played to its end;
@@ -61,7 +61,7 @@ def main():
             page.locator('#stops button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'cards'")
             page.wait_for_timeout(700)
-            c.ok(page.locator('#picks button').count() == 3 and page.locator('#btnOther').is_hidden(), 'who flies is chosen first')
+            c.ok(page.locator('#picks button').count() == 4 and page.locator('#btnOther').is_hidden(), 'the arm is chosen first')
             page.screenshot(path=OUT / 'who.png')
             page.locator('#picks button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'play' && __horde.S.charge >= 1 && !document.getElementById('hint').hidden && __horde.S.e.some((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50))", timeout=25000)
@@ -122,7 +122,7 @@ def main():
             page.tap('#btnPlay')
             ev("__horde.run.hop = 5; __horde.run.stops = [{ arena: 'lava', threat: 'boss', danger: 2, king: __horde.run.king, scrap: 0, gift: null }]; __horde.start()")
             page.wait_for_function("__horde.mode === 'cards'")
-            for n in (3, 2):   # who he is, then his way further
+            for n in (4, 4):   # the arm, then the second one
                 page.wait_for_timeout(600)
                 c.ok(page.locator('#picks button').count() == n, f'a free choice of {n}')
                 page.locator('#picks button').nth(1).tap()
@@ -155,8 +155,8 @@ def main():
 
         def kinds():
             for kind, own in (('rush', 'way.volt,side.coil,side.void'), ('ring', 'way.ice,side.frost,side.pylon,drone.wing'), ('nest', 'way.fire,side.oil,side.turret'),
-                              ('ring', 'be.tech,way.volt,spec.belt,post.wire,post.more,side.coil'), ('nest', 'be.leap,way.fire,spec.ram,leap.hop,leap.trail,side.oil'), ('front', 'be.tech,way.ice,spec.fort,post.hot,post.boom,side.frost'), ('front', 'be.leap,way.volt,spec.ward,leap.fist,leap.stay,side.void')):
-                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop=2&kind={kind}&at=12&cards={own},gun.twin,rocket.split')
+                              ('ring', 'arm.grav,way.volt,mix.rocket,blow.hole,blow.wide,side.coil'), ('nest', 'arm.gun,way.fire,mix.pure,blow.burst,blow.trail,side.turret'), ('front', 'arm.laser,way.ice,mix.gun,blow.cross,blow.cross,side.void'), ('rush', 'arm.laser,way.fire,mix.grav,blow.again,side.oil')):
+                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop=2&kind={kind}&at=12&cards={own},gun.twin,blow.wide')
                 page.wait_for_function('__horde.mode === "cards" || __horde.S.t > 13')
                 page.evaluate('__horde.mode === "cards" && document.querySelector("#picks button").click()')
                 page.wait_for_function('__horde.mode === "play"')
@@ -172,7 +172,7 @@ def main():
             flow()
             kinds()
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part != 'flow' else ():
-            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,rocket.napalm,drone.wing&mods=close,tandem,near')
+            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,blow.trail,drone.wing&mods=close,tandem,near')
             bad = page.evaluate(FIT)
             page.evaluate('__horde.step(9000, (s) => s.pause === "card"); __horde.cards()')
             page.wait_for_timeout(650)
@@ -204,8 +204,8 @@ def main():
             page.screenshot(path=OUT / f'home-{w}x{h}.png')
             errors = page.errors
             page.context.close()
-            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&hop=2&king=mute')   # nothing taken yet: the class, then its two ways
-            for free in ('who', 'spec'):
+            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&hop=2&king=mute')   # nothing taken yet: the arm of four, then the way, then the second one of four
+            for free in ('arm', 'mix'):
                 page.wait_for_function("__horde.mode === 'cards'")
                 page.wait_for_timeout(650)
                 bad += page.evaluate(FIT)

@@ -49,7 +49,7 @@ test('a saved flight comes back as it was, a spoiled one is dropped', () => {
   for (const run of [newRun(2), docked(2)]) assert.deepEqual(whole(JSON.parse(JSON.stringify(run))), run);
   const old = docked(2); delete old.slots; old.shop.cards = ['gun.twin']; old.shop.free = 1; assert.equal(whole(old).slots, 4);
   const f = newRun(2); depart(f, 0); assert.ok(whole(JSON.parse(JSON.stringify(f))));
-  for (const bad of [null, 1, {}, { ...newRun(2), hop: 9 }, { ...newRun(2), hull: 0 }, { ...newRun(2), cards: ['no.such'] }, { ...newRun(2), mods: 'x' }, { ...newRun(2), at: 'dock' }, { ...newRun(2), stops: null }]) assert.equal(whole(bad), null);
+  for (const bad of [null, 1, {}, { ...newRun(2), hop: 9 }, { ...newRun(2), hull: 0 }, { ...newRun(2), cards: ['arm.gun', 'no.such'] }, { ...newRun(2), mods: 'x' }, { ...newRun(2), at: 'dock' }, { ...newRun(2), stops: null }]) assert.equal(whole(bad), null);
 });
 
 test('whole flights with bots come to an end, and sense goes further than chance', () => {
