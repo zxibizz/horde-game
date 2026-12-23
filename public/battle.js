@@ -24,7 +24,7 @@ export const KIND = {
 // sky, from under the ground, and the king simply falls. Till he has arrived nobody can hit him and he hits nobody
 export const COME = { goblin: ['gate', 0.8], troll: ['gate', 1], runner: ['beam', 0.7], banner: ['beam', 0.8], shield: ['ship', 1.5], bomber: ['ship', 1.5], saucer: ['sky', 1.2], hive: ['sky', 1.8], mole: ['dig', 0.7], boss: ['fall', 1.6] };
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
-export const TUNE = { hp: 1.25, up: 0.95, up2: 0.17, step: 0.24, boss: 1, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.08, 0.26, 0.7], pair: 0.15, danger: [0, 0.85, 1.05, 1.35], edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, salvo: 8, need: 9, needUp: 5, breath: 12 };
+export const TUNE = { hp: 1.25, up: 0.8, up2: 0.7, step: 0.24, boss: 20, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.08, 0.26, 0.7], pair: 0.15, danger: [0, 0.85, 1, 1.25], bite: 0.24, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, salvo: 8, need: 9, needUp: 5, breath: 12 };
 const TAU = Math.PI * 2;
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
@@ -452,7 +452,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     } else if (K.air) e.x += Math.sin(S.t * 1.7 + e.ph) * 22 * dt;
     if (e.y > (K.boss ? 50 : K.big ? 28 : 14)) { e.y -= v * dt; e.mv = v / K.v; e.ph += dt * 7 * Math.min(2.2, e.mv + 0.1) * Math.sqrt(K.v / 33); e.atk = 0; return; }
     if (K.bomb) { wound(K.bomb, e.k); e.dead = 0.001; ev('bomb', { x: e.x, y: e.y }); return; }
-    e.atk += dt; wound(K.dps * dt * 0.34, e.k);
+    // whoever gets through does his harm and is done with: a hole in the line costs hull, it does not end the flight at once
+    e.atk += dt; wound(K.dps * dt * Q.bite, e.k); if (!K.big && e.atk > 2.6) { e.dead = 0.001; ev('leak', { x: e.x, y: e.y, k: e.k }); }
   }
   // nobody stands on anybody: a loose crowd, not a heap
   function apart(a, b) {
