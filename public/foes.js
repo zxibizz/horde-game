@@ -91,7 +91,19 @@ export const FOE = {
     both(g, P('M0 -148 Q34 -148 33 -116 Q28 -92 0 -90 Q-28 -92 -33 -116 Q-34 -148 0 -148Z'), f, K, 3.2, 1.6); for (const [x, k] of [[-16, 0], [-8, 1], [8, 3], [16, 4], [0, 2]]) { const w = sin(a + k) * 3, D = `M${x} -100 Q${x + w} -86 ${x * 1.1 - w} ${-74 - abs(x) * 0.5}`; line(g, D, K, 11); line(g, D, '#b98af0', 6); }
     for (const q of [-1, 1]) { eye(g, q * 14, -117, 9, Y1, '#c0205a'); eye(g, q * 23, -131, 4.4, Y1, '#c0205a'); line(g, `M${q * 27} -128 L${q * 5} -121`, K, 5); } eye(g, 0, -133, 7, Y1, '#c0205a'); if (p > 2) { both(g, P('M-32 -124 Q-32 -150 0 -151 Q32 -150 32 -124 Q22 -141 9 -139 L0 -128 L-9 -139 Q-22 -141 -32 -124Z'), '#3f3a63', K, 2.8, 1.3); }
   },
+  // where they are born: a sac grown into the ground, with a mouth that opens for each brood. v — how wide it is
+  nest(g, a, v = 0) {
+    const f = '#c2477f', d = '#8a2a63', b = sin(a) * 1.6; for (const [x, y, q] of [[-46, 2, -1], [46, 0, 1], [-30, 10, -1], [30, 10, 1]]) { const D = `M${x * 0.4} -12 Q${x * 0.9} ${-16 + b} ${x} ${y}`; line(g, D, K, 12); line(g, D, d, 6.6); }
+    both(g, P(`M-38 0 Q-46 ${-34 - b} -22 ${-50 - b} Q0 ${-66 - b} 22 ${-50 - b} Q46 ${-34 - b} 38 0 Q0 13 -38 0Z`), f, K, 3.2, 1.7);
+    for (const [x, y, q] of [[-27, -15, 8], [28, -17, 7.4], [-20, -38, 5.6], [22, -38, 6], [-10, 0, 5], [12, 1, 5.6]]) { both(g, E(x, y - b * 0.4, q), '#ffd23f', K, 2.2, 1); flat(g, E(x + 1, y + 1 - b * 0.4, q * 0.4), '#e8602f'); flat(g, E(x - q * 0.35, y - q * 0.4 - b * 0.4, q * 0.24), '#fff'); }
+    const w = 13 + v * 5, h = 10 + v * 8; both(g, E(0, -27 - b, w + 5, h + 5), '#f08ab4', K, 2.6, 1.2); both(g, E(0, -27 - b, w, h), '#3a1440', K, 2.2, 0); flat(g, E(0, -24 - b, w * 0.6, h * 0.55), '#ff7ad0'); for (let i = 0; i < 8; i++) turn(g, 0, -27 - b, i * PI / 4, () => flat(g, P(`M-3 ${-h} L0 ${-h * 0.5} L3 ${-h}Z`), '#fff3d6'));
+  },
+  // what flies in the way of the ship: stones, small and large
+  rock(g, a) { turn(g, 0, -19, a * 0.5, () => { both(g, wob(0, 0, 18, 8, 0.12, 2), '#9a8fb8', K, 2.8, 1.7); for (const [x, y, q] of [[-6, -5, 4.6], [6, 4, 5.4], [5, -9, 2.6], [-7, 8, 2.8]]) { flat(g, E(x, y, q), '#74698f'); flat(g, E(x + 0.8, y + 1, q * 0.72), '#867ba4'); } }); },
+  boulder(g, a) { turn(g, 0, -36, a * 0.5, () => { both(g, wob(0, 0, 35, 10, 0.1, 5), '#8a7aa6', K, 3.2, 1.8); for (const [x, y, q] of [[-13, -9, 9], [12, 9, 10.5], [11, -17, 5.4], [-14, 15, 6], [-1, 2, 3.4]]) { flat(g, E(x, y, q), '#655782'); flat(g, E(x + 1.4, y + 1.8, q * 0.74), '#786a96'); } for (const [x, y, t] of [[-24, 6, 0.5], [2, -27, 0], [23, -6, 1]]) turn(g, x, y, t, () => both(g, P('M-4 5 L-3 -4 L1 -9 L4 -3 L4 5Z'), '#59d8f0', K, 1.8)); }); },
 };
+// a disc of their own for those who walk: with it they ride the emptiness
+export const disc = (g, i) => { flat(g, P('M-9 4 L0 21 L9 4Z'), i ? '#8ff0ff' : '#5ad0f0'); flat(g, P('M-4 4 L0 13 L4 4Z'), '#fff'); both(g, E(0, 2, 22, 7), '#6d5aa8', K, 2.6, 1.2); both(g, E(0, -1, 17, 4.4), '#a99be0', K, 1.8, 0); for (const x of [-15, 0, 15]) flat(g, E(x, 5.6 - Math.abs(x) * 0.12, 2), Y1); };
 // under the ground: a heap of earth and the spines of the worm's back going through it
 FOE.dug = (g, a) => { const w = sin(a * 2) * 2; both(g, P(`M-15 -4 Q${-13 + w} -27 ${w} -27 Q${13 + w} -27 15 -4Z`), '#c9785a', K, 2.4); for (const [x, y, r] of [[-9, -20, -0.6], [0, -27, 0], [9, -20, 0.6]]) turn(g, x + w, y, r, () => both(g, P('M-4.5 3 L0 -11 L4.5 3Z'), '#fff3d6', K, 2)); for (const [x, y, r] of [[-15, -3, 9], [14, -3, 10], [0, -4, 11]]) both(g, wob(x, y, r, 8, 0.12, x + (a > PI ? 1 : 0), 0.62), '#8a5f45', K, 2.2); };
 // the ship that brings a squad: a hull of dark metal with a green hatch below, i — which lamps are lit
@@ -100,5 +112,5 @@ export const carrier = (g, i) => {
   both(g, P('M-26 -40 Q-24 -72 0 -72 Q24 -72 26 -40Z'), '#8ef0b0', K, 2.8, 1.3); flat(g, E(-9, -60, 6, 4, -0.6), '#e4fff0'); line(g, 'M-9 -71 L-12 -42 M9 -71 L12 -42', K, 2.4);
   both(g, P('M-58 -26 Q-40 -46 0 -46 Q40 -46 58 -26 Q38 -6 0 -6 Q-38 -6 -58 -26Z'), '#7a68b8', K, 3.2, 1.6); line(g, 'M-50 -25 Q0 -12 50 -25', K, 2.4); both(g, E(0, -9, 24, 6.5), '#a9ffd0', K, 2.6, 0); for (const [j, x] of [-40, -22, 0, 22, 40].entries()) both(g, E(x, -31 + abs(x) * 0.08, 4.4), (j + i) % 2 ? Y1 : '#ff7ad0', K, 1.7, 0);
 };
-export const TALL = { goblin: 50, runner: 54, saucer: 54, bomber: 84, shield: 72, mole: 58, banner: 84, hive: 98, troll: 134, boss: 172 };
-export const HUE = { goblin: '#7fd650', runner: '#f2703f', saucer: '#b07bf2', bomber: '#ffd23f', shield: '#4d7ddb', mole: '#c9785a', banner: '#ff6f8f', hive: '#e0559f', troll: '#35b6b4', boss: '#8f56d6' };
+export const TALL = { goblin: 50, runner: 54, saucer: 54, bomber: 84, shield: 72, mole: 58, banner: 84, hive: 98, troll: 134, nest: 66, rock: 38, boulder: 72, boss: 172 };
+export const HUE = { goblin: '#7fd650', runner: '#f2703f', saucer: '#b07bf2', bomber: '#ffd23f', shield: '#4d7ddb', mole: '#c9785a', banner: '#ff6f8f', hive: '#e0559f', troll: '#35b6b4', nest: '#c2477f', rock: '#9a8fb8', boulder: '#8a7aa6', boss: '#8f56d6' };

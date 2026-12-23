@@ -16,7 +16,20 @@ const LAND = {
   valley: { ground: ['#3f9a8b', '#55b07f', '#6cc079'], rim: '#8fe0b8', spots: ['rgba(30,120,110,.16)', 'rgba(170,240,150,.17)'], pit: ['rgba(170,245,170,.3)', 'rgba(24,104,100,.3)', 'rgba(40,130,112,.45)'], bare: ['rgba(40,120,96,.45)', '#c99f68', '#ddb67d'], grit: ['#b58450', '#f0d3a0'], blade: ['#3d9579', '#8edb97'], rock: ['#8f9ac2', '#7480a8'], gem: ['#9f7bf0', '#c59bff', '#b18bff'], bank: ['#2f8573', '#caa06a', '#2c6fb5'], river: ['#2f7fd0', '#46b6ea'], shore: 'rgba(255,255,255,.35)', soil: ['#4d9f6c', '#7a5238', '#8f6142', '#5e3d2a', '#b98a5e'] },
   lava: { ground: ['#3b2d55', '#54385a', '#6b4458'], rim: '#a0688a', spots: ['rgba(30,16,50,.2)', 'rgba(255,130,90,.1)'], pit: ['rgba(255,150,110,.16)', 'rgba(36,20,50,.36)', 'rgba(28,16,42,.45)'], bare: ['rgba(40,22,50,.45)', '#7d5a68', '#94707a'], grit: ['#5c3d50', '#b58f94'], blade: ['#3a2748', '#8a5c70'], rock: ['#5f5078', '#4a3d62'], gem: ['#ff7a4a', '#ffb060', '#ff9350'], bank: ['#2c1c3c', '#472a42', '#8a2320'], river: ['#e8451f', '#ff9a2e'], shore: 'rgba(255,240,150,.75)', soil: ['#54385a', '#402a3e', '#553850', '#2c1c30', '#8a6478'] },
 };
+// open space, for the ship in flight: clouds of light from edge to edge; the stars fly by themselves (view.js)
+function deep(g, VH) {
+  g.fillStyle = grad(g, 0, 0, 0, VH, '#17123f', '#2a1f66', '#3d2a7c', '#231a58'); g.fillRect(0, 0, W, VH + 4);
+  for (const [x, y, q, c] of [[70, 0.2, 190, 'rgba(255,90,170,.26)'], [330, 0.36, 210, 'rgba(70,150,255,.27)'], [110, 0.62, 200, 'rgba(110,90,255,.3)'], [320, 0.82, 190, 'rgba(255,120,120,.2)']]) glow(g, x, VH * y, q, c);
+  const r = rnd(9); for (let i = 0; i < 130; i++) { g.globalAlpha = 0.25 + r() * 0.5; flat(g, E(r() * W, r() * VH, 0.5 + r()), '#fff'); } g.globalAlpha = 1;
+}
+// the ground round the beacon: trodden bare, with a plate of metal in the middle for those who hold it
+function yard(g, L, sy, px, sc, y) {
+  const X = MID, Y = sy(y), s = sc(y); for (const [q, c] of [[1.12, L.bare[0]], [1, L.bare[1]], [0.76, L.bare[2]]]) flat(g, wob(X, Y, 142 * s * q, 16, 0.07, 3, 0.62), c);
+  flat(g, E(X, Y + 9, 96 * s, 46 * s), 'rgba(20,30,60,.3)'); both(g, E(X, Y + 3, 93 * s, 43 * s), '#8391bb', K, 3.2, 1.2); flat(g, E(X, Y, 82 * s, 36 * s), '#a9b6dc'); line(g, E(X, Y, 64 * s, 27 * s), '#7384b3', 2.4);
+  for (let i = 0; i < 12; i++) { const a = i * PI / 6; flat(g, E(X + cos(a) * 87 * s, Y + 2 + sin(a) * 39 * s, 3), i % 2 ? Y1 : '#5d6f9c'); }
+}
 export function place(g, m, sy, px, sc, VH) {
+  if (m?.arena === 'space') { deep(g, VH); return; }
   const L = LAND[m?.arena] || LAND.valley, lava = L === LAND.lava, top = sy(LEN) - 4, r = rnd(8); sky(g, top); g.fillStyle = grad(g, 0, top, 0, VH, ...L.ground); g.fillRect(0, top, W, VH); line(g, `M0 ${top + 1} H${W}`, L.rim, 2.4);
   if (!m) return; const spot = (x, y, q, c, k = 0.42) => flat(g, wob(px(x, y), sy(y), q * sc(y), 11, 0.1, x + y, k), c);
   for (let i = 0; i < 26; i++) spot(r() * W, r() * 580, 26 + r() * 46, L.spots[+!(i % 2)]);
@@ -25,10 +38,10 @@ export function place(g, m, sy, px, sc, VH) {
   // bare earth only where everybody has to go: before and behind a bridge
   const bare = (x, y) => m.bridges.some((b) => Math.hypot((x - b.x) / (m.w * 1.15), (y - RIVER.y) / 84) < 1);
   for (const b of m.bridges) for (const [q, c] of [[1.12, L.bare[0]], [1, L.bare[1]], [0.78, L.bare[2]]]) { const Y = sy(RIVER.y), h = (sy(RIVER.y - 84) - sy(RIVER.y + 84)) / 2; flat(g, wob(px(b.x, RIVER.y), Y, m.w * 1.1 * q, 14, 0.08, b.x, h / (m.w * 1.1)), c); }
-  const free = (y) => abs(y - RIVER.y) > 40;
-  for (let i = 0; i < 520; i++) { const y = r() * 596, x = r() * W, q = r(); if (!free(y)) continue; const X = px(x, y), Y = sy(y), s = sc(y); if (bare(x, y)) { if (q < 0.4) flat(g, E(X, Y, (1 + q * 5) * s, (0.8 + q * 2.4) * s), L.grit[q < 0.2 ? 0 : 1]); } else if (lava) { if (q < 0.45) line(g, `M${X} ${Y} l${7 * s} ${-3 * s} l${6 * s} ${3 * s} l${8 * s} ${-2 * s}`, q < 0.07 ? '#ff8a3c' : L.blade[q < 0.3 ? 0 : 1], (q < 0.07 ? 2.2 : 1.5) * s); } else line(g, `M${X} ${Y} l${-3 * s} ${-6 * s} M${X} ${Y} l${0.6 * s} ${-8 * s} M${X} ${Y} l${3.4 * s} ${-5.4 * s}`, L.blade[q < 0.5 ? 0 : 1], 1.6 * s); }
+  const dry = m.river === false, free = (y) => dry || abs(y - RIVER.y) > 40; if (dry) yard(g, L, sy, px, sc, m.oy);
+  for (let i = 0; i < 520; i++) { const y = r() * 596, x = r() * W, q = r(); if (!free(y) || dry && Math.hypot(x - MID, (y - m.oy) * 0.8) < 108) continue; const X = px(x, y), Y = sy(y), s = sc(y); if (bare(x, y)) { if (q < 0.4) flat(g, E(X, Y, (1 + q * 5) * s, (0.8 + q * 2.4) * s), L.grit[q < 0.2 ? 0 : 1]); } else if (lava) { if (q < 0.45) line(g, `M${X} ${Y} l${7 * s} ${-3 * s} l${6 * s} ${3 * s} l${8 * s} ${-2 * s}`, q < 0.07 ? '#ff8a3c' : L.blade[q < 0.3 ? 0 : 1], (q < 0.07 ? 2.2 : 1.5) * s); } else line(g, `M${X} ${Y} l${-3 * s} ${-6 * s} M${X} ${Y} l${0.6 * s} ${-8 * s} M${X} ${Y} l${3.4 * s} ${-5.4 * s}`, L.blade[q < 0.5 ? 0 : 1], 1.6 * s); }
   // flowers and pebbles here and there; what stands tall frames the field and leaves its middle to the battle
-  for (let i = 0; i < 16; i++) { const y = 20 + r() * 550, x = 40 + r() * 310; if (!free(y) || bare(x, y)) continue; const X = px(x, y), Y = sy(y), s = sc(y); if (i % 3 && !lava) for (let t = 0; t < 5; t++) flat(g, E(X + cos(t * 1.26) * 3 * s, Y + sin(t * 1.26) * 2.6 * s, 2.2 * s), i % 2 ? '#fff' : '#ffb9e0'); else { flat(g, E(X, Y, 4 * s, 2.6 * s), lava ? L.rock[0] : '#7f8bb0'); continue; } flat(g, E(X, Y, 1.7 * s), Y1); }
+  for (let i = 0; i < 16; i++) { const y = 20 + r() * 550, x = 40 + r() * 310; if (!free(y) || bare(x, y) || dry && Math.hypot(x - MID, y - m.oy) < 130) continue; const X = px(x, y), Y = sy(y), s = sc(y); if (i % 3 && !lava) for (let t = 0; t < 5; t++) flat(g, E(X + cos(t * 1.26) * 3 * s, Y + sin(t * 1.26) * 2.6 * s, 2.2 * s), i % 2 ? '#fff' : '#ffb9e0'); else { flat(g, E(X, Y, 4 * s, 2.6 * s), lava ? L.rock[0] : '#7f8bb0'); continue; } flat(g, E(X, Y, 1.7 * s), Y1); }
   const tall = []; for (const side of [0, 1]) for (let y = 566; y > 70; y -= 30 + r() * 84) if (free(y)) tall.push([side ? W - 1 - r() * 13 : 1 + r() * 13, y]); tall.sort((a, b) => b[1] - a[1]); let n = 0;
   for (const [x, y] of tall) {
     const X = px(x, y) + (x < MID ? -1 : 1) * (1 - sc(y)) * 70, Y = sy(y), s = sc(y) * (0.86 + r() * 0.5), q = n++ % 4; g.save(); g.translate(X, Y); g.scale(s, s); flat(g, E(1, 1, 16, 5), 'rgba(20,60,70,.26)');
@@ -38,13 +51,23 @@ export function place(g, m, sy, px, sc, VH) {
     else for (const [a, h, k] of [[-10, 15, 0.9], [7, 27, 1.35]]) { line(g, `M${a} 0 V${-h}`, K, 7.4 * k); line(g, `M${a} -1 V${-h}`, '#e9dcff', 3.6 * k); both(g, P(`M${a - 12 * k} ${-h} Q${a} ${-h - 20 * k} ${a + 12 * k} ${-h} Q${a} ${-h + 4} ${a - 12 * k} ${-h}Z`), q === 1 ? '#ff7fb8' : '#6f8dff', K, 2.2, 1.3); flat(g, E(a - 3 * k, -h - 6 * k, 2.2 * k), '#fff'); flat(g, E(a + 5 * k, -h - 4 * k, 1.6 * k), '#fff'); }
     g.restore();
   }
+  if (dry) return;
   // the river, with banks
   const a = sy(RIVER.y + RIVER.h + 4), b = sy(RIVER.y - RIVER.h - 4), edge = (Y, d, k, back) => { const l = []; for (let X = -6; X <= W + 12; X += 12) l.push(`${X} ${Y + sin(X * 0.05 + d) * k}`); return (back ? l.reverse() : l).join(' L'); }, band = (y0, y1, k, c) => flat(g, P(`M${edge(y0, 0, k)} L${edge(y1, 1, k, 1)}Z`), c);
   if (lava) { const q = grad(g, 0, a - 60, 0, b + 60, 'rgba(255,110,40,0)', 'rgba(255,110,40,.42)', 'rgba(255,110,40,0)'); g.fillStyle = q; g.fillRect(0, Math.min(a, b) - 60, W, Math.abs(b - a) + 120); } band(a - 9, b + 11, 3, L.bank[0]); band(a - 6, b + 8, 3, L.bank[1]); band(a, b + 2, 3, L.bank[2]); g.save(); g.clip(P(`M${edge(a, 0, 3)} L${edge(b + 2, 1, 3, 1)}Z`)); g.fillStyle = grad(g, 0, a, 0, b, ...L.river); g.fillRect(0, a + 5, W, b - a + 8); g.restore(); line(g, `M${edge(a + 7, 0, 3)}`, L.shore, 2.4);
   for (let i = 0; i < 12; i++) { const X = r() * W, up = i % 2; both(g, wob(X, up ? a - 5 : b + 7, 5 + r() * 4, 7, 0.1, i, 0.66), lava ? L.rock[1] : '#9aa3c4', K, 1.6); }
 }
 // the ship: his own rocket, fallen on its side into the ploughed up ground. They all stand on it
-export function hull(g, WY, VH, arena) {
+// the same ship in flight, seen from behind and above: two wings from edge to edge and the back they stand on
+function wings(g, WY, VH) {
+  const Y = WY + 2, H = VH - WY; for (const s of [-1, 1]) turn(g, MID, 0, 0, (q) => { q.scale(s, 1);
+    both(q, P(`M40 ${Y - 12} L150 ${Y - 4} Q196 ${Y} 200 ${Y + 14} L200 ${Y + 38} Q150 ${Y + 32} 40 ${Y + 50}Z`), '#dbe3f5', K, 3.4, 1.6); flat(q, P(`M166 ${Y - 1} Q196 ${Y + 1} 199 ${Y + 14} V${Y + 36} Q184 ${Y + 34} 166 ${Y + 34}Z`), R); line(q, `M166 ${Y - 1} V${Y + 34} M112 ${Y - 6} V${Y + 36}`, 'rgba(43,45,74,.35)', 2.2); line(q, `M56 ${Y + 38} Q110 ${Y + 28} 158 ${Y + 28}`, R, 5);
+    both(q, B(66, Y + 30, 34, 30, 8), '#5d6f9c', K, 3, 1.2); flat(q, B(70, Y + 52, 26, 10, 3), '#ffb13d'); });
+  const body = P(`M${MID - 62} ${VH + 8} L${MID - 60} ${Y + 6} Q${MID - 52} ${Y - 30} ${MID} ${Y - 32} Q${MID + 52} ${Y - 30} ${MID + 60} ${Y + 6} L${MID + 62} ${VH + 8}Z`); g.fillStyle = grad(g, MID - 62, 0, MID + 62, 0, '#ffffff', '#eef2fc', '#a9b7da'); g.fill(body);
+  g.save(); g.clip(body); flat(g, E(MID, Y - 30, 70, 14), R); line(g, `M${MID - 70} ${Y - 14} Q${MID} ${Y - 26} ${MID + 70} ${Y - 14}`, K, 2.6); for (const s of [-1, 1]) line(g, `M${MID + s * 44} ${Y - 10} V${VH + 8}`, 'rgba(43,45,74,.22)', 2); line(g, `M${MID - 64} ${Y + H * 0.8} H${MID + 64}`, R, 6); g.restore(); line(g, body, K, 3.4);
+}
+export function hull(g, WY, VH, m) {
+  const arena = m?.arena; if (arena === 'space') { wings(g, WY, VH); return; } if (m?.river === false) return;   // at the beacon there is no ship
   const { soil } = LAND[arena] || LAND.valley, Y = WY + 2, H = 66, r = rnd(4); flat(g, P(`M0 ${Y + 20} H${W} V${VH + 4} H0Z`), soil[0]); flat(g, P(`M0 ${Y + 30} Q60 ${Y + 16} 140 ${Y + 24} T300 ${Y + 20} T${W} ${Y + 28} V${VH + 4} H0Z`), soil[1]);
   both(g, P(`M30 ${Y + 9} L4 ${Y + 1} Q-3 ${Y + H / 2} 4 ${Y + H - 1} L30 ${Y + H - 9}Z`), '#5d6f9c', K, 3); line(g, `M17 ${Y + 7} V${Y + H - 7}`, 'rgba(43,45,74,.5)', 3); flat(g, E(4, Y + H / 2, 5, H / 2 - 5), '#ff8f2b'); flat(g, E(3, Y + H / 2, 3, H / 2 - 12), Y1);
   both(g, P(`M88 ${Y + 1} Q58 ${Y - 14} 40 ${Y - 48} Q22 ${Y - 54} 8 ${Y - 47} Q20 ${Y - 18} 28 ${Y + 8}Z`), R, K, 3, 1.3); line(g, `M70 ${Y - 7} Q46 ${Y - 20} 32 ${Y - 42}`, 'rgba(255,255,255,.4)', 3);

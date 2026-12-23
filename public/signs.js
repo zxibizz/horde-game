@@ -29,5 +29,16 @@ export const HABIT = {
 };
 // a planet on the way: known ones by their kind, the rest are dark
 export const planet = (g, k) => {
-  const [a, b, c] = { valley: ['#5cc08a', '#3a9a8b', '#46b6ea'], lava: ['#6a4058', '#45304e', '#ff8a2b'] }[k] || ['#7d74b8', '#6a61a4', '#8f86c8']; both(g, E(0, 0, 18), a, K, 2.8, 1.5); g.save(); g.clip(E(0, 0, 16.6)); flat(g, wob(-7, -6, 8, 8, 0.15, 1), b); flat(g, wob(8, 8, 9, 8, 0.15, 3), b); line(g, 'M-20 4 Q-6 -3 3 3 T22 -3', c, k ? 4.6 : 3); g.restore();
+  const [a, b, c] = { valley: ['#5cc08a', '#3a9a8b', '#46b6ea'], lava: ['#6a4058', '#45304e', '#ff8a2b'], space: ['#9a8fb8', '#74698f', '#59d8f0'] }[k] || ['#7d74b8', '#6a61a4', '#8f86c8']; both(g, E(0, 0, 18), a, K, 2.8, 1.5); g.save(); g.clip(E(0, 0, 16.6)); flat(g, wob(-7, -6, 8, 8, 0.15, 1), b); flat(g, wob(8, 8, 9, 8, 0.15, 3), b); line(g, 'M-20 4 Q-6 -3 3 3 T22 -3', c, k ? 4.6 : 3); g.restore();
 };
+// the kinds of battle: a ship between stones, a beacon beset from all sides, a nest in the sights
+export const KINDART = {
+  rush(g) { for (const [x, y, q] of [[-15, -9, 7.5], [16, 5, 6], [13, -16, 4]]) both(g, wob(x, y, q, 7, 0.14, x), '#9a8fb8', K, 2.2, 1.2); line(g, 'M-6 20 V24 M6 20 V24 M-16 8 V16 M22 16 V22', '#fff', 2.6); at(g, 1, 3, rocket, 1.02, 0); },
+  ring(g) { for (let i = 0; i < 6; i++) turn(g, 0, 2, i * PI / 3 + PI / 6, () => both(g, P('M0 -13 L-5.4 -22 H5.4Z'), R, K, 1.8, 0)); turn(g, 0, 6, 0, () => beacon(g, 0.36)); },
+  nest(g) { both(g, P('M-17 13 Q-21 -7 0 -13 Q21 -7 17 13 Q0 19 -17 13Z'), '#c2477f', K, 2.6, 1.2); both(g, E(0, 2, 7, 6), '#3a1440', K, 2, 0); for (const [x, y] of [[-11, 7], [11, 7], [-7, -6], [8, -6]]) both(g, E(x, y, 2.8), Y1, K, 1.4, 0); const p = new Path2D(); p.arc(0, 1, 20, 0, PI * 2); line(g, p, '#fff', 3.4); line(g, 'M0 -24 V-15 M0 17 V26 M-25 1 H-16 M16 1 H25', '#fff', 4); },
+};
+// the beacon itself, its foot at (0, 14) of k: a mast with a lamp and a dish
+export function beacon(g, k = 1) { turn(g, 0, 14 * k, 0, () => {
+  for (const s of [-1, 1]) { line(g, `M${s * 21} 0 L${s * 5} -52`, K, 7.4); line(g, `M${s * 21} 0 L${s * 5} -52`, '#c3cde6', 3.2); } line(g, 'M-15 -18 H15 M-10 -35 H10 M-15 -18 L10 -35 M15 -18 L-10 -35', K, 3.2);
+  both(g, B(-11, -62, 22, 11, 3), R, K, 2.6, 1.2); both(g, P('M-9 -62 Q-10 -84 0 -84 Q10 -84 9 -62Z'), '#8ff0ff', K, 2.6, 1.3); flat(g, E(0, -72, 4, 7), '#fff'); both(g, B(-5, -90, 10, 6, 2), R, K, 2.2, 0);
+}, k); }

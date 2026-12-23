@@ -1,6 +1,6 @@
 // The flight: what lasts longer than one battle. A chain of short battles with a fork before each, one currency for
 // everything, modules that change the rules and a king known from the start. Plain data (saved as it is) and rules only.
-import { rng } from './battle.js';
+import { rng, KINDS } from './battle.js';
 import { makeDeck, CARDS } from './cards.js';
 // Cards are earned in battle and nowhere else, modules are got between battles and nowhere else.
 export const HOPS = 6, SLOTS = 3, SHELF = 3, ARENAS = ['valley', 'lava'];
@@ -23,7 +23,9 @@ export function newRun(seed, grade = 1, hop = 0) {
 function stops(run) {
   const R = dice(run, 1), last = run.hop === HOPS - 1; if (last) return [{ arena: ARENAS[Math.floor(R() * 2)], threat: 'boss', danger: 2, king: run.king, scrap: 0, gift: null }];
   const who = mix(R, threats(run.hop)), where = mix(R, [...ARENAS, ARENAS[Math.floor(R() * 2)]]), mods = mix(R, Object.keys(MODS).filter((k) => !run.mods.includes(k)));
-  return mix(R, run.hop ? [1, 2, 3] : [1, 2]).map((danger, i) => ({ arena: where[i], threat: who[i], danger, scrap: 8 + danger * 5 + run.hop, gift: danger === 3 || danger === 2 && !run.hop ? mods[0] : danger === 2 ? 'card' : run.hop && R() < 0.6 ? 'fix' : null }));
+  // the first battle is an ordinary one; then a fork of three other kinds and a fork with one of them take turns
+  const kinds = !run.hop ? [] : run.hop % 2 ? mix(R, KINDS) : mix(R, [mix(R, KINDS)[0], null, null]), dry = who.find((k, i) => i > 2 && k !== 'mole') || 'runner';
+  return mix(R, run.hop ? [1, 2, 3] : [1, 2]).map((danger, i) => ({ ...(kinds[i] ? { kind: kinds[i] } : {}), arena: kinds[i] === 'rush' ? 'space' : where[i], threat: kinds[i] === 'rush' && who[i] === 'mole' ? dry : who[i], danger, scrap: 8 + danger * 5 + run.hop, gift: danger === 3 || danger === 2 && !run.hop ? mods[0] : danger === 2 ? 'card' : run.hop && R() < 0.6 ? 'fix' : null }));
 }
 export function depart(run, i) { const s = run.stops[i]; if (run.at !== 'map' || !s) return false; run.stop = s; run.at = 'fight'; return true; }
 export const battleOf = (run) => ({ seed: run.seed + run.hop * 101, grade: run.grade, hull: run.hull, cards: run.cards, mods: run.mods, stop: { ...run.stop, hop: run.hop } });
@@ -59,6 +61,6 @@ export function whole(r) {
   const num = (v) => Number.isFinite(v); try {
     if (r && r.slots === undefined) r.slots = 4;   // 0.13 had four places from the start
     if (!r || !(r.slots >= SLOTS && r.slots <= SLOTS + WIDER.length) || r.v !== 1 || !['map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills].every(num) || r.hop < 0 || r.hop >= HOPS || r.hull <= 0 || !KINGS.includes(r.king)) return null;
-    if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => ARENAS.includes(s.arena) && (s.threat === 'boss' || THREATS.flat().includes(s.threat))) || r.at === 'dock' !== !!r.shop || r.shop && !(r.shop.mods.every((m) => MODS[m]) && [r.shop.fix, r.shop.roll, r.shop.n].every(num)) || r.at === 'fight' && !r.stop) return null; return r;
+    if (!r.cards.every((c) => CARDS[c]) || !r.mods.every((m) => MODS[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => (s.kind === 'rush' ? s.arena === 'space' : ARENAS.includes(s.arena)) && (s.kind === undefined || KINDS.includes(s.kind)) && (s.threat === 'boss' || THREATS.flat().includes(s.threat))) || r.at === 'dock' !== !!r.shop || r.shop && !(r.shop.mods.every((m) => MODS[m]) && [r.shop.fix, r.shop.roll, r.shop.n].every(num)) || r.at === 'fight' && !r.stop) return null; return r;
   } catch { return null; }
 }
