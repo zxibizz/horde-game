@@ -8,7 +8,8 @@
 - a won battle leads to the dock: buying, repair, selling a module; then to the map again, with three stops;
 - the second fork offers the other kinds of battle, each is played to its end;
 - a flight left in the middle of a battle goes on after a reload, with the same battle; it can be given up with two taps;
-- the king beaten opens the next stage, a lost flight begins anew; the stage is kept over a reload;
+- a chief waits at the end of the first two acts; the king beaten opens the next stage, or the signal is followed: three more battles;
+- a lost flight begins anew; the stage is kept over a reload;
 - the stage reached in 0.9 (`horde4.*`) and the settings are taken over;
 - phones from small to large, a tablet, a desktop: buttons, cards and the hero are on the screen, words fit;
 - the recordings and the music load and decode; no errors in the console.

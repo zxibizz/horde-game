@@ -1,7 +1,9 @@
 # Horde (horde-game)
 
 A tower defence held upright in one hand: the horde comes from above, the hero stands on his rocket and shoots by
-himself. A flight is six stops, six battles of a minute or two, and is all about what is built on the way.
+himself. A flight is nine stops in three acts, nine battles of a minute or two, and is all about what is built on the way.
+Each act ends with a leader: the Overmind, the Foremother, then the king. With the king beaten one may end the flight or
+follow the signal: three more battles, harder, with a king of their own.
 
 - **The flight**: before every stop a fork of two or three: the arena, the threat, the danger and the prize are seen
   beforehand, calm and poor or dangerous and rich. Damage to the hull goes on to the next battle. In the dock scrap, the one
@@ -49,7 +51,7 @@ himself. A flight is six stops, six battles of a minute or two, and is all about
 ## Develop
 
 ```sh
-npm start                      # http://localhost:8080 (?go=1 straight into a battle, &to=map|dock&grade=1…5&seed=N&hop=0…5&arena=lava&threat=mole&kind=rush|ring|nest&king=maw&cards=be.tech,way.fire,side.pylon,…&mods=pull,echo&at=60&bot=good&perf)
+npm start                      # http://localhost:8080 (?go=1 straight into a battle, &to=map|dock&grade=1…5&seed=N&hop=0…8&arena=lava&threat=mole&kind=rush|ring|nest&king=maw&cards=be.tech,way.fire,side.pylon,…&mods=pull,echo&at=60&bot=good&perf)
 node --test test/*.test.js
 node tools/release.mjs --assets   # after adding or removing a file in public/
 ```
