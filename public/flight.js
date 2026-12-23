@@ -40,7 +40,7 @@ export function dock(run, keep, go) {
   const again = (k) => { if (k) deal(k); keep(); draw(); }, deck = () => deckOf(run);
   function draw() {
     bars(run, 'dock'); const s = run.shop, d = deck(), full = run.mods.length >= run.slots;
-    $('dockGot').textContent = `+${run.got || 0}`; $('dockN').textContent = `${run.hop + 1}/${lenOf(run)}`;
+    $('dockGot').textContent = `+${run.got || 0}`; $('dockMended').textContent = run.mended > 0 ? `+${run.mended}` : ''; $('dockN').textContent = `${run.hop + 1}/${lenOf(run)}`;
     $('btnFix').hidden = !mendable(run); $('btnFix').disabled = run.scrap < s.fix; $('btnFix').replaceChildren(svg('wrench'), `+${MEND}`, coins(s.fix));
     const pay = (id, no) => { const p = price(run, id); return el('span', `pay${p > run.scrap || no ? ' no' : ''}`, no ? t('dock.full') : p ? coins(p) : t('dock.free')); }, can = (id) => price(run, id) <= run.scrap;
     $('dockMods').replaceChildren(...s.mods.map((id) => { const b = el('button', 'ware', modArt(id, 58), el('span', '', el('b', '', t(`mod.${id}`)), el('small', '', t(`mod.${id}.d`))), pay(id, full)); b.disabled = full || !can(id); b.onclick = () => buy(run, id) && again('buy'); return b; }));

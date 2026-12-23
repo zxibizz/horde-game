@@ -6,7 +6,7 @@ Each act ends with a leader: the Overmind, the Foremother, then the king. With t
 follow the signal: three more battles, harder, with a king of their own.
 
 - **The flight**: before every stop a fork of two or three: the arena, the threat, the danger and the prize are seen
-  beforehand, calm and poor or dangerous and rich. Damage to the hull goes on to the next battle. In the dock scrap, the one
+  beforehand, calm and poor or dangerous and rich. Damage to the hull goes on to the next battle, but for a third of it, patched up after a battle won. In the dock scrap, the one
   currency, buys modules, places for them and repairs, or other goods. It is saved at every step and can be left at any moment.
 - **Six kinds of battle**: the ordinary one, the horde against the ship; a *breakout*, where the ship is in flight between
   rocks and has to hold out until it jumps; a *beacon*, beset from every side under a dome that takes the first blows; *nests*, which hatch the horde till they are
@@ -32,6 +32,8 @@ follow the signal: three more battles, harder, with a king of their own.
 - **Elements meet**: fire on ice is steam, a hit breaks the frozen, lightning runs along the wet and the cold.
 - **The horde** has ten kinds, each arrives in its own way (a gate, a flash, a ship's beam, from the sky, from under the
   ground; the overlord falls) and four of them ask for an answer: a shell, a worm, a brain, a mother.
+- **Harm by degrees**: saucers, leaders and nests shoot at the ship from afar, so what lives long costs hull even if nothing breaks through;
+  a big blow while they take aim spoils the shot. At 60 and at 30 of the hull the ship once throws back all who stand near.
 - **One world**: a rocket has crashed on another planet; ours are a spaceman and machines, theirs are monsters. No magic.
 - Five stages: a king beaten opens the next. Nothing that makes one stronger is kept between flights.
 

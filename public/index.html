@@ -78,6 +78,7 @@
   .view { position: relative; align-self: stretch; min-height: 100px; overflow: hidden; background: #2b2160; border-right: 3px solid var(--line); } .view canvas:first-child { position: absolute !important; left: 0; top: 50%; transform: translateY(-50%); } .view canvas + canvas { position: absolute !important; left: 50%; bottom: 8px; transform: translateX(-50%); } .what { padding: 7px 10px 8px; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .what b { font-size: 18px; line-height: 1.05; font-weight: 900; } .where { font-size: 13px; font-weight: 900; color: #7657c9; } .what small { font-size: 13px; line-height: 1.15; font-weight: 700; color: #5a5f82; }
   .risk { display: flex; align-items: center; gap: 2px; margin-top: auto; padding-top: 4px; } .risk .no { opacity: .17; } .risk .coins { margin-left: auto; font-size: 17px; } .d3 .what b { color: #d3301f; }
   .gift { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; padding: 4px 10px; border-top: 3px solid var(--line); background: linear-gradient(#fff3bd, #ffe08a); } .gift span { min-width: 0; } .gift b { display: block; font-size: 15px; line-height: 1.1; font-weight: 900; } .gift small { display: block; font-size: 13px; line-height: 1.15; font-weight: 700; color: #6a5320; } .gift .i { font-size: 26px; display: flex; color: #b06a00; }
+  #dockMended { color: #1f9d55; font-size: 14px; } #dockMended:empty { display: none; }
   .got.mod { background: #2d2465; border-color: #ffcf3a; }
   .ware:disabled { filter: saturate(.45) brightness(.86); }
   .pay { margin-top: auto; padding: 2px 10px; border-radius: 10px; background: #2f9a4d; color: #fff; font-weight: 900; font-size: 16px; } .pay.no { background: #8a8fae; font-size: 14px; }
@@ -145,7 +146,7 @@
 </section>
 
 <section id="dock" class="screen" hidden>
-  <div class="top"><button class="ib" id="btnDockHome" data-t-aria="kit.home"><svg><use href="#i-home"/></svg></button><span class="plank hullBar" id="dockHull" data-t-aria="life"><svg><use href="#i-heart"/></svg><span class="tube"><i id="dockHp"></i></span><b class="num" id="dockHpN"></b></span><span class="plank num" id="dockScrap" data-t-aria="scrap"></span></div>
+  <div class="top"><button class="ib" id="btnDockHome" data-t-aria="kit.home"><svg><use href="#i-home"/></svg></button><span class="plank hullBar" id="dockHull" data-t-aria="life"><svg><use href="#i-heart"/></svg><span class="tube"><i id="dockHp"></i></span><b class="num" id="dockHpN"></b><b class="num" id="dockMended"></b></span><span class="plank num" id="dockScrap" data-t-aria="scrap"></span></div>
   <h2 class="say"><span data-t="dock"></span> <span id="dockN" class="num"></span> · <span id="dockGot" class="num"></span></h2>
   <div id="dockMods"></div>
   <div class="deals"><button class="deal" id="btnRoll"><svg><use href="#i-dice"/></svg><span data-t="other"></span><span id="rollCost" class="coins num"></span></button><button class="deal" id="btnFix" data-t-aria="dock.fix"></button></div>

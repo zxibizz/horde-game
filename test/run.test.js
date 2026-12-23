@@ -1,7 +1,7 @@
 // The flight's rules: node --test test/run.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, widen, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, MORE, SLOTS, MEND, LEADS, lenOf, markOf, further, beaten, onward, paid } from '../public/run.js';
+import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, widen, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, MORE, SLOTS, MEND, FIX, LEADS, lenOf, markOf, further, beaten, onward, paid } from '../public/run.js';
 import { makeBattle, KINDS, HAUL, fits } from '../public/battle.js';
 import { fly } from './fly.js';
 import en from '../public/lang/en.js';
@@ -62,7 +62,7 @@ test('the scrap of a raid is what was taken from the wagons; those who dig or be
 });
 
 test('damage and cards go on with the flight, a lost battle ends it', () => {
-  const run = newRun(3); depart(run, 0); const S = won(run, 'won', 61.4); finish(run, S); assert.equal(run.hull, 62); assert.deepEqual(run.cards, S.taken); leave(run); depart(run, 0); assert.equal(battleOf(run).hull, 62); finish(run, won(run, 'lost', 0)); assert.equal(run.at, 'lost'); assert.equal(whole(run), null);
+  const run = newRun(3); depart(run, 0); const S = won(run, 'won', 61.4); finish(run, S); assert.equal(run.hull, 62 + 13, 'a third is patched up'); assert.equal(run.mended, 13); assert.deepEqual(run.cards, S.taken); leave(run); depart(run, 0); assert.equal(battleOf(run).hull, 75); finish(run, won(run, 'lost', 0)); assert.equal(run.at, 'lost'); assert.equal(whole(run), null);
 });
 
 test('the dock: nothing is bought without scrap, modules have their places, more of them cost scrap, a sale gives half', () => {
@@ -73,7 +73,7 @@ test('the dock: nothing is bought without scrap, modules have their places, more
 });
 
 test('greed doubles the scrap and takes the repair away', () => {
-  const a = docked(6), b = docked(6, { mods: ['greed'] }); assert.equal(b.got, a.got * 2); b.hull = 30; assert.equal(fix(b), false);
+  const a = docked(6), b = docked(6, { mods: ['greed'] }); assert.equal(b.got, a.got * 2); b.hull = 30; assert.equal(fix(b), false); b.at = 'map'; b.hull = 100; b.stops = newRun(6).stops; depart(b, 0); finish(b, won(b, 'won', 40)); assert.equal(b.hull, 40 + (b.stop.gift === 'fix' ? FIX : 0), 'nothing is patched');
 });
 
 test('a saved flight comes back as it was, a spoiled one is dropped', () => {

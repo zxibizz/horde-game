@@ -16,7 +16,7 @@ export const armOf = (run) => run.cards.find((c) => c.startsWith('arm.'))?.slice
 const suits = (run, k) => k !== 'pull' || armOf(run) !== 'grav';
 const THREATS = [['runner', 'shield', 'bomber'], ['mole', 'banner'], ['hive', 'troll']];
 const WIDER = [18, 30, 42];   // a flight begins with SLOTS places for modules, each further one costs more
-export const FIX = 25, MEND = 25;   // what a stop's gift mends, and what a repair in the dock does
+export const FIX = 25, MEND = 25, PATCH = 1 / 3;   // what a stop's gift mends, what a repair in the dock does, and what share of the harm is patched up for nothing after a battle won (not with greed)
 // a flight saved before 0.19 had six stops and ends as it began
 export const lenOf = (run) => run.len || 6;
 export const LEADS = { 2: 'chief', 5: 'queen' };
@@ -49,17 +49,17 @@ export function deckOf(run, R = dice(run, 2)) { const d = makeDeck(R, run.hop); 
 // the battle is over: its cards, damage and hull go into the flight
 export function finish(run, S) {
   run.kills += S.kills; for (const k in S.stat.by) run.by[k] = (run.by[k] || 0) + S.stat.by[k]; run.cards = [...S.taken];
-  run.path.push({ ...run.stop, won: S.over === 'won' }); run.hull = Math.ceil(S.wall);
+  const was = run.hull, end = Math.ceil(S.wall); run.path.push({ ...run.stop, won: S.over === 'won' }); run.hull = end;
   if (S.over !== 'won') { run.at = 'lost'; return run.at; } if (run.hop === lenOf(run) - 1) { run.at = 'won'; return run.at; }
   const { scrap, gift } = run.stop, k = run.mods.includes('greed') ? 2 : 1; run.got = (scrap + (S.loot || 0)) * k; run.scrap += run.got; run.at = 'dock';
-  run.shop = { mods: [], gift: null, fix: 5, roll: 4, n: 0 }; if (gift === 'fix') run.hull = Math.min(100, run.hull + FIX);
+  run.shop = { mods: [], gift: null, fix: 5, roll: 4, n: 0 }; if (end < was && k === 1) run.hull += Math.round((was - end) * PATCH); if (gift === 'fix') run.hull = Math.min(100, run.hull + FIX); run.mended = run.hull - end;
   if (MODS[gift]) { if (run.mods.length < run.slots) run.mods.push(gift); else run.shop.gift = gift; } stock(run); return run.at;
 }
 // the king is dead and the flight is won; whoever wants more goes after the signal: three more stops and another king. What was won stays won
 export const further = (run) => run.at === 'won' && run.len === HOPS;
 export const beaten = (run) => run.at === 'won' || run.len > HOPS;
 export function onward(run) {
-  if (!further(run)) return false; run.len = HOPS + MORE; run.king = KINGS[(KINGS.indexOf(run.king) + 1 + (run.seed % 2)) % 3]; run.scrap += 20; run.got = 20; run.at = 'dock'; run.shop = { mods: [], gift: null, fix: 5, roll: 4, n: 0 }; stock(run); return true;
+  if (!further(run)) return false; run.len = HOPS + MORE; run.king = KINGS[(KINGS.indexOf(run.king) + 1 + (run.seed % 2)) % 3]; run.scrap += 20; run.got = 20; run.mended = 0; run.at = 'dock'; run.shop = { mods: [], gift: null, fix: 5, roll: 4, n: 0 }; stock(run); return true;
 }
 function stock(run) {
   const R = dice(run, 10 + run.shop.n), gift = run.shop.gift; run.shop.mods = [...(gift ? [gift] : []), ...mix(R, Object.keys(MODS).filter((k) => suits(run, k) && !run.mods.includes(k) && k !== gift)).slice(0, gift ? SHELF - 1 : SHELF)];
