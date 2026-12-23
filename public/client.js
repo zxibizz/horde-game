@@ -14,11 +14,11 @@ import { initUpdate, home as updateHome } from './kit/update.js';
 import { addIcons } from './kit/icons.js';
 import { $, on, langSheet, settingsSheet, anySheetOpen, closeTopSheet, versionLabel } from './kit/ui.js';
 import { perfStrip } from './kit/perf.js';
-import { makeBattle, PLAYERS, DT, W, GRADES, KIND } from './battle.js';
+import { makeBattle, PLAYERS, DT, W, GRADES, KIND, KINDS } from './battle.js';
 import { CARDS, SIDES, TOP } from './cards.js';
 import { newRun, depart, battleOf, finish, whole, HOPS, ARENAS, KINGS, MODS } from './run.js';
 import { el, svg, ROME, kind, taken, modRow, map, dock, track } from './flight.js';
-import { V0, fit, field, screenAt, scene, tell, draw, cardArt, mini, face, modArt, kingArt } from './view.js';
+import { V0, fit, field, screenAt, scene, tell, draw, cardArt, mini, face, modArt, kingArt, kindArt } from './view.js';
 import { hear, tick } from './sounds.js';
 
 addIcons({
@@ -39,7 +39,7 @@ const plain = (k) => { try { return +localStorage.getItem(k) || 0; } catch { ret
 const progress = { open: clamp(plain('horde4.open') || 1, 1, GRADES), grade: clamp(plain('horde4.grade') || 1, 1, GRADES), taught: [], ...load(SAVE_KEY, 1, {}) };
 { const n = (v) => clamp(Math.floor(+v) || 1, 1, GRADES); progress.open = n(progress.open); progress.grade = n(progress.grade); if (!Array.isArray(progress.taught)) progress.taught = []; progress.run = whole(progress.run); }   // a spoiled save is not a spoiled game
 progress.grade = Math.min(progress.grade, progress.open);
-// for the checks: ?go=1 begins at once, &grade=N&seed=N&bot=good&hop=3&arena=lava&threat=mole&king=maw&cards=way.fire,gun.twin,gun.twin,side.oil&mods=pull,echo&at=60; the player's progress stays as it was
+// for the checks: ?go=1 begins at once, &grade=N&seed=N&bot=good&hop=3&arena=lava&threat=mole&kind=ring&king=maw&cards=way.fire,gun.twin,gun.twin,side.oil&mods=pull,echo&at=60; the player's progress stays as it was
 const trial = ['go', 'bot', 'grade'].some((k) => query.has(k)), keep = () => { if (!trial) save(SAVE_KEY, progress); };
 initAudio(settings, { tracks: ['meadow', 'night'] });
 
@@ -73,7 +73,8 @@ const seedOf = () => (query.has('seed') ? +query.get('seed') : 1 + Math.floor(Ma
 function fresh() {
   const list = (k, of) => (query.get(k) || '').split(',').filter((id) => of[id]); run = newRun(seedOf(), trial && query.has('grade') ? clamp(+query.get('grade'), 1, GRADES) : progress.grade, trial ? clamp(+query.get('hop') || 0, 0, HOPS - 1) : 0);
   if (!trial) { log(); return; } run.cards = list('cards', CARDS); run.mods = list('mods', MODS).slice(0, 4); if (KINGS.includes(query.get('king'))) { run.king = query.get('king'); for (const s of run.stops) if (s.king) s.king = run.king; }
-  const s = run.stops[0]; if (ARENAS.includes(query.get('arena'))) s.arena = query.get('arena'); if (KIND[query.get('threat')] && !s.king) s.threat = query.get('threat');
+  const s = run.stops[0]; const as = query.get('kind'); if (KINDS.includes(as) && !s.king) { s.kind = as; if (as === 'rush') s.arena = 'space'; else if (s.arena === 'space') s.arena = ARENAS[0]; } else if (as) { delete s.kind; if (s.arena === 'space') s.arena = ARENAS[0]; }
+  if (s.kind !== 'rush' && ARENAS.includes(query.get('arena'))) s.arena = query.get('arena'); if (KIND[query.get('threat')] && !s.king) s.threat = query.get('threat'); if (s.kind === 'rush' && s.threat === 'mole') s.threat = 'runner';   // no worms in space
 }
 // where the flight stands: the fork, the dock, a battle broken off (it begins anew, the same one)
 function go() { if (!run) fresh(); if (run.at === 'dock') toDock(); else if (run.at === 'fight') start(); else toMap(); }
@@ -84,7 +85,7 @@ function toDock() { mode = 'dock'; show('dock'); calm('dock'); dock(run, log, to
 function start() {
   if (!run) fresh(); if (run.at === 'map') depart(run, 0); if (run.at !== 'fight') return; begin(battleOf(run));
   if (trial) for (const at = +query.get('at') || 0; S.t < at && !S.over;) { if (S.pause) PLAYERS.plan(S); PLAYERS.good(S); S.step(); S.ev.length = 0; S.wall = 100; }
-  S.shown = 1; mode = 'play'; hintT = 0; pend = []; $('bossSign').replaceChildren(...(S.habit ? [kingArt(S.habit, 40)] : [])); $('bossBar').hidden = true; $('pips').replaceChildren(...Array.from({ length: S.waves }, () => el('i'))); muffleMusic(false); show(null); hud(); if (S.pause === 'card') cards();
+  S.shown = 1; mode = 'play'; hintT = 0; pend = []; $('bossSign').replaceChildren(...(S.habit ? [kingArt(S.habit, 40)] : [])); $('bossBar').hidden = true; $('pips').replaceChildren(...Array.from({ length: S.waves }, () => el('i'))); muffleMusic(false); show(null); hud(); if (S.kind) { S.cry = { s: t(`kind.${S.kind}`), t: 0 }; later(S.kind); } if (S.pause === 'card') cards();
 }
 
 // ---------- words: the name of what is coming, and a hint the first time one meets it ----------
@@ -98,9 +99,9 @@ let hintK = ''; const later = (k) => { if (!known(k) && !pend.includes(k) && !S.
 function hints(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0 || !hintT) $('hint').hidden = true;
   const need = S.charge >= 1 && !known('tap') && !S.bot ? 'tap' : null;
-  if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need) learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini('rocket', 44) : k === 'keg' ? mini('field', 44) : k === 'vent' ? mini('fire', 44) : k === 'eaten' ? kingArt('maw', 44) : k === 'mute' ? kingArt('mute', 44) : face(WITH[k], 44, 44), t(`hint.${k}`)); $('hint').hidden = false; } }
+  if (!(hintT > 0)) { const k = need || pend.shift(); if (k) { hintK = k; if (!need) learn(k); hintT = need ? 60 : 5; $('hint').replaceChildren(need ? mini('rocket', 44) : k === 'keg' ? mini('field', 44) : k === 'vent' ? mini('fire', 44) : k === 'eaten' ? kingArt('maw', 44) : k === 'mute' ? kingArt('mute', 44) : KINDS.includes(k) ? kindArt(k, 44) : face(WITH[k], 44, 44), t(`hint.${k}`)); $('hint').hidden = false; } }
   // the finger shows where a first blow would tell
-  let at = null; if (need) { let b = 0; for (const e of S.e) if (!e.dead && !(e.come > 0) && e.y < 520 && !S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)) { let n = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 70) n++; if (n > b) { b = n; at = e; } } }
+  let at = null; if (need && hintK === 'tap') { let b = 0; for (const e of S.e) if (!e.dead && !(e.come > 0) && e.y < 520 && !S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)) { let n = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 70) n++; if (n > b) { b = n; at = e; } } }
   $('finger').hidden = !at; if (at) { const p = screenAt(at.x, at.y); $('finger').style.transform = `translate(${(left + p.x).toFixed(0)}px, ${p.y.toFixed(0)}px)`; }
 }
 const set = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; if (k === 'text') el.textContent = v; else el.style[k] = v; } };

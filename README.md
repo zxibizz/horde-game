@@ -5,7 +5,10 @@ himself. A flight is six stops, six battles of a minute or two, and is all about
 
 - **The flight**: before every stop a fork of two or three: the arena, the threat, the danger and the prize are seen
   beforehand, calm and poor or dangerous and rich. Damage to the hull goes on to the next battle. In the dock scrap, the one
-  currency, buys cards, modules and repairs, or other goods. It is saved at every step and can be left at any moment.
+  currency, buys modules, places for them and repairs, or other goods. It is saved at every step and can be left at any moment.
+- **Four kinds of battle**: the ordinary one, the horde against the ship; a *breakout*, where the ship is in flight between
+  rocks and has to hold out until it jumps; a *beacon*, beset from every side; *nests*, which hatch the horde till they are
+  destroyed. The second and the fourth stop offer one of each, the third and the fifth one special beside two ordinary.
 - **Modules** (a dozen of them; three places, up to three more for scrap) change the rules: a rocket pulls before it explodes, the bridges are gone,
   helpers strike only together with a rocket. **The king** at the end has a habit known from the start: he does not burn,
   he swallows rockets or he silences the helpers.
@@ -42,7 +45,7 @@ himself. A flight is six stops, six battles of a minute or two, and is all about
 ## Develop
 
 ```sh
-npm start                      # http://localhost:8080 (?go=1 straight into a battle, &to=map|dock&grade=1…5&seed=N&hop=0…5&arena=lava&threat=mole&king=maw&cards=way.fire,side.pylon,…&mods=pull,echo&at=60&bot=good&perf)
+npm start                      # http://localhost:8080 (?go=1 straight into a battle, &to=map|dock&grade=1…5&seed=N&hop=0…5&arena=lava&threat=mole&kind=rush|ring|nest&king=maw&cards=way.fire,side.pylon,…&mods=pull,echo&at=60&bot=good&perf)
 node --test test/*.test.js
 node tools/release.mjs --assets   # after adding or removing a file in public/
 ```

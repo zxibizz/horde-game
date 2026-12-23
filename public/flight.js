@@ -4,7 +4,7 @@ import { t } from './kit/i18n.js';
 import { $ } from './kit/ui.js';
 import { CARDS, TOP } from './cards.js';
 import { MODS, HOPS, FIX, MEND, deckOf, price, buy, mendable, fix, restock, wider, widen, sell, worth, leave, depart } from './run.js';
-import { cardArt, face, modArt, kingArt, nutArt, skullArt, planetArt, arenaArt } from './view.js';
+import { cardArt, face, modArt, kingArt, nutArt, skullArt, planetArt, arenaArt, kindArt } from './view.js';
 import { tick, deal } from './sounds.js';
 
 export const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false)); return e; };
@@ -25,9 +25,9 @@ const bars = (run, id) => { $(`${id}Hp`).style.transform = `scaleX(${run.hull / 
 export function map(run, go) {
   bars(run, 'map'); $('track').replaceChildren(...track(run)); $('king').hidden = run.hop === HOPS - 1; $('king').replaceChildren(...kingCard(run)); $('mapWord').textContent = t(run.hop === HOPS - 1 ? 'map.last' : 'map.pick');
   $('stops').className = `n${run.stops.length}`; $('stops').replaceChildren(...run.stops.map((s, i) => {
-    const mod = MODS[s.gift], boss = s.threat === 'boss', b = el('button', `stop d${s.danger}`,
-      el('span', 'view', arenaArt(s.arena, 104, 170), face(s.threat, 74, 72)),
-      el('span', 'what', el('b', '', t(`foe.${s.threat}`)), el('span', 'where', t(`arena.${s.arena}`)), el('small', '', boss ? t(`king.${run.king}.d`) : t(`arena.${s.arena}.d`)),
+    const mod = MODS[s.gift], boss = s.threat === 'boss', b = el('button', `stop d${s.danger}${s.kind ? ' odd' : ''}`,
+      el('span', 'view', arenaArt(s.arena, 104, 210), s.kind ? kindArt(s.kind, 88) : face(s.threat, 74, 72)),
+      el('span', 'what', el('b', '', t(s.kind ? `kind.${s.kind}` : `foe.${s.threat}`)), el('span', 'where', s.kind ? `${t(`foe.${s.threat}`)} · ${t(`arena.${s.arena}`)}` : t(`arena.${s.arena}`)), el('small', '', boss ? t(`king.${run.king}.d`) : t(s.kind ? `kind.${s.kind}.d` : `arena.${s.arena}.d`)),
         el('span', 'risk', ...Array.from({ length: 3 }, (_, j) => { const c = skullArt(20); if (j >= s.danger) c.className = 'no'; return c; }), s.scrap ? coins(`+${s.scrap * (run.mods.includes('greed') ? 2 : 1)}`) : null)),
       s.gift ? el('span', 'gift', mod ? modArt(s.gift, 36) : s.gift === 'card' ? svg('cards') : svg('wrench'), el('span', '', el('b', '', mod ? t(`mod.${s.gift}`) : t(`gift.${s.gift}`)), mod ? el('small', '', t(`mod.${s.gift}.d`)) : null)) : null);
     b.style.animationDelay = `${i * 80}ms`; b.onclick = () => { if (!depart(run, i)) return; tick(); go(); }; return b;

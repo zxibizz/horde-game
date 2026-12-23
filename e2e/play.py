@@ -6,6 +6,7 @@
 - the rocket falls where a finger touches the field, then it has to load; the hint about it goes and does not return;
 - the cards: three, a tap takes one and the battle goes on; the pause stands still and shows what was taken;
 - a won battle leads to the dock: buying, repair, selling a module; then to the map again, with three stops;
+- the second fork offers the other kinds of battle, each is played to its end;
 - a flight left in the middle of a battle goes on after a reload, with the same battle; it can be given up with two taps;
 - the king beaten opens the next stage, a lost flight begins anew; the stage is kept over a reload;
 - the stage reached in 0.9 (`horde4.*`) and the settings are taken over;
@@ -105,7 +106,11 @@ def main():
             c.ok(ev("!__horde.run.mods.includes('echo') && !__horde.progress.run.mods.includes('echo')"), 'a module is sold, and it is saved')
             page.tap('#btnOn')
             c.ok(ev("__horde.mode") == 'map' and page.locator('#stops button').count() == 3, 'the fork has three stops')
-            page.tap('#btnMapHome')
+            c.ok(page.locator('#stops .odd').count() == 3, 'the second fork offers the three other kinds of battle')
+            page.locator('#stops .odd').nth(0).tap()
+            page.wait_for_function("__horde.mode === 'play' && !!__horde.S.kind")
+            page.tap('#btnPause')
+            page.tap('#btnHome')
             page.tap('#btnNew')
             c.ok(ev('!!__horde.progress.run'), 'one tap does not give a flight up')
             page.tap('#btnNew')
@@ -142,9 +147,23 @@ def main():
             got = page.evaluate('[__horde.progress.open, __horde.progress.grade, __horde.settings.vol, __horde.settings.haptic]')
             c.ok(got == [3, 2, 0.2, False], f'0.9 is taken over: {got}')
 
+        def kinds():
+            for kind, own in (('rush', 'way.volt,side.coil,side.void'), ('ring', 'way.ice,side.frost,side.pylon,drone.wing'), ('nest', 'way.fire,side.oil,side.turret')):
+                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop=2&kind={kind}&at=12&cards={own},gun.twin,rocket.split')
+                page.wait_for_function('__horde.mode === "cards" || __horde.S.t > 13')
+                page.evaluate('__horde.mode === "cards" && document.querySelector("#picks button").click()')
+                page.wait_for_function('__horde.mode === "play"')
+                page.wait_for_timeout(600)
+                page.screenshot(path=OUT / f'kind-{kind}.png')
+                page.evaluate('__horde.step(12000)')
+                page.wait_for_function("['dock', 'end'].includes(__horde.mode)", timeout=15000)
+                c.ok(not page.errors, f'{kind}: played to its end {page.errors[:2] or ""}')
+                page.context.close()
+
         k, n = (int(v) for v in part.split(':')[1].split('/')) if ':' in part else (1, 1)   # a share of the sizes, to run side by side
         if not part.startswith('sizes'):
             flow()
+            kinds()
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part != 'flow' else ():
             page = opened(w, h, f'/?lang={lang}&go=1&seed=4&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,rocket.napalm,drone.wing&mods=close,tandem,near')
             bad = page.evaluate(FIT)

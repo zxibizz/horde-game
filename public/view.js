@@ -197,8 +197,8 @@ function stars() {
 }
 // the beacon with its light going round, and how it is hurt
 function mast() {
-  const Y = BY - 12, p = (now * 0.5) % 1; for (const [q, a] of [[p, 0.5], [(p + 0.5) % 1, 0.5]]) { x.globalAlpha = a * (1 - q); line(x, E(MID, BY, 40 + 100 * q, (40 + 100 * q) * 0.5), '#8ff0ff', 4 * (1 - q) + 1); } x.globalAlpha = 0.3 + 0.15 * sin(now * 5); flat(x, E(MID, Y - 98, 30), '#8ff0ff'); x.globalAlpha = 1;
-  lay(spr('beacon', (g) => { g.translate(0, -18); beacon(g, 1.3); }, 180), MID, Y + 18); if (S.hurtT > 0) { x.globalAlpha = max(0, S.hurtT) * 0.7; line(x, E(MID, BY + 3, 88, 41), '#ff3b2e', 7); x.globalAlpha = 1; }
+  const Y = BY - 12, p = (now * 0.5) % 1; for (const [q, a] of [[p, 0.5], [(p + 0.5) % 1, 0.5]]) { x.globalAlpha = a * (1 - q); line(x, E(MID, BY, 40 + 100 * q, (40 + 100 * q) * 0.5), '#8ff0ff', 4 * (1 - q) + 1); } x.globalAlpha = 0.3 + 0.15 * sin(now * 5); flat(x, E(MID, Y - 112, 34), '#8ff0ff'); x.globalAlpha = 1;
+  lay(spr('beacon', (g) => { g.translate(0, 60); beacon(g, 1.8); }, 180), MID, Y - 67); if (S.hurtT > 0) { x.globalAlpha = max(0, S.hurtT) * 0.7; line(x, E(MID, BY + 3, 88, 41), '#ff3b2e', 7); x.globalAlpha = 1; }
 }
 function ground() {
   for (const m of marks) trace(m); if (S.kind === 'rush') { stars(); return; }

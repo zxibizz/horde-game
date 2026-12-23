@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, widen, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, SLOTS, MEND } from '../public/run.js';
-import { makeBattle } from '../public/battle.js';
+import { makeBattle, KINDS } from '../public/battle.js';
 import { fly } from './fly.js';
 import en from '../public/lang/en.js';
 
@@ -17,6 +17,17 @@ test('a flight goes through six stops to the king; the same seed is the same fli
     if (hop === HOPS - 1) assert.equal(a.stops[0].king, a.king); assert.equal(leave(a), false); assert.ok(depart(a, 0)); assert.equal(depart(a, 0), false); finish(a, won(a)); if (hop < HOPS - 1) { assert.equal(a.at, 'dock'); leave(a); }
   }
   assert.equal(a.at, 'won'); assert.equal(a.path.length, HOPS);
+});
+
+test('the fork offers other kinds of battle: one of each, or one beside two ordinary', () => {
+  for (let seed = 1; seed < 30; seed++) {
+    const a = newRun(seed); for (let hop = 0; hop < HOPS; hop++) {
+      const k = a.stops.map((s) => s.kind).filter(Boolean); assert.equal(k.length, [0, 3, 1, 3, 1, 0][hop]); assert.equal(new Set(k).size, k.length); assert.ok(k.every((v) => KINDS.includes(v)));
+      for (const s of a.stops) { assert.equal(s.arena === 'space', s.kind === 'rush'); assert.ok(!(s.kind === 'rush' && s.threat === 'mole')); } assert.deepEqual(whole(JSON.parse(JSON.stringify(a))), a);
+      depart(a, hop % a.stops.length); assert.equal(battleOf(a).stop.kind, a.stop.kind); finish(a, won(a)); if (a.at === 'dock') leave(a);
+    }
+  }
+  const b = newRun(3, 1, 1); for (const o of [{ kind: 'no.such' }, { kind: 'rush', arena: 'lava' }, { kind: 'ring', arena: 'space' }, { kind: undefined, arena: 'space' }]) assert.equal(whole({ ...b, stops: [{ ...b.stops[0], ...o }] }), null);
 });
 
 test('damage and cards go on with the flight, a lost battle ends it', () => {
@@ -46,5 +57,5 @@ test('whole flights with bots come to an end, and sense goes further than chance
 });
 
 test('everything on the way has its words', () => {
-  for (const id of Object.keys(MODS)) assert.ok(en[`mod.${id}`] && en[`mod.${id}.d`], id); for (const k of KINGS) assert.ok(en[`king.${k}`] && en[`king.${k}.d`], k); for (const k of ARENAS) assert.ok(en[`arena.${k}`] && en[`arena.${k}.d`], k); for (const k of [...threats(9), 'boss']) assert.ok(en[`foe.${k}`], k);
+  for (const id of Object.keys(MODS)) assert.ok(en[`mod.${id}`] && en[`mod.${id}.d`], id); for (const k of KINGS) assert.ok(en[`king.${k}`] && en[`king.${k}.d`], k); for (const k of ARENAS) assert.ok(en[`arena.${k}`] && en[`arena.${k}.d`], k); assert.ok(en['arena.space']); for (const k of KINDS) assert.ok(en[`kind.${k}`] && en[`kind.${k}.d`] && en[`hint.${k}`], k); for (const k of [...threats(9), 'boss']) assert.ok(en[`foe.${k}`], k);
 });

@@ -1,7 +1,7 @@
 // The battle's rules, with no pictures: node --test test/battle.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, PLAYERS, COME, KIND, GRADES } from '../public/battle.js';
+import { makeBattle, PLAYERS, COME, KIND, KINDS, HEART, MID, GRADES } from '../public/battle.js';
 import { CARDS, LINES, SIDES, WAYS, TOP, ROOM, makeDeck } from '../public/cards.js';
 import en from '../public/lang/en.js';
 
@@ -92,4 +92,26 @@ test('the Glutton swallows a rocket once and is not healed by its fire; a silent
   const S = boss('maw'), b = S.boss; assert.ok(b); b.hp = b.max / 2; S.charge = 1; S.hero.cd = 1e9; S.salvo = 1e9; const e0 = b.hp; S.tap(b.x, b.y); let ate = 0;
   for (let i = 0; i < 90; i++) { S.step(); ate += S.ev.splice(0).filter((e) => e.type === 'eaten').length; } assert.ok(ate >= 1 && ate <= 3, `${ate}`); assert.ok(b.hp > e0 && b.hp <= e0 + b.max * 0.061, `${b.hp / b.max}`);
   const M = boss('mute', { cards: ['way.volt', 'side.coil', 'coil.ball', 'coil.ball'] }); M.zones.length = 0; M.mute = M.t + 60; for (let i = 0; i < 30 * 12 && !M.over; i++) { if (M.pause) PLAYERS.plan(M); M.mute = M.t + 60; M.step(); assert.ok(!M.zones.some((z) => z.k === 'spark')); }
+});
+
+const OWN = ['way.fire', 'gun.twin', 'gun.twin', 'side.oil', 'gun.boom', 'side.pylon'], odd = (kind, o = {}) => makeBattle({ seed: 4, cards: OWN, ...o, stop: { hop: 1, threat: 'runner', danger: 1, kind, arena: kind === 'rush' ? 'space' : 'valley' } });
+test('every kind of battle is won by a sensible player and lost by an idle one', () => {
+  for (const kind of KINDS) {
+    const S = odd(kind); run(S, 'good'); assert.equal(S.over, 'won', kind); assert.ok(S.t > 25 && S.t < 200, `${kind} ${S.t}`);
+    const L = odd(kind, { cards: ['way.fire'], hull: 20 }); for (let i = 0; i < 30 * 200 && !L.over; i++) { L.hero.cd = 1e9; L.salvo = 1e9; if (L.pause) L.pick(0); L.step(); } assert.equal(L.over, 'lost', `${kind}: nobody shoots`);
+  }
+});
+
+test('a rush ends with a jump, whoever is still alive, and stones break', () => {
+  const S = odd('rush'), seen = run(S, 'good'); assert.ok(seen.some((e) => e.type === 'jump')); assert.ok(S.wall > 0 && !S.e.some((e) => !e.dead)); assert.ok(!seen.some((e) => e.k === 'mole' && e.type === 'came'));
+  assert.ok(seen.some((e) => e.type === 'dead' && e.k === 'rock') && seen.some((e) => e.type === 'dead' && e.k === 'boulder'));
+});
+
+test('at the beacon they come from above and from below, and shots go both ways', () => {
+  const S = odd('ring'); assert.equal(S.oy, HEART); let up = 0, down = 0, shots = 0; for (let i = 0; i < 30 * 90 && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); S.ev.length = 0; for (const e of S.e) if (e.y > HEART + 60) up++; else if (e.y < HEART - 60) down++; if (S.shots.some((s) => s.vy < 0)) shots++; }
+  assert.ok(up && down && shots, `${up} ${down} ${shots}`); assert.equal(S.far({ x: MID, y: HEART }), 0);
+});
+
+test('nests hatch until the last one is destroyed', () => {
+  const S = odd('nest'); assert.equal(S.e.filter((e) => e.k === 'nest').length, 3); const seen = run(S, 'good'), dead = seen.filter((e) => e.type === 'nestdead'); assert.equal(dead.length, 3); assert.ok(seen.some((e) => e.type === 'hatch')); assert.equal(S.over, 'won');
 });
