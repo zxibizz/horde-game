@@ -1,4 +1,4 @@
-"""The game in Chromium: pwpy e2e/play.py [game-kit checkout] [flow|kinds|offers|sizes|sizes:1/3]
+"""The game in Chromium: pwpy e2e/play.py [game-kit checkout] [flow|kinds|offers|record|sizes|sizes:1/3]
 
 - the home screen: a bot's battle behind the title, one button; a tap opens the map of the flight;
 - the map: the king is known, two stops to choose from; a tap on one begins the battle;
@@ -12,16 +12,21 @@
 - a lost flight begins anew; the stage is kept over a reload;
 - the stage reached in 0.9 (`horde4.*`) and the settings are taken over;
 - phones from small to large, a tablet, a desktop: buttons, cards and the hero are on the screen, words fit;
+- the flight is recorded: kept while the server does not answer, sent when it does, read back by tools/sessions.mjs;
 - the recordings and the music load and decode; no errors in the console.
 The shell itself (offline, update, iPhone window, languages) is checked by game-kit's e2e/shell.py.
 Screenshots: ~/tmp/e2e/horde/.
 """
+import json
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
 
 KIT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[2] / 'game-kit')
 sys.path.insert(0, str(KIT / 'e2e'))
-from common import Check, serve, shots, watch_errors  # noqa: E402
+from common import NODE, Check, serve, shots, watch_errors  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 GAME = pathlib.Path(__file__).resolve().parents[1]
@@ -35,6 +40,8 @@ WIDE = '''() => [...document.querySelectorAll('#map *, #dock *')].filter((e) => 
 
 def main():
     c = Check('horde: play')
+    records = tempfile.TemporaryDirectory(prefix='horde-records-')
+    os.environ['TELEMETRY_DIR'] = records.name   # the server started below keeps them here
     with sync_playwright() as p, serve(GAME) as base:
         b = p.chromium.launch()
         part = sys.argv[2] if len(sys.argv) > 2 else 'all'   # one part, to run side by side, or all
@@ -49,6 +56,37 @@ def main():
             page.goto(base + path)
             page.wait_for_selector('body.ready')
             return page
+
+        def record():
+            kept = lambda: [json.loads(line) for f in sorted(pathlib.Path(records.name).glob('*.jsonl')) for line in f.read_text().splitlines()]
+            page = opened(390, 844)
+            ev = page.evaluate
+            page.tap('#btnPlay')
+            page.wait_for_timeout(600)
+            c.ok(ev("localStorage.getItem('horde.tq')") is None and not kept(), 'a checked browser records nothing')
+            page.context.close()
+            page = opened(390, 844, old="{ 'horde.dev': 'agent-check' }")
+            ev = page.evaluate
+            page.route('**/api/telemetry', lambda r: r.fulfill(status=404))
+            page.tap('#btnPlay')
+            page.wait_for_function("__horde.mode === 'map'")
+            page.wait_for_timeout(500)
+            page.locator('#stops button').nth(0).tap()
+            page.wait_for_function("__horde.mode === 'cards'")
+            page.wait_for_timeout(700)
+            page.locator('#picks button').nth(1).tap()
+            page.wait_for_function("__horde.mode === 'play'")
+            page.wait_for_timeout(1500)
+            c.ok(ev("JSON.parse(localStorage.getItem('horde.tq')).map((r) => r.type).join()") == 'start' and not kept(), 'the server does not take it: the record waits, the game goes on')
+            page.unroute('**/api/telemetry')
+            ev("__horde.S.wall = 61; __horde.S.over = 'won'; __horde.after()")
+            page.wait_for_function("__horde.mode === 'dock' && JSON.parse(localStorage.getItem('horde.tq')).length === 0")
+            got = kept()
+            c.ok([r['type'] for r in got] == ['start', 'battle'] and got[1]['hull'] == [100, 61] and got[1]['offers'][0][2].startswith('arm.') and got[1]['frames'][0] > 10, f'then all of it is sent: {[r["type"] for r in got]}')
+            file = next(pathlib.Path(records.name).glob('*.jsonl'))
+            told = [subprocess.run([NODE, 'tools/sessions.mjs', '--file', str(file), '--dev', 'agent-check', *more], cwd=GAME, capture_output=True, text=True) for more in ([], ['--flight', got[0]['id'][:8]])]
+            c.ok(all(r.returncode == 0 for r in told) and '1 flights' in told[0].stdout and 'hull 100 → 61' in told[1].stdout, f'tools/sessions.mjs reads it {told[0].stderr[-200:]}{told[1].stderr[-200:]}')
+            page.context.close()
 
         def flow():
             page = opened(390, 844)
@@ -192,7 +230,7 @@ def main():
                 page.context.close()
 
         k, n = (int(v) for v in part.split(':')[1].split('/')) if ':' in part else (1, 1)   # a share of the sizes, to run side by side
-        for name, run in (('flow', flow), ('kinds', kinds), ('offers', offers)):
+        for name, run in (('record', record), ('flow', flow), ('kinds', kinds), ('offers', offers)):
             if part in (name, 'all'):
                 run()
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part == 'all' or part.startswith('sizes') else ():

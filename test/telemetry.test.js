@@ -9,6 +9,7 @@ import { telemetry } from '../server/telemetry.js';
 import { createServer } from '../server/server.js';
 import { newRun, depart, battleOf, finish, buy, leave, whole } from '../public/run.js';
 import { makeBattle, PLAYERS } from '../public/battle.js';
+import { flights, played, fate } from '../tools/sessions.mjs';
 
 const box = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 const fight = (S, till = 30 * 400) => { for (let i = 0; i < till && !S.over; i++) { if (S.pause || i % 8 === 0) PLAYERS.good(S); S.step(); S.ev.length = 0; } };
@@ -51,4 +52,10 @@ test('the server keeps what looks like a record and shows it only to the one wit
     assert.equal((await fetch(url)).status, 401); assert.equal((await fetch(url, { headers: { authorization: 'Bearer wrong' } })).status, 401); const r = await fetch(url, { headers: { authorization: 'Bearer secret' } }); assert.equal(r.status, 200); const l = (await r.text()).trim().split('\n').map((v) => JSON.parse(v)); assert.equal(l.length, 1); assert.equal(l[0].id, 'a'); assert.ok(l[0].got);
     assert.equal(await post([{ ...rec, x: 'y'.repeat(4000) }]), 507);
   } finally { s.close(); off.close(); await fs.rm(dir, { recursive: true }); }
+});
+
+test('the records are read back as flights: a draft gives way to the full record, one sent twice counts once', async () => {
+  const sent = [], tele = createTelemetry({ storage: box(), post: async (b) => { sent.push(...JSON.parse(b)); return 200; } }), { run } = flown(tele); depart(run, 0); const S = makeBattle(battleOf(run)); tele.battle(run, S); fight(S, 600); tele.cut(); await tele.flush();
+  let [f, ...rest] = flights([...sent, ...sent]); assert.equal(rest.length, 0); assert.equal(f.battles.length, 2); assert.equal(played(f).length, 1); assert.equal(f.docks.length, 1); assert.equal(fate(f), 'open');
+  fight(S); S.over = 'lost'; tele.over(); finish(run, S); tele.end(run); await tele.flush(); [f] = flights([...sent].reverse()); assert.equal(f.battles.length, 2); assert.equal(played(f).length, 2); assert.equal(fate(f), 'lost');
 });

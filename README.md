@@ -47,8 +47,9 @@ follow the signal: three more battles, harder, with a king of their own.
   - `version.js`, `sw.js` — the version and the offline cache (`tools/release.mjs` writes both);
   - `kit/` — the shell from [game-kit](https://github.com/zxibizz/game-kit): screen, sound, saving, updates,
     languages, settings. **Not edited here**: change it in game-kit and run `tools/kit-sync.mjs`.
-- `server/` — Node 22 without dependencies: static files and `/healthz`; `/proto/` (the prototype's old address) leads home.
+- `server/` — Node 22 without dependencies: static files, `/healthz` and the record of flights; `/proto/` (the prototype's old address) leads home.
 - `test/` — `battle.test.js`, `arms.test.js`, `run.test.js` (the rules), `fly.js` (bots that fly whole flights), `kit.test.js` comes from game-kit.
+- `server/telemetry.js` with `public/telemetry.js` — the record of flights: `POST /api/telemetry`, kept in `$TELEMETRY_DIR/<day>.jsonl`, read with `$TELEMETRY_TOKEN`; `tools/sessions.mjs` prints the flights and what the battles cost.
 - `e2e/play.py` — the game in Chromium (`pwpy e2e/play.py [game-kit]`), screenshots in `~/tmp/e2e/horde/`.
 - `tools/icons.py` — draws the icons; `tools/sounds.py` — makes the sounds and the music.
 
