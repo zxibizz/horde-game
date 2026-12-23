@@ -6,6 +6,7 @@
 // a tap on the field strikes there. What stays: the stage reached. On the home screen a bot plays behind the title.
 import './lang.js';   // first: it puts the words into the page
 import { VERSION } from './version.js';
+import { createTelemetry } from './telemetry.js';
 import { t } from './kit/i18n.js';
 import { initShell, loop, Quality, view as win } from './kit/shell.js';
 import { initAudio, muffleMusic } from './kit/audio.js';
@@ -41,6 +42,7 @@ const progress = { open: clamp(plain('horde4.open') || 1, 1, GRADES), grade: cla
 progress.grade = Math.min(progress.grade, progress.open);
 // for the checks: ?go=1 begins at once, &grade=N&seed=N&bot=good&hop=3&arena=lava&threat=mole&kind=ring&king=maw&cards=way.fire,gun.twin,gun.twin,side.oil&mods=pull,echo&at=60; the player's progress stays as it was
 const trial = ['go', 'bot', 'grade'].some((k) => query.has(k)), keep = () => { if (!trial) save(SAVE_KEY, progress); };
+const tele = createTelemetry({ off: trial });   // what is played goes to our own server, nothing personal
 initAudio(settings, { tracks: ['meadow', 'night'] });
 
 // ---------- the picture ----------
@@ -72,7 +74,7 @@ function once(loud) {
 const seedOf = () => (query.has('seed') ? +query.get('seed') : 1 + Math.floor(Math.random() * 1e6)), log = () => { if (!trial) { progress.run = ['won', 'lost'].includes(run.at) ? null : run; keep(); } };
 function fresh() {
   const list = (k, of) => (query.get(k) || '').split(',').filter((id) => of[id]); run = newRun(seedOf(), trial && query.has('grade') ? clamp(+query.get('grade'), 1, GRADES) : progress.grade, trial ? clamp(+query.get('hop') || 0, 0, HOPS - 1) : 0);
-  if (!trial) { log(); return; } run.cards = list('cards', CARDS); run.mods = list('mods', MODS).slice(0, 4); if (KINGS.includes(query.get('king'))) { run.king = query.get('king'); for (const s of run.stops) if (s.king) s.king = run.king; }
+  if (!trial) { tele.start(run, { open: progress.open, screen: [innerWidth, innerHeight, Math.round(devicePixelRatio * 100) / 100], app: matchMedia('(display-mode: standalone)').matches }); log(); return; } run.cards = list('cards', CARDS); run.mods = list('mods', MODS).slice(0, 4); if (KINGS.includes(query.get('king'))) { run.king = query.get('king'); for (const s of run.stops) if (s.king) s.king = run.king; }
   const s = run.stops[0]; const as = query.get('kind'); if (as) delete s.lead; if (KINDS.includes(as) && !s.king) { s.kind = as; if (as === 'rush') s.arena = 'space'; else if (s.arena === 'space') s.arena = ARENAS[0]; } else if (as) { delete s.kind; if (s.arena === 'space') s.arena = ARENAS[0]; }
   if (s.kind !== 'rush' && ARENAS.includes(query.get('arena'))) s.arena = query.get('arena'); if (KIND[query.get('threat')] && !s.king) s.threat = query.get('threat'); if (!s.king && !fits(s.threat, s.kind)) s.threat = 'runner';
 }
@@ -80,10 +82,10 @@ function fresh() {
 function go() { if (!run) fresh(); if (run.at === 'dock') toDock(); else if (run.at === 'fight') start(); else toMap(); }
 // a finger still busy with the battle must not buy or choose anything
 function calm(id) { const c = $(id).classList; c.add('calm'); setTimeout(() => c.remove('calm'), 450); }
-function toMap() { mode = 'map'; muffleMusic(false); show('map'); calm('map'); map(run, () => { log(); start(); }); }
-function toDock() { mode = 'dock'; show('dock'); calm('dock'); dock(run, log, toMap); }
+function toMap() { tele.map(); mode = 'map'; muffleMusic(false); show('map'); calm('map'); map(run, () => { log(); start(); }); }
+function toDock() { mode = 'dock'; show('dock'); calm('dock'); tele.dock(run); dock(run, () => { log(); tele.deal(run); }, toMap); }
 function start() {
-  if (!run) fresh(); if (run.at === 'map') depart(run, 0); if (run.at !== 'fight') return; begin(battleOf(run));
+  if (!run) fresh(); if (run.at === 'map') depart(run, 0); if (run.at !== 'fight') return; begin(battleOf(run)); tele.battle(run, S);
   if (trial) for (const at = +query.get('at') || 0; S.t < at && !S.over;) { if (S.pause) PLAYERS.plan(S); PLAYERS.good(S); S.step(); S.ev.length = 0; S.wall = 100; }
   S.shown = 1; mode = 'play'; hintT = 0; pend = []; $('bossSign').replaceChildren(...(S.habit ? [kingArt(S.habit, 40)] : S.lead ? [face(S.lead, 46, 42)] : S.kind === 'duel' ? [face('ace', 52, 40)] : S.kind === 'raid' ? [nutArt(34), el('b', 'num')] : [])); $('bossBar').hidden = true; $('pips').replaceChildren(...Array.from({ length: S.waves }, () => el('i'))); muffleMusic(false); show(null); hud(); if (S.kind) { S.cry = { s: t(`kind.${S.kind}`), t: 0 }; later(S.kind); } if (S.pause === 'card') cards();
 }
@@ -147,6 +149,7 @@ loop((dt, now) => {
   } else if (still <= 0 && !perf) return;
   still--; draw(go);
   const work = performance.now() - t0; if (perf) { const c = perfCv.getContext('2d'); c.clearRect(0, 0, perfCv.width, perfCv.height); perf.draw(c, perfCv.width, perfCv.height, 2, `v${VERSION} ${V0.dpr.toFixed(2)}x ${S.e.length}e`); perf.frame(now, work); }
+  if (mode === 'play' && lastT !== undefined) tele.frame(now - lastT);
   if (mode === 'play' && quality.watch(now - (lastT ?? now), work + 6)) resize(); lastT = now;   // (+6: the GPU's share is not seen from here)
 });
 
@@ -165,15 +168,15 @@ function homeWords() {
   const r = trial ? null : progress.run; $('playWord').textContent = t(r ? 'resume' : 'play'); $('btnNew').hidden = !r; $('btnNew').textContent = t(sure ? 'fresh.sure' : 'fresh'); $('btnNew').classList.toggle('sure', sure); $('waits').hidden = !r; if (r) $('waits').replaceChildren(`${t('stage')} ${r.grade}`, el('span', 'num', `${r.hop + 1}/${lenOf(r)}`), svg('heart'), el('span', 'num', String(r.hull)));
   $('stageRow').hidden = !!r || progress.open < 2; $('stageN').textContent = `${t('stage')} ${progress.grade}`; $('btnLess').disabled = progress.grade <= 1; $('btnMore').disabled = progress.grade >= progress.open;
 }
-function home() { mode = 'home'; sure = false; run = trial ? null : progress.run; muffleMusic(false); show('home'); homeWords(); demo(); S.shown = 1; updateHome(); }
-on('btnNew', () => { tick(); if (!sure) sure = true; else { sure = false; run = progress.run = null; keep(); } homeWords(); });
+function home() { tele.cut(true); mode = 'home'; sure = false; run = trial ? null : progress.run; muffleMusic(false); show('home'); homeWords(); demo(); S.shown = 1; updateHome(); }
+on('btnNew', () => { tick(); if (!sure) sure = true; else { sure = false; if (progress.run) tele.quit(progress.run); run = progress.run = null; keep(); } homeWords(); });
 const stage = (d) => { progress.grade = clamp(progress.grade + d, 1, progress.open); tick(); keep(); homeWords(); };
 on('btnLess', () => stage(-1)); on('btnMore', () => stage(1));
 let overT = 0;
-function pause() { if (mode !== 'play' || S.over) return; mode = 'pause'; $('finger').hidden = true; $('mine').hidden = !S.taken.length; $('gotAll').replaceChildren(...taken(S.deck, 46)); $('modAll').replaceChildren(...S.mods.map((id) => modRow(id, 36))); show('pause'); }
-function resume() { if (mode !== 'pause') return; mode = 'play'; show(null); lastT = undefined; }
+function pause() { if (mode !== 'play' || S.over) return; tele.pause(true); mode = 'pause'; $('finger').hidden = true; $('mine').hidden = !S.taken.length; $('gotAll').replaceChildren(...taken(S.deck, 46)); $('modAll').replaceChildren(...S.mods.map((id) => modRow(id, 36))); show('pause'); }
+function resume() { if (mode !== 'pause') return; tele.pause(false); mode = 'play'; show(null); lastT = undefined; }
 // the battle is over: on to the dock, or the flight has ended
-function after() { if (!run || run.at !== 'fight') return; finish(run, S); log(); if (run.at === 'dock') toDock(); else end(); }
+function after() { if (!run || run.at !== 'fight') return; tele.over(); finish(run, S); log(); if (run.at === 'dock') toDock(); else { tele.end(run); end(); } }
 // the end of a flight: how far it came, what did the work, and what was built
 function end() {
   mode = 'end'; const won = beaten(run), up = won && run.grade === progress.open && progress.open < GRADES && !trial; if (up) { progress.open++; keep(); } if (!won) muffleMusic(true);
@@ -184,12 +187,13 @@ function end() {
   const crown = S.deck.top, chief = S.deck.chief(), got = crown || chief || (way ? `way.${way}` : `arm.${S.arm}`), two = rows.slice(0, 2);
   $('endBuild').hidden = !got; if (got) { $('endBuild').className = crown ? 'gold' : ''; $('endBuild').replaceChildren(cardArt(got, 76, 68, crown ? 1 : S.deck.lv(got)), el('span', '', el('b', '', crown ? t(`c.${crown}`) : [t(`c.arm.${S.arm}`) + (S.mix && S.mix !== 'pure' ? ` + ${t(`c.arm.${S.mix}`)}` : ''), way && t(`c.way.${way}`), chief && t(`c.${chief}`)].filter(Boolean).join(' · ')), two.length > 1 ? el('small', '', `${name(two[0][0])} + ${name(two[1][0])} — ${Math.round((two[0][1] + two[1][1]) / sum * 100)}% ${t('damage')}`) : null)); }
   $('endRows').replaceChildren(...rows.map(([k, v]) => { const bar = el('i'); bar.style.transform = `scaleX(${(v / top).toFixed(3)})`; return el('li', '', pic(k), el('span', '', name(k), el('u', '', bar)), el('b', 'num', `${Math.round(v / sum * 100)}%`)); }));
-  $('endGot').replaceChildren(...run.mods.map((id) => { const e = el('span', 'got mod', modArt(id, 36)); e.title = t(`mod.${id}`); return e; }), ...taken(S.deck, 36)); const next = won && run.grade < progress.open; $('btnFar').hidden = !further(run); $('btnFar').onclick = () => { if (!onward(run)) return; log(); tick(); toDock(); }; $('nextWord').textContent = next ? `${t('stage')} ${run.grade + 1}` : t('again'); $('btnNext').onclick = () => { if (next) { progress.grade = run.grade + 1; keep(); } run = null; go(); }; show('end');
+  $('endGot').replaceChildren(...run.mods.map((id) => { const e = el('span', 'got mod', modArt(id, 36)); e.title = t(`mod.${id}`); return e; }), ...taken(S.deck, 36)); const next = won && run.grade < progress.open; $('btnFar').hidden = !further(run); $('btnFar').onclick = () => { if (!onward(run)) return; tele.far(run); log(); tick(); toDock(); }; $('nextWord').textContent = next ? `${t('stage')} ${run.grade + 1}` : t('again'); $('btnNext').onclick = () => { if (next) { progress.grade = run.grade + 1; keep(); } run = null; go(); }; show('end');
 }
 on('btnPlay', () => go()); on('btnMapHome', home); on('btnDockHome', home); on('btnPause', pause); on('btnResume', resume); on('btnHome', home); on('btnEndHome', home);
 const langs = langSheet({ beforeReload: keep }), sets = settingsSheet(settings, { save: () => save(SET_KEY, settings), music: true });
 on('btnLang', () => langs.open()); on('btnSet', () => sets.open()); on('btnPauseSet', () => sets.open());
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); tele.cut(); } });
+addEventListener('pagehide', () => tele.cut()); addEventListener('online', () => tele.flush()); tele.flush();
 initUpdate({ button: $('btnUpdate'), idle: () => mode === 'home' && !anySheetOpen() });
 versionLabel($('home'), VERSION);
 
