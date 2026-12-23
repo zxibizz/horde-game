@@ -15,6 +15,7 @@ export default {
   "mine": "Seu arsenal",
   "quit": "Sair, o voo espera",
   "hint.keg": "Toque num barril com o bando perto",
+  "hint.saucer": "Os discos atiram de longe. O golpe os atrapalha",
   "hint.shield": "A carapaça segura balas: exploda-a",
   "hint.mole": "Vermes cavam. A explosão os expulsa",
   "hint.banner": "O cérebro os atiça. Mate-o primeiro",

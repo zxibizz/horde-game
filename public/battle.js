@@ -25,8 +25,8 @@ export const KIND = {
   hive: { hp: 620, v: 24, r: 27, dps: 6, xp: 10, big: 1, air: 1 },
   troll: { hp: 1150, v: 19, r: 29, dps: 11, xp: 12, big: 1, plates: 2 },
   nest: { hp: 2030, v: 0, r: 34, dps: 0, xp: 7, big: 1, still: 1 },
-  rock: { hp: 52, v: 62, r: 18, dps: 0, xp: 0.5, bomb: 2, air: 1, rock: 1 },
-  boulder: { hp: 230, v: 40, r: 34, dps: 0, xp: 2, bomb: 4.5, air: 1, big: 1, rock: 1 },
+  rock: { hp: 52, v: 62, r: 18, dps: 0, xp: 0.5, bomb: 3, air: 1, rock: 1 },
+  boulder: { hp: 230, v: 40, r: 34, dps: 0, xp: 2, bomb: 7, air: 1, big: 1, rock: 1 },
   // the convoy of a raid: loot is the scrap got for each. They only drive
   cart: { hp: 150, v: 47, r: 17, dps: 0, xp: 3, loot: 1 },
   hauler: { hp: 1150, v: 31, r: 30, dps: 0, xp: 8, big: 1, loot: 2, plates: 1 },
@@ -41,7 +41,11 @@ export const KIND = {
 // sky, from under the ground, and the king simply falls. Till he has arrived nobody can hit him and he hits nobody
 export const COME = { goblin: ['gate', 0.8], troll: ['gate', 1], runner: ['beam', 0.7], banner: ['beam', 0.8], shield: ['ship', 1.5], bomber: ['ship', 1.5], saucer: ['sky', 1.2], hive: ['sky', 1.8], mole: ['dig', 0.7], nest: ['root', 0.9], rock: ['drift', 0.01], boulder: ['drift', 0.01], cart: ['drift', 0.01], hauler: ['drift', 0.01], vault: ['drift', 0.01], ace: ['sky', 1.6], chief: ['beam', 1.4], queen: ['sky', 2], boss: ['fall', 1.6] };
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
-export const TUNE = { hp: 1.4, cards: [5, 4, 3, 3, 3, 2, 1, 1, 1], late: 1.2, wild: 1.3, reign: 2, chief: 0.75, queen: 0.85, lead: 0.7, lead2: [1, 1, 1, 0.9, 0.8], up: 0, up2: 0.93, step: 0.42, boss: 26, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.02, 0.2, 1.2], pair: 0.2, danger: [0, 0.85, 1, 1.25], bite: 0.24, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, rush: [0.55, 0.55, 0.52, 0.62, 0.7], ring: 0.9, nest: 1, raid: 1, duel: 1, carts: [0.62, 0.5, 0.42, 0.4, 0.38], ace: [1.15, 0.95, 0.76, 0.68, 0.6], lance: 7, foil: 3.5, guard: 24, regrow: 13, leg: 19, rocks: [2.9, 2.9, 2.6, 2.2, 1.9], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
+// spit: who hits the ship from afar — how hard, how often, from how far. So a battle costs hull by how long they are let live,
+// and not only when the whole crowd breaks through. fliers: how many saucers come with a wave, by the stop. breach: at what hull the
+// ship throws everybody back, and what part of their strength that takes (burst)
+export const TUNE = { hp: 1.32, cards: [5, 4, 3, 3, 3, 2, 1, 1, 1], late: 1.2, wild: 1.3, reign: 2, chief: 0.75, queen: 0.85, lead: 0.7, lead2: [0.82, 0.92, 0.95, 0.88, 0.8], up: 0, up2: 0.93, step: 0.45, boss: 26, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.02, 0.2, 1.2], pair: 0.2, danger: [0, 0.85, 1, 1.25], bite: 0.24, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, rush: [0.85, 0.9, 0.9, 1, 1.1], ring: 0.9, nest: 0.92, raid: 1, duel: 1, carts: [0.62, 0.5, 0.42, 0.4, 0.38], ace: [1, 0.9, 0.76, 0.68, 0.6], lance: 7, foil: 3.5, guard: 24, regrow: 13, leg: 19, rocks: [2.5, 2.4, 2.2, 1.8, 1.6], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
+  spit: { saucer: [2, 4.5, 360], chief: [2.4, 6, 520], queen: [2.4, 6, 560], boss: [3.5, 6, 560], nest: [1.1, 10, 600] }, fliers: [2, 4, 4, 5, 5, 6, 6, 7, 7], breach: [60, 30], burst: 0.45,
   arm: { gun: 340, rocket: 200, grav: 60, laser: 255, wave: 150, saw: 230, rail: 1300, swarm: 95 }, mix: { gun: 56, rocket: 70, grav: 48, laser: 120, wave: 80, saw: 110, rail: 420, swarm: 70 }, pure: 1.25, sole: 1.6, mixed: 0.8, reply: 3, haste: 0.8, steadyfire: 1.4, lone: 0.3, crown: 0.7, swarm: [1.35, 1.6, 1.8, 1.7, 1.5], own: { pylon: 1.35, turret: 0.24, coil: 0.6, oil: 1.1, frost: 0.34, void: 0.9 }, chill: 1, lock: 0.65, ray: 170, jolt: 450, chip: 450, soak: 520, slick: 4.5, thick: 0.28, stuck: 1.42, bulk: 0.48, auto: 0.8 };
 const TAU = Math.PI * 2;
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -88,7 +92,8 @@ export function script(R, { hop = 0, threat = 'shield', king = null, kind = null
     ['mix', `0 ${T(a)}l; 2 goblin 8 c; 7 saucer 4 r; 9 ${T(threat)}r; 12 goblin 8 l; 15 ${T(a)}c`],
     ['swarm', `0 ${T(threat)}l; 0.4 ${T(threat)}r; 2 goblin 10 c; 8 ${T(b)}c; 10 goblin 10 l; ${hop > 2 ? '11 troll 1 c; ' : ''}14 ${T(threat)}c; 16 goblin 8 r`],
   ];
-  return l.map(([name, s], i) => ({ name, list: s.split('; ').map((g) => { const [at, k, n, w] = g.split(' '); return { at: +at, k, n: hop > 2 && i && ['shield', 'mole', 'runner'].includes(k) ? +n + 1 : +n, w }; }) }));
+  const fly = !kind || kind === 'ring' ? TUNE.fliers[hop] ?? 6 : 0;   // those who shoot from afar come with every wave
+  return l.map(([name, s], i) => ({ name, list: (fly && !king ? `${s}; ${i ? 5 : 14} saucer ${fly} ${'lrc'[i % 3]}` : s).split('; ').map((g) => { const [at, k, n, w] = g.split(' '); return { at: +at, k, n: hop > 2 && i && ['shield', 'mole', 'runner'].includes(k) ? +n + 1 : +n, w }; }) }));
 }
 
 const QUICK = [1, 0.8, 0.62, 0.55];   // the load of a rocket by the level of Quick hands
@@ -154,6 +159,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (e.ice > 0 && o.hit) { d *= 1.5; if (o.hard && ready(e, 0.5)) told('shatter', e); }
     if (e.held > S.t && sl('void') > 2) d *= 1.4;
     if (e.sour > 0) d *= [1, 1.25, 1.45, 1.6][lv('oil.acid')];
+    if (e.load < 1.1 && o.act && ARMS.includes(src)) { e.load = Q.spit[e.k][1]; ev('no', { x: e.x, y: e.y }); }   // a big blow makes him lose his aim
     const real = Math.min(d, e.hp); e.hp -= d; if (!o.soft) e.hit = 1; S.stat.by[src] = (S.stat.by[src] || 0) + real; S.stat.all += real; if (e.k === 'ace') { if (!S.done) S.xp += real / e.max * Q.crop; if (e.aim > 0 && o.act && ARMS.includes(src)) { e.aim = 0; e.act = 1; e.soft = Q.foil; e.stagger = 2.2; ev('open', { x: e.x, y: e.y }); ev('foiled', { x: e.x, y: e.y }); } } if (o.re) S.stat.re[o.re] = (S.stat.re[o.re] || 0) + real * (o.part || 1);
     e.sum = (e.sum || 0) + d; e.sumAct ||= o.act || o.react; if (!(e.sumT > 0)) e.sumT = 0.35;
     if (e.hp > 0) {   // a big one does not fly: pieces of his armour do
@@ -680,6 +686,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (e.ice > 0) { e.ice -= dt; return; } if (e.stun > 0) { e.stun -= dt; return; }
     const go = K.boss ? king(e, dt) : 1; e.fast = !K.lead && flags.some((b) => b !== e && hyp(b.x - e.x, b.y - e.y) < KIND[b.k].aura);
     let v = K.v * go * (e.slow > 0 ? 0.58 : 1) * (e.held > S.t ? 0.15 : 1) * (e.held2 > S.t ? 0.4 : 1) * (e.mired > S.t && !K.boss ? (steady(e) ? 0.6 : Q.thick) : 1) * (e.fast ? 1.45 : 1) * (inRiver(e) && !icy ? 0.45 : 1) * (raid ? 1 : round ? 0.92 : e.y > 450 && !K.rock ? 2.1 : rush && !K.rock ? 1.3 : 1.08);
+    if (Q.spit[e.k] && !raid && !S.done) { const [d, every, from] = Q.spit[e.k]; if (dist(e) < from && !(e.dome > 0)) { if (e.load === undefined) e.load = every * (0.35 + R() * 0.5); if ((e.load -= dt) <= 0) { e.load = every * (0.9 + R() * 0.2); ev('spit', { x: e.x, y: e.y, k: e.k, t: 0.8 }); at(0.8, () => wound(d, e.k)); } if (e.k === 'saucer' && e.age < 30 && dist(e) < 250 + e.id % 4 * 18) v = 0; } }
     if (K.still) return; if (e.k === 'ace') { ace(e, dt); return; } if (K.lead) v *= leader(e, dt);
     if (raid) {   // by and away; those who walk along keep the pace of the wagons
       if (!K.loot) v *= 34 / K.v; e.x += e.way * v * dt; e.y = clamp(e.y + clamp(e.lane - e.y, -34 * dt, 34 * dt), 50, 440); e.mv = v / K.v; e.ph += dt * 7 * Math.min(2.2, e.mv + 0.1) * Math.sqrt(K.v / 33);
@@ -717,9 +724,14 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (s.boom) blast(e.x, e.y, [0, 38, 46, 60][s.boom], s.d * [0, 1.1, 1.4, 2][s.boom], s.src, { push: 14, small: 1, ...(s.boom > 2 ? brand() : {}) });
     if (s.bounce > 0) { let b = null, bq = 120; each((p) => { const q = hyp(p.x - e.x, p.y - e.y); if (p !== e && up(p) && !s.hit.has(p) && q < bq) { bq = q; b = p; } }); if (b) { const a = Math.atan2(b.y - e.y, b.x - e.x); S.shots.push({ ...s, x: e.x, y: e.y, a, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, d: s.d * s.keep, t: 0.4, hit: new Set([e]), bounce: s.bounce - 1, boom: 0, pierce: 0, to: null, hop: 1 }); } }
   }
-  function wound(d, k) { if (S.over || S.done) return; d *= [1, 0.75, 0.6, 0.45][lv('wall.armor')]; if (lv('wall.armor') > 2 && !(S.t < S.shock)) { S.shock = S.t + 3; ev('shock'); each((e) => { if (dist(e) < (S.guard > 0 ? DOME + 50 : 90) && up(e)) { hurt(e, 40 * might(), 'field', { react: 1, boom: 1 }); push(e, 70, -to(e)[0], -to(e)[1]); stun(e, 0.8); } }); } const c = d; d *= 1 + 0.1 * (grade - 1);
+  // the ship is not lost at one stroke: with a third of the hull gone, and again with two, all that is loaded goes off and throws them back
+  function breach() {
+    S.safe = S.t + 1.5; S.breaches = (S.breaches || 0) + 1; ev('breach', { n: S.breaches });
+    each((e) => { if (dist(e) > 215 || !up(e)) return; if (weight(e) > 5) { const [ux, uy] = to(e); e.tow = { x0: e.x, y0: e.y, x: e.x - ux * 110, y: e.y - uy * 110, t: 0 }; } else { hurt(e, e.max * Q.burst, 'field', { react: 1, boom: 1 }); push(e, 200, -to(e)[0], -to(e)[1]); } stun(e, 1.4); });
+  }
+  function wound(d, k) { if (S.over || S.done || S.t < S.safe) return; d *= [1, 0.75, 0.6, 0.45][lv('wall.armor')]; if (lv('wall.armor') > 2 && !(S.t < S.shock)) { S.shock = S.t + 3; ev('shock'); each((e) => { if (dist(e) < (S.guard > 0 ? DOME + 50 : 90) && up(e)) { hurt(e, 40 * might(), 'field', { react: 1, boom: 1 }); push(e, 70, -to(e)[0], -to(e)[1]); stun(e, 0.8); } }); } const c = d; d *= 1 + 0.1 * (grade - 1);
     if (S.guard > 0) { S.guard -= d; S.guardAt = S.t; ev('ward'); if (S.guard <= 0) { S.guard = 0; ev('wardoff'); each((e) => { if (dist(e) < DOME + 70 && up(e)) { push(e, 90, -to(e)[0], -to(e)[1]); stun(e, 1); } }); } return; }
-    S.wall -= d; S.stat.lost[k] = (S.stat.lost[k] || 0) + c; ev('hurt', { d: c }); if (S.wall <= 0) { S.wall = 0; S.over = 'lost'; ev('lost'); } }
+    const was = S.wall; S.wall -= d; S.stat.lost[k] = (S.stat.lost[k] || 0) + c; ev('hurt', { d: c }); if (S.wall > 0 && Q.breach.some((v) => was > v && S.wall <= v)) breach(); if (S.wall <= 0) { S.wall = 0; S.over = 'lost'; ev('lost'); } }
   return S;
 }
 

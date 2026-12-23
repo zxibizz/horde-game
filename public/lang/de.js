@@ -15,6 +15,7 @@ export default {
   "mine": "Dein Aufbau",
   "quit": "Verlassen, der Flug wartet",
   "hint.keg": "Tipp aufs Fass, wenn Feinde nah sind",
+  "hint.saucer": "Untertassen schießen von fern. Dein Schlag stört sie",
   "hint.shield": "Panzer stoppen Kugeln: spreng sie",
   "hint.mole": "Würmer graben. Spreng sie raus",
   "hint.banner": "Das Hirn treibt sie an. Triff es zuerst",

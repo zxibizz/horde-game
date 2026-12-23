@@ -15,6 +15,7 @@ export default {
   "mine": "Tu equipo",
   "quit": "Salir, el vuelo espera",
   "hint.keg": "Toca un barril cuando haya un grupo",
+  "hint.saucer": "Los platillos disparan de lejos. Tu golpe los frena",
   "hint.shield": "El caparazón para balas: vuélalo",
   "hint.mole": "Los gusanos cavan. Una explosión los saca",
   "hint.banner": "El cerebro los anima. Túmbalo primero",

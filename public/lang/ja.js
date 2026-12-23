@@ -15,6 +15,7 @@ export default {
   "mine": "現在の構成",
   "quit": "中断（旅は保存）",
   "hint.keg": "群れが来たら樽をタップ",
+  "hint.saucer": "円盤は遠くから撃つ。一撃で狙いを崩せ",
   "hint.shield": "殻は弾を防ぐ：爆破しよう",
   "hint.mole": "ワームは潜る。爆風で掘り出せ",
   "hint.banner": "脳が敵を急かす。先に倒せ",

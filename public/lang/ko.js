@@ -15,6 +15,7 @@ export default {
   "mine": "내 조합",
   "quit": "나가기 (비행은 저장)",
   "hint.keg": "무리가 오면 통을 탭",
+  "hint.saucer": "비행접시는 멀리서 쏜다. 일격으로 막아라",
   "hint.shield": "껍데기는 총알을 막아: 터뜨려",
   "hint.mole": "벌레는 땅속에. 폭발로 끄집어내",
   "hint.banner": "뇌가 적을 몰아. 먼저 잡아",

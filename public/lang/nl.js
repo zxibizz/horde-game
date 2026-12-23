@@ -15,6 +15,7 @@ export default {
   "mine": "Jouw uitrusting",
   "quit": "Stoppen, de vlucht wacht",
   "hint.keg": "Tik op een vat als er een groep is",
+  "hint.saucer": "Schotels schieten van ver. Jouw klap stoort ze",
   "hint.shield": "Pantsers stoppen kogels: blaas ze op",
   "hint.mole": "Wormen graven. Een knal jaagt ze eruit",
   "hint.banner": "Het brein jaagt ze op. Pak het eerst",

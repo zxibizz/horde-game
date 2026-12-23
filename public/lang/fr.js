@@ -15,6 +15,7 @@ export default {
   "mine": "Ton arsenal",
   "quit": "Quitter, le vol attendra",
   "hint.keg": "Touche un baril près d'un groupe",
+  "hint.saucer": "Les soucoupes tirent de loin. Ton coup les gêne",
   "hint.shield": "La carapace arrête les balles : explose-la",
   "hint.mole": "Les vers creusent. Une explosion les sort",
   "hint.banner": "Le cerveau les excite. Abats-le d'abord",

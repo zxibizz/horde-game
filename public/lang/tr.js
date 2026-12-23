@@ -15,6 +15,7 @@ export default {
   "mine": "Kurduğun düzen",
   "quit": "Çık, uçuş bekler",
   "hint.keg": "Kalabalık yaklaşınca fıçıya dokun",
+  "hint.saucer": "Daireler uzaktan vurur. Darben onları bozar",
   "hint.shield": "Kabuk mermiyi tutar: patlat",
   "hint.mole": "Solucanlar kazar. Patlama çıkarır",
   "hint.banner": "Beyin onları coşturur. Önce onu vur",

@@ -16,6 +16,7 @@ export default {
   "mine": "Your build",
   "quit": "Leave, the flight will wait",
   "hint.keg": "Tap a barrel when a crowd is near",
+  "hint.saucer": "Saucers shoot from afar. Your blow spoils their aim",
   "hint.shield": "A shell stops bullets: blow it up",
   "hint.mole": "Worms dig. A blast throws them out",
   "hint.banner": "The brain drives them on. Kill it first",

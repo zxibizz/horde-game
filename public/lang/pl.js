@@ -15,6 +15,7 @@ export default {
   "mine": "Twój zestaw",
   "quit": "Wyjdź, lot poczeka",
   "hint.keg": "Stuknij beczkę, gdy tłum jest blisko",
+  "hint.saucer": "Spodki strzelają z daleka. Cios psuje im cel",
   "hint.shield": "Skorupa łapie kule: wysadź ją",
   "hint.mole": "Robaki kopią. Wybuch je wyrzuci",
   "hint.banner": "Mózg ich pogania. Zdejmij go najpierw",

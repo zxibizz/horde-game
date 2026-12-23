@@ -15,6 +15,7 @@ export default {
   "mine": "你的构筑",
   "quit": "离开，航程会保留",
   "hint.keg": "敌群靠近时点火药桶",
+  "hint.saucer": "飞碟会远程射击，重击可打断",
   "hint.shield": "甲壳挡子弹：炸掉它",
   "hint.mole": "蠕虫会钻地，用爆炸轰出来",
   "hint.banner": "大脑在催兵，先打它",

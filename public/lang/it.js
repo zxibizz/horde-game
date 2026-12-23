@@ -15,6 +15,7 @@ export default {
   "mine": "Il tuo arsenale",
   "quit": "Esci, il volo aspetta",
   "hint.keg": "Tocca un barile con un gruppo vicino",
+  "hint.saucer": "I dischi sparano da lontano. Il colpo li ferma",
   "hint.shield": "Il guscio ferma i colpi: fallo saltare",
   "hint.mole": "I vermi scavano. Un botto li caccia fuori",
   "hint.banner": "Il cervello li sprona. Abbattilo per primo",
