@@ -27,7 +27,7 @@ gold('fire', ['way.fire'], 'oil'); gold('ice', ['way.ice'], 'frost'); gold('volt
 gold('gun', ['gun.spin', 'gun.twin', 'gun.bounce', 'gun.boom'], 'turret', ['gun']); gold('ray', ['gun.pierce', 'gun.crit'], 'pylon', ['gun']); gold('rain', ROCKET.map((p) => `rocket.${p}`), 'void', ['gun']);
 gold('grid', POST.map((p) => `post.${p}`), 'pylon', ['tech']); gold('meteor', LEAP.map((p) => `leap.${p}`), 'void', ['leap']);
 // DRAFT of 0.17: which helpers answer an arm well; an arm shuts the lines of the old rocket and volley
-export const SUITS = { gun: ['coil', 'frost', 'void'], rocket: ['oil', 'frost', 'void'], grav: ['pylon', 'oil', 'turret'], laser: ['coil', 'frost', 'void'] };
+export const SUITS = { gun: ['turret', 'frost', 'void'], rocket: ['oil', 'frost', 'turret'], grav: ['pylon', 'coil', 'turret'], laser: ['coil', 'frost', 'void'] };
 export const LINES = Object.keys(CARDS).filter((id) => !CARDS[id].gold);
 // who makes the most of whom; both here: everything hits harder, and a card says so beforehand
 export const PAIRS = [['fire', 'oil'], ['fire', 'pylon'], ['fire', 'void'], ['ice', 'frost'], ['ice', 'turret'], ['ice', 'coil'], ['volt', 'coil'], ['volt', 'frost'], ['volt', 'void'], ['oil', 'coil'], ['oil', 'pylon'], ['frost', 'turret'], ['frost', 'coil'], ['void', 'oil']];
