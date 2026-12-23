@@ -108,6 +108,10 @@ def main():
             c.ok(ev("__horde.mode") == 'map' and page.locator('#stops button').count() == 3, 'the fork has three stops')
             c.ok(page.locator('#stops .odd').count() == 3, 'the second fork offers the three other kinds of battle')
             page.locator('#stops .odd').nth(0).tap()
+            page.wait_for_function("['play', 'cards'].includes(__horde.mode) && !!__horde.S.kind")
+            page.wait_for_timeout(700)
+            if ev("__horde.mode === 'cards'"):   # a stop may give a card at once
+                page.locator('#picks button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'play' && !!__horde.S.kind")
             page.tap('#btnPause')
             page.tap('#btnHome')
