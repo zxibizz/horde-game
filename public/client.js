@@ -1,7 +1,7 @@
 // The page: screens, the finger and the clock; the rules are in battle.js, the cards in cards.js, the picture in view.js,
 // the sounds in sounds.js. The shell (window, sound, saving, updates, languages, settings) comes from kit/.
 //
-// A flight is six battles of a minute or two (run.js), with a map and a dock between them (flight.js); it is saved at every
+// A flight is nine battles of a minute or two, in three acts (run.js), with a map and a dock between them (flight.js); it is saved at every
 // step and can be left at any moment. A battle stands still while a card is being picked; the finger has one thing in it:
 // a tap on the field strikes there. What stays: the stage reached. On the home screen a bot plays behind the title.
 import './lang.js';   // first: it puts the words into the page

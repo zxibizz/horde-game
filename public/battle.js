@@ -550,7 +550,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
       if (e.act <= 0) { e.act = 9; e.side = -e.side; e.show = 1; ev('roar', { x: e.x, y: e.y }); for (let i = 0; i < 4; i++) spawn(i % 2 ? 'runner' : 'goblin', MID + e.side * 105 + (i - 1.5) * 34, e.y + 34 + (i % 2) * 22, { called: 1, how: 'beam', come: 0.9 + i * 0.1 }); }
       e.x += clamp(MID + e.side * 105 - e.x, -58 * dt, 58 * dt);
     } else {
-      if (e.act <= 0) { e.act = 7.5; e.show = 1; e.turn = (e.turn || 0) + 1; const k = e.turn % 2 ? 'shield' : 'saucer', n = e.turn % 2 ? 2 : 4; ev('spawned', { x: e.x, y: e.y }); for (let i = 0; i < n; i++) spawn(k, e.x + (i - (n - 1) / 2) * 42, e.y - 30, { called: 1, how: 'ship', come: 0.5 + i * 0.1 }); }
+      if (e.act <= 0) { e.act = 7.5; e.show = 1; e.turn = (e.turn || 0) + 1; const k = e.turn % 2 ? 'shield' : 'saucer', n = e.turn % 2 ? 2 : 4; ev('spawned', { x: e.x, y: e.y }); for (let i = 0; i < n; i++) spawn(k, e.x + (i - (n - 1) / 2) * 42, Math.max(30, e.y - 30), { called: 1, how: 'ship', come: 0.5 + i * 0.1 }); }
       e.x += Math.cos(e.age * 0.55) * 62 * dt;
     }
     return e.y < (e.k === 'chief' ? 340 : 400) && e.age < 55 ? 0.12 : 1;
