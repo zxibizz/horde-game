@@ -8,9 +8,11 @@ follow the signal: three more battles, harder, with a king of their own.
 - **The flight**: before every stop a fork of two or three: the arena, the threat, the danger and the prize are seen
   beforehand, calm and poor or dangerous and rich. Damage to the hull goes on to the next battle. In the dock scrap, the one
   currency, buys modules, places for them and repairs, or other goods. It is saved at every step and can be left at any moment.
-- **Four kinds of battle**: the ordinary one, the horde against the ship; a *breakout*, where the ship is in flight between
+- **Six kinds of battle**: the ordinary one, the horde against the ship; a *breakout*, where the ship is in flight between
   rocks and has to hold out until it jumps; a *beacon*, beset from every side under a dome that takes the first blows; *nests*, which hatch the horde till they are
-  destroyed. The second and the fourth stop offer one of each, the third and the fifth one special beside two ordinary.
+  destroyed; a *raid*, where a convoy drives past along three roads and every wagon broken is scrap, those that get away are lost, and the
+  ship itself is in no danger; a *duel* with an ace, who dashes about and loads a beam: the big blow at that moment breaks it off.
+  Some forks offer three special ones, others one beside two ordinary.
 - **Modules** (a dozen of them; three places, up to three more for scrap) change the rules: a blow pulls before it lands, the bridges are gone,
   helpers strike only together with a rocket. **The king** at the end has a habit known from the start: he does not burn,
   he swallows your main blow or he silences the helpers.
@@ -19,7 +21,9 @@ follow the signal: three more battles, harder, with a king of their own.
   the *wave* throws the crowd back into itself, the *saw* leaps from one to the next, the *railgun* breaks one tough foe and sprays those behind, the *swarm* gives everyone in a circle a small rocket. The third
   battle offers, free as well, a second arm that works on those the first has struck, or more of the same one. Each helper
   at the sides answers the blow on a condition of his own, so the pair is worth choosing.
-- **Two arenas**: a valley with a river, and fields of lava, where the river burns, cracks explode and ice is weaker.
+- **Four arenas**: a valley with a river; fields of lava, where the river burns, cracks explode and ice is weaker; a glacier, where the
+  frozen river chills and is crossed anywhere, foes slide further and fire is weaker; a swamp, where the river smears with oil, bubbles of gas burst
+  and current is weaker.
 - **Cards** are earned in battle and nowhere else, some twenty in a flight; **modules** and repairs are what the dock sells.
   A card is a line of three levels, and the third turns it into something else. The first one earned is the element (fire, ice
   or current; it closes the other two), then there is room for six lines, two of them those who stand beside him. A line at
@@ -51,7 +55,7 @@ follow the signal: three more battles, harder, with a king of their own.
 ## Develop
 
 ```sh
-npm start                      # http://localhost:8080 (?go=1 straight into a battle, &to=map|dock&grade=1…5&seed=N&hop=0…8&arena=lava&threat=mole&kind=rush|ring|nest&king=maw&cards=be.tech,way.fire,side.pylon,…&mods=pull,echo&at=60&bot=good&perf)
+npm start                      # http://localhost:8080 (?go=1 straight into a battle, &to=map|dock&grade=1…5&seed=N&hop=0…8&arena=lava|ice|swamp&threat=mole&kind=rush|ring|nest|raid|duel&king=maw&cards=be.tech,way.fire,side.pylon,…&mods=pull,echo&at=60&bot=good&perf)
 node --test test/*.test.js
 node tools/release.mjs --assets   # after adding or removing a file in public/
 ```

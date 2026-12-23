@@ -137,6 +137,7 @@ on('btnOther', () => { if (mode === 'cards' && performance.now() - openedAt > 38
 let lastT;
 loop((dt, now) => {
   if (!S || !cv) return; const t0 = performance.now(); let go = ['play', 'home', 'over'].includes(mode) ? dt : 0;
+  if (document.body.dataset.land !== S.arena) document.body.dataset.land = S.arena;
   if (V0.stop > 0 && go) { V0.stop -= dt; go *= 0.08; }   // the blow lands: for a moment all stands still
   if (mode === 'over') go *= 0.6;
   if (go) {

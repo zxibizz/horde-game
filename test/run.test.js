@@ -1,8 +1,8 @@
 // The flight's rules: node --test test/run.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, widen, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, MORE, SLOTS, MEND, LEADS, lenOf, markOf, further, beaten, onward } from '../public/run.js';
-import { makeBattle, KINDS } from '../public/battle.js';
+import { newRun, depart, battleOf, finish, buy, price, fix, restock, sell, worth, widen, leave, whole, threats, deckOf, MODS, KINGS, ARENAS, HOPS, MORE, SLOTS, MEND, LEADS, lenOf, markOf, further, beaten, onward, paid } from '../public/run.js';
+import { makeBattle, KINDS, HAUL, fits } from '../public/battle.js';
 import { fly } from './fly.js';
 import en from '../public/lang/en.js';
 
@@ -52,6 +52,13 @@ test('the king beaten, one may go home or after the signal: three more stops, an
 test('a flight saved before 0.19 ends with its sixth stop, as it began', () => {
   const run = newRun(5, 1, 0); delete run.len; for (let i = 0; i < 6; i++) { if (i) assert.ok(run.stops.every((s) => !s.lead)); assert.equal(!!run.stops[0].king, i === 5); assert.ok(whole(JSON.parse(JSON.stringify(run)))); depart(run, 0); finish(run, won(run)); if (run.at === 'dock') leave(run); }
   assert.equal(run.at, 'won'); assert.equal(further(run), false); assert.equal(whole({ ...newRun(2), len: 7 }), null);
+});
+
+test('the scrap of a raid is what was taken from the wagons; those who dig or bear do not ride there', () => {
+  const run = newRun(3, 1, 1); Object.assign(run.stops[0], { kind: 'raid', arena: 'ice', threat: 'runner' }); assert.ok(whole(JSON.parse(JSON.stringify(run)))); const [low, high] = paid(run.stops[0]); assert.equal(high - low, HAUL);
+  depart(run, 0); const S = won(run); S.loot = 7; finish(run, S); assert.equal(run.got, low + 7);
+  assert.ok(!fits('mole', 'raid') && !fits('hive', 'raid') && !fits('mole', 'rush') && fits('mole', 'nest'));
+  const met = new Set(); for (let seed = 1; seed < 80; seed++) for (const s of newRun(seed, 1, 3).stops) { met.add(s.arena); if (s.kind) { met.add(s.kind); assert.ok(fits(s.threat, s.kind)); } } for (const v of [...ARENAS, ...KINDS]) assert.ok(met.has(v), v);
 });
 
 test('damage and cards go on with the flight, a lost battle ends it', () => {

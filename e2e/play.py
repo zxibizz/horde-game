@@ -107,7 +107,7 @@ def main():
             c.ok(ev("!__horde.run.mods.includes('echo') && !__horde.progress.run.mods.includes('echo')"), 'a module is sold, and it is saved')
             page.tap('#btnOn')
             c.ok(ev("__horde.mode") == 'map' and page.locator('#stops button').count() == 3, 'the fork has three stops')
-            c.ok(page.locator('#stops .odd').count() == 3, 'the second fork offers the three other kinds of battle')
+            c.ok(page.locator('#stops .odd').count() == 3, 'the second fork offers three other kinds of battle')
             page.locator('#stops .odd').nth(0).tap()
             page.wait_for_function("['play', 'cards'].includes(__horde.mode) && !!__horde.S.kind")
             page.wait_for_timeout(700)
@@ -179,13 +179,13 @@ def main():
         def kinds():
             for kind, own in (('rush', 'way.volt,side.coil,side.void'), ('ring', 'way.ice,side.frost,side.pylon,drone.wing'), ('nest', 'way.fire,side.oil,side.turret'),
                               ('ring', 'arm.grav,way.volt,mix.rocket,blow.hole,blow.wide,side.coil'), ('nest', 'arm.gun,way.fire,mix.pure,blow.burst,blow.trail,side.turret'), ('front', 'arm.laser,way.ice,mix.gun,blow.cross,blow.cross,side.void'), ('rush', 'arm.laser,way.fire,mix.grav,blow.again,side.oil'),
-                              ('ring', 'arm.wave,way.ice,mix.saw,blow.ram,side.pylon'), ('nest', 'arm.saw,way.volt,mix.rail,blow.back,side.frost'), ('rush', 'arm.rail,way.fire,mix.swarm,blow.shrap,side.void'), ('front', 'arm.swarm,way.volt,mix.wave,blow.flock,side.oil'), ('', 'arm.gun,way.ice,mix.saw,side.frost,side.coil'), ('&hop=5', 'arm.rocket,way.fire,mix.rail,side.pylon,side.oil')):
-                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop={5 if kind == "&hop=5" else 2}{"&kind=" + kind if kind.isalpha() else ""}&at={12 if kind.isalpha() else 60}&cards={own},gun.twin,blow.wide')
+                              ('ring', 'arm.wave,way.ice,mix.saw,blow.ram,side.pylon'), ('nest', 'arm.saw,way.volt,mix.rail,blow.back,side.frost'), ('rush', 'arm.rail,way.fire,mix.swarm,blow.shrap,side.void'), ('front', 'arm.swarm,way.volt,mix.wave,blow.flock,side.oil'), ('raid&arena=ice', 'arm.gun,way.fire,side.coil,side.oil'), ('raid&arena=lava', 'arm.rail,way.volt,mix.wave,side.turret'), ('duel&arena=swamp', 'arm.rocket,way.fire,side.pylon'), ('duel&arena=ice', 'arm.laser,way.ice,mix.swarm,side.coil'), ('', 'arm.gun,way.ice,mix.saw,side.frost,side.coil'), ('&hop=5', 'arm.rocket,way.fire,mix.rail,side.pylon,side.oil')):
+                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop={5 if kind == "&hop=5" else 2}{"&kind=" + kind if kind[:1].isalpha() else ""}&at={12 if kind[:1].isalpha() else 60}&cards={own},gun.twin,blow.wide')
                 page.wait_for_function('__horde.mode === "cards" || __horde.S?.t > 13')
                 page.evaluate('__horde.mode === "cards" && document.querySelector("#picks button").click()')
                 page.wait_for_function('__horde.mode === "play"')
                 page.wait_for_timeout(600)
-                page.screenshot(path=OUT / f'kind-{kind or "lead2"}-{own[:7]}.png')
+                page.screenshot(path=OUT / f'kind-{(kind or "lead2").replace("&arena=", "-")}-{own[:7]}.png')
                 page.evaluate('__horde.step(12000)')
                 page.wait_for_function("['dock', 'end'].includes(__horde.mode)", timeout=15000)
                 c.ok(not page.errors, f'{kind} {own[:7]}: played to its end {page.errors[:2] or ""}')
