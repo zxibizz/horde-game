@@ -14,9 +14,12 @@ export const screenAt = (X, y) => ({ x: (px(X, y) + DX) * V0.k, y: sy(y) * V0.k 
 // foot: what the ship takes at the bottom, head: where the panel at the top ends, in the pixels of the page
 // how much of the place is seen. Round the beacon one looks from higher up: the field is wider than the ship's and goes on below it
 let size = null;
-function frame() {
-  const [w, h, foot, head] = size, b = S?.box, far = S?.kind === 'ring'; DX = far ? -b.l : 0; TOP = b ? b.t : LEN; V0.k = w / (W + 2 * DX); VH = h / V0.k; TY = head / V0.k + 46;
+function lens(b, far) {
+  const [w, h, foot, head] = size; DX = far ? -b.l : 0; TOP = b ? b.t : LEN; V0.k = w / (W + 2 * DX); VH = h / V0.k; TY = head / V0.k + 46;
   if (far) { const a = sc(TOP), z = sc(b.b - 20), D = (VH - TY) / (z - a); HZ = TY - D * a; WY = HZ + D; } else { WY = VH - foot / V0.k; HZ = (TY - F * WY) / (1 - F); }
+}
+function frame() {
+  lens(S?.box, S?.kind === 'ring');
   for (const s of bank.values()) s.c.width = 0; bank.clear(); held = 0;
 }
 export function fit(canvas, w, h, foot, head) {
@@ -45,6 +48,7 @@ export const modArt = (id, s) => sign(MOD[id])(s), kingArt = (k, s) => sign(HABI
 // a view of an arena for the fork: the river and a bridge, drawn once in every size
 const views = new Map();
 export function arenaArt(k, w, h) {
+  if (DX) { lens(); const c = arenaArt(k, w, h); lens(S.box, true); return c; }   // the picture is of the ordinary view, wherever one comes from
   const key = `${k}${w}x${h}`; if (k === 'space' && !views.has(key)) views.set(key, shot2(w, h, (g) => { place(g, { arena: k }, sy, px, sc, h); for (const [X, y, q, n] of [[0.2, 0.2, 0.5, 'boulder'], [0.84, 0.13, 0.62, 'rock'], [0.88, 0.6, 0.42, 'boulder'], [0.1, 0.72, 0.6, 'rock']]) turn(g, w * X, h * y, 0, () => FOE[n](g, X * 9), q); }));
   if (!views.has(key)) views.set(key, shot2(w, h, (g) => { const q = w / W * 1.12, my = sy(RIVER.y); g.translate(w / 2, h * 0.56); g.scale(q, q); g.translate(-W / 2, -my); place(g, { arena: k, bridges: [{ x: 128 }], w: 34 }, sy, px, sc, VH); const X = px(128, RIVER.y), a = sy(RIVER.y + RIVER.h) - 12, b = sy(RIVER.y - RIVER.h) + 12; ink(g, B(X - 28, a, 56, b - a, 3), '#a9b6dc', K, 3); for (const x of [-28, 28]) line(g, `M${X + x} ${a - 6} V${b + 3}`, Y1, 6); }));
   const s = views.get(key); return shot2(w, h, (g) => g.drawImage(s, 0, 0, w, h));

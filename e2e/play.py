@@ -93,7 +93,7 @@ def main():
             page.wait_for_timeout(700)
             page.locator('#picks button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'play'")
-            ev("__horde.S.wall = 40, __horde.run.scrap = 60, __horde.run.mods = ['echo'], __horde.S.over = 'won'")
+            ev("__horde.S.wall = 40, __horde.run.scrap = 60, __horde.run.mods = ['echo'], __horde.run.stop.gift = null, __horde.S.over = 'won'")
             page.wait_for_function("__horde.mode === 'dock'")
             page.screenshot(path=OUT / 'dock.png')
             page.tap('#btnFix')
