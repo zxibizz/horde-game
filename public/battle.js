@@ -34,7 +34,7 @@ export const KIND = {
 export const COME = { goblin: ['gate', 0.8], troll: ['gate', 1], runner: ['beam', 0.7], banner: ['beam', 0.8], shield: ['ship', 1.5], bomber: ['ship', 1.5], saucer: ['sky', 1.2], hive: ['sky', 1.8], mole: ['dig', 0.7], nest: ['root', 0.9], rock: ['drift', 0.01], boulder: ['drift', 0.01], boss: ['fall', 1.6] };
 export const REACT = ['blast', 'steam', 'shatter', 'short'];
 export const TUNE = { hp: 1.4, cards: [5, 4, 3, 2], up: 0, up2: 0.93, step: 0.24, boss: 26, gun: 15, grow: 0.03, might: 0.09, lv: [0, 0.02, 0.2, 1.2], pair: 0.2, danger: [0, 0.85, 1, 1.25], bite: 0.24, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, salvo: 8, rush: [0.55, 0.55, 0.52, 0.62, 0.7], ring: 0.9, nest: 1, guard: 24, regrow: 13, leg: 19, rocks: [2.9, 2.9, 2.6, 2.2, 1.9], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
-  tech: 0.75, post: 9, leap: 1, load: { gun: 1, tech: 0.75, leap: 0.85, storm: 1.8, battery: 0.5, fort: 1.25, belt: 0.55, ram: 0.85, ward: 1 } };
+  auto: 0.8, tech: 0.9, post: 13, leap: 1.26, king: 1.6, load: { gun: 1.28, tech: 0.75, leap: 0.85, storm: 1.8, battery: 0.5, fort: 1.25, belt: 0.55, ram: 0.85, ward: 1 } };
 const TAU = Math.PI * 2;
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
@@ -124,7 +124,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   // ---- damage and the meeting of elements
   function hurt(e, d, src, o = {}) {
     if (e.dead || !up(e)) return;
-    if (KIND[e.k].boss) { if (habit === 'maw' && src === 'rocket') { if (o.hit && !(S.t < e.ate)) { e.hp = Math.min(e.max, e.hp + e.max * 0.02); e.ate = S.t + 0.5; ev('eaten', { x: e.x, y: e.y }); } return; } if (habit === 'ash' && o.burn) d *= 0.08; }
+    if (KIND[e.k].boss) { if (habit === 'maw' && src === 'rocket') { if (o.hit && !(S.t < e.ate)) { e.hp = Math.min(e.max, e.hp + e.max * 0.02); e.ate = S.t + 0.5; ev('eaten', { x: e.x, y: e.y }); } return; } if (habit === 'ash' && o.burn) d *= 0.08; if (src === 'post' || src === 'tech' || src === 'leap') d *= Q.king; }
     if (e.dome > 0) { if (o.act || o.react) crack(e); d *= 0.08; }
     if (e.soft > 0) d *= 1.6;
     if (e.ice > 0 && o.hit) { d *= 1.5; if (o.hard && ready(e, 0.5)) told('shatter', e); }
@@ -249,7 +249,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   const short = (e) => (mod('near') && dist(e) > 190 && e.k !== 'nest' ? 1e10 : 0);
   function bullet(x, b, k = 1, turn = 0) {
     const h = S.hero, p = lv('gun.pierce'), n = lv('gun.boom'), hop = lv('gun.bounce'), spin = lv('gun.spin'), eye = lv('gun.crit'), hard = eye && h.n % [0, 7, 5, 4][eye] === 0;
-    return shoot(x, b, { k: 'slug', v: 720, d: Q.gun * pw() * k * (is('storm') ? 1.35 : is('battery') ? 0.6 : 1) * (mod('near') && dist(b) <= 190 ? Q.near : 1) * [1, 1.1, 1.3, 1.8][p] * (spin > 2 ? 1.4 : 1) * (hard ? [0, 3, 4, 6][eye] : 1), src: 'gun', turn, pierce: hard && eye > 2 ? 9 : [0, 1, 3, 9][p], ap: p > 0 || hard, hard, bounce: [0, 1, 3, 8][hop], keep: [0, 0.7, 0.8, 0.9][hop], boom: n && h.n % [0, 5, 3, 2][n] === 0 ? n : 0, lance: p > 2, el: deck.way });
+    return shoot(x, b, { k: 'slug', v: 720, d: Q.gun * Q.auto * pw() * k * (is('storm') ? 1.35 : is('battery') ? 0.6 : 1) * (mod('near') && dist(b) <= 190 ? Q.near : 1) * [1, 1.1, 1.3, 1.8][p] * (spin > 2 ? 1.4 : 1) * (hard ? [0, 3, 4, 6][eye] : 1), src: 'gun', turn, pierce: hard && eye > 2 ? 9 : [0, 1, 3, 9][p], ap: p > 0 || hard, hard, bounce: [0, 1, 3, 8][hop], keep: [0, 0.7, 0.8, 0.9][hop], boom: n && h.n % [0, 5, 3, 2][n] === 0 ? n : 0, lance: p > 2, el: deck.way });
   }
   const SELF = {
     gun(h) { // short bursts; a shield stops them

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, PLAYERS, COME, KIND, KINDS, HEART, MID, GRADES } from '../public/battle.js';
-import { CARDS, LINES, SIDES, WAYS, TOP, ROOM, makeDeck } from '../public/cards.js';
+import { CARDS, LINES, SIDES, WAYS, TOP, ROOM, CLASSES, SPECS, SPEC_AT, makeDeck } from '../public/cards.js';
 import en from '../public/lang/en.js';
 
 const run = (S, who, till = 30 * 600) => { const seen = []; let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); seen.push(...S.ev.splice(0)); } return seen; };
@@ -16,7 +16,7 @@ test('the same seed is the same battle', () => {
 test('a battle ends at every stop of every stage, gives its cards, and its numbers stay numbers', () => {
   for (let grade = 1; grade <= GRADES; grade++) for (const hop of [0, 3, 5]) {
     const S = makeBattle({ seed: grade, grade, stop: { hop, arena: hop % 2 ? 'lava' : 'valley', threat: 'runner', danger: 2, king: hop === 5 ? 'mute' : null } }); run(S, 'good', 30 * 400);
-    assert.ok(S.over, `stage ${grade}, stop ${hop} goes on after six minutes`); assert.ok(S.taken.length <= (hop === 5 ? 3 : hop ? 4 : 5), `${S.taken.length} cards`); if (S.over === 'won') assert.ok(S.taken.length >= (hop === 5 ? 1 : 2), `${S.taken.length} cards`);
+    assert.ok(S.over, `stage ${grade}, stop ${hop} goes on after six minutes`); const got = S.taken.filter((id) => !/^(be|spec)/.test(id)); assert.ok(got.length <= (hop === 5 ? 3 : hop ? 4 : 5), `${got.length} cards`); if (S.over === 'won') assert.ok(got.length >= (hop === 5 ? 1 : 2), `${S.taken.length} cards`);
     for (const v of [S.wall, S.t, S.stat.all, ...Object.values(S.stat.by)]) assert.ok(Number.isFinite(v));
   }
 });
@@ -29,9 +29,10 @@ test('the big blow is always a rocket, and only when it is ready; the volley he 
   let n = 0; const Q = makeBattle({ seed: 3 }); for (let i = 0; i < 30 * 60 && !Q.over; i++) { if (Q.pause) PLAYERS.plan(Q); Q.step(); n += Q.ev.splice(0).filter((e) => e.type === 'volley').length; } assert.ok(n > 1, `${n} volleys in a minute without a tap`);
 });
 
-test('the way comes first and closes the other two', () => {
-  const S = makeBattle({ seed: 9 }); assert.equal(S.pause, 'card'); assert.deepEqual(S.offer.map((c) => c.id).sort(), WAYS.map((p) => `way.${p}`).sort()); assert.equal(S.reroll(), false);
-  S.pick(0); const way = S.deck.way; assert.ok(way); assert.equal(S.pause, null); assert.ok(S.taken.length === 1);
+test('who he is comes first, then the way, and it closes the other two', () => {
+  const S = makeBattle({ seed: 9, stop: { hop: 0 } }); assert.equal(S.pause, 'card'); assert.deepEqual(S.offer.map((c) => c.id), CLASSES.map((p) => `be.${p}`)); assert.equal(S.reroll(), false); S.pick(0); assert.equal(S.deck.cls, 'gun'); until(S, () => S.pause);
+  assert.equal(S.pause, 'card'); assert.deepEqual(S.offer.map((c) => c.id).sort(), WAYS.map((p) => `way.${p}`).sort()); assert.equal(S.reroll(), false);
+  S.pick(0); const way = S.deck.way; assert.ok(way); assert.equal(S.pause, null); assert.equal(S.taken.length, 2);
   for (let i = 0; i < 40; i++) { const o = S.deck.deal(); for (const c of o) assert.ok(c.of !== 'way' || c.p === way); }
 });
 
@@ -42,7 +43,7 @@ test('a deck: levels go to three, room for six lines and two helpers, one summit
       const o = d.deal(); if (!o.length) break; assert.equal(new Set(o.map((c) => c.id)).size, o.length); const c = o[Math.floor(R() * o.length)], n = d.lv(c.id);
       if (c.gold) { tops++; assert.ok(c.line.some((id) => d.lv(id) === TOP) && d.lv(`side.${c.side}`) >= 2, c.id); } else assert.equal(c.lv, n + 1); d.take(c.id); if (!c.gold) assert.equal(d.lv(c.id), n + 1);
     }
-    for (const id of Object.keys(d.own)) assert.ok(d.lv(id) <= TOP); assert.ok(Object.keys(d.own).filter((id) => !CARDS[id].gold && CARDS[id].of !== 'way').length <= ROOM); assert.ok(d.sides.length <= 2); assert.ok(tops <= 1);
+    for (const id of Object.keys(d.own)) assert.ok(d.lv(id) <= TOP); assert.ok(Object.keys(d.own).filter((id) => !CARDS[id].gold && !['way', 'be', 'spec'].includes(CARDS[id].of)).length <= ROOM); assert.ok(d.sides.length <= 2); assert.ok(tops <= 1);
   }
 });
 
