@@ -1,6 +1,6 @@
 # Horde (horde-game)
 
-A tower defence held upright in one hand: the horde comes from above, the Gunner stands on his rocket and shoots by
+A tower defence held upright in one hand: the horde comes from above, the hero stands on his rocket and shoots by
 himself. A flight is six stops, six battles of a minute or two, and is all about what is built on the way.
 
 - **The flight**: before every stop a fork of two or three: the arena, the threat, the danger and the prize are seen
@@ -12,13 +12,17 @@ himself. A flight is six stops, six battles of a minute or two, and is all about
 - **Modules** (a dozen of them; three places, up to three more for scrap) change the rules: a rocket pulls before it explodes, the bridges are gone,
   helpers strike only together with a rocket. **The king** at the end has a habit known from the start: he does not burn,
   he swallows rockets or he silences the helpers.
+- **One hero, three ways to live**: the first card of a flight is free and says who he is. The *Gunner* mows by himself, and
+  his blow is a rocket. The *Mechanic* plants turrets on the field, to be fed, joined by current or blown up. The *Trooper*
+  leaps into the crowd, fights where he lands and flies home. The third battle splits each in two (storm or battery, fort or
+  belt, ram or ward), free as well.
 - **Two arenas**: a valley with a river, and fields of lava, where the river burns, cracks explode and ice is weaker.
 - **Cards** are earned in battle and nowhere else, some twenty in a flight; **modules** and repairs are what the dock sells.
-  A card is a line of three levels, and the third turns it into something else. First comes the way of the Gunner (fire, ice
+  A card is a line of three levels, and the third turns it into something else. The first one earned is the element (fire, ice
   or current; it closes the other two), then there is room for six lines, two of them those who stand beside him. A line at
   III and its own helper at II open a **summit**, once in a flight. The end names the build and tells what did the work.
-- **The big blow** is the one thing for the finger: a tap on the field, every seven or eight seconds, is a rocket. The
-  volley he fires himself when a crowd is worth it. A moment worth a blow is lit on the enemies. A tap on a barrel is free.
+- **The big blow** is the one thing for the finger: a tap on the field, every seven or eight seconds, is a rocket, a turret or a leap. The
+  Gunner's volley goes off by itself when a crowd is worth it. A moment worth a blow is lit on the enemies. A tap on a barrel is free.
 - **Elements meet**: fire on ice is steam, a hit breaks the frozen, lightning runs along the wet and the cold.
 - **The horde** has ten kinds, each arrives in its own way (a gate, a flash, a ship's beam, from the sky, from under the
   ground; the overlord falls) and four of them ask for an answer: a shell, a worm, a brain, a mother.
@@ -38,14 +42,14 @@ himself. A flight is six stops, six battles of a minute or two, and is all about
   - `kit/` — the shell from [game-kit](https://github.com/zxibizz/game-kit): screen, sound, saving, updates,
     languages, settings. **Not edited here**: change it in game-kit and run `tools/kit-sync.mjs`.
 - `server/` — Node 22 without dependencies: static files and `/healthz`; `/proto/` (the prototype's old address) leads home.
-- `test/` — `battle.test.js`, `run.test.js` (the rules), `fly.js` (bots that fly whole flights), `kit.test.js` comes from game-kit.
+- `test/` — `battle.test.js`, `classes.test.js`, `run.test.js` (the rules), `fly.js` (bots that fly whole flights), `kit.test.js` comes from game-kit.
 - `e2e/play.py` — the game in Chromium (`pwpy e2e/play.py [game-kit]`), screenshots in `~/tmp/e2e/horde/`.
 - `tools/icons.py` — draws the icons; `tools/sounds.py` — makes the sounds and the music.
 
 ## Develop
 
 ```sh
-npm start                      # http://localhost:8080 (?go=1 straight into a battle, &to=map|dock&grade=1…5&seed=N&hop=0…5&arena=lava&threat=mole&kind=rush|ring|nest&king=maw&cards=way.fire,side.pylon,…&mods=pull,echo&at=60&bot=good&perf)
+npm start                      # http://localhost:8080 (?go=1 straight into a battle, &to=map|dock&grade=1…5&seed=N&hop=0…5&arena=lava&threat=mole&kind=rush|ring|nest&king=maw&cards=be.tech,way.fire,side.pylon,…&mods=pull,echo&at=60&bot=good&perf)
 node --test test/*.test.js
 node tools/release.mjs --assets   # after adding or removing a file in public/
 ```
