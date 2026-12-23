@@ -92,4 +92,10 @@ test('the saw goes from one to the next and stops where nobody is near; the ram,
 test('the gun strikes not once but with a squall: the hero holds the lane, and whoever steps into it is hit too', () => {
   const [S, l] = at(['arm.gun', 'way.ice'], [[195, 250], [300, 250]]); S.tap(195, 250); go(S, 0.2); const [a, b] = l, one = a.max - a.hp; assert.ok(one > 0); assert.equal(b.hp, b.max); assert.ok(S.hold.t > S.t);
   b.x = a.x; b.y = a.y + 60; const seen = go(S, 1); assert.ok(a.max - a.hp > one * 2, 'it goes on'); assert.ok(b.hp < b.max); assert.ok(seen.filter((e) => e.type === 'mow').length >= 8); assert.ok(S.hold.t < S.t);
+  // no shot of his own while it lasts, and his own again after it
+  const [A, q] = at(['arm.gun', 'way.ice', 'blow.burst'], [[195, 250], [100, 300]]); const run = (t) => { let n = 0; for (let i = 0; i < 30 * t; i++) { still(A); A.hero.cd = 0; A.step(); n += A.shots.filter((s) => s.src === 'gun').length; for (const e of q) e.hp = e.max; } return n; };
+  A.tap(195, 250); assert.equal(run(1.1), 0, 'holds the lane'); assert.ok(run(0.8) > 0, 'shoots again');
+  // a shield loses one plate to one squall; a second blow is not cut short by the tail of the first
+  const [B, d] = at(['arm.gun', 'way.ice'], [[195, 250]]); d[0].dome = 3; B.tap(195, 250); go(B, 1.4); assert.equal(d[0].dome, 2);
+  const [C] = at(['arm.gun', 'way.ice', 'blow.burst'], [[195, 250]]); C.tap(195, 250); go(C, 0.7); C.charge = 1; C.tap(195, 250); const t = C.hold.t; go(C, 0.5); assert.ok(C.hold.t >= t);
 });

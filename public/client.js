@@ -150,7 +150,7 @@ loop((dt, now) => {
   still--; draw(go);
   const work = performance.now() - t0; if (perf) { const c = perfCv.getContext('2d'); c.clearRect(0, 0, perfCv.width, perfCv.height); perf.draw(c, perfCv.width, perfCv.height, 2, `v${VERSION} ${V0.dpr.toFixed(2)}x ${S.e.length}e`); perf.frame(now, work); }
   if (mode === 'play' && lastT !== undefined) tele.frame(now - lastT);
-  if (mode === 'play' && quality.watch(now - (lastT ?? now), work + 6)) resize(); lastT = now;   // (+6: the GPU's share is not seen from here)
+  if (mode === 'play' && quality.watch(now - (lastT ?? now), work + 6)) { resize(); draw(0); } lastT = now;   // (+6: the GPU's share is not seen from here; the new canvas is empty, and it is shown at once)
 });
 
 // ---------- the finger ----------
