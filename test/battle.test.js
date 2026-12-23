@@ -113,6 +113,8 @@ test('those who shoot from afar cost hull till they are dead, and a big blow spo
 test('the ship is not lost at one stroke: twice it throws everybody back', () => {
   const S = odd(undefined, { cards: ['way.fire'] }), seen = []; for (let i = 0; i < 30 * 300 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.pick(0); S.step(); seen.push(...S.ev.splice(0).map((e) => ({ ...e, at: S.t }))); }
   assert.equal(S.over, 'lost'); const b = seen.filter((e) => e.type === 'breach'); assert.equal(b.length, 2); assert.ok(S.t - seen.find((e) => e.type === 'hurt').at > 20, 'there is time to do something');
+  const count = (o, heal) => { const B = odd(undefined, { cards: ['way.fire'], ...o }); let n = 0; for (let i = 0; i < 30 * 300 && !B.over; i++) { B.hero.cd = 1e9; if (B.pause) B.pick(0); B.step(); n += B.ev.splice(0).filter((e) => e.type === 'breach').length; if (heal && n === 2 && B.t < 200 && B.wall < 25) B.wall = 65; } return n; };
+  assert.equal(count({}, true), 2, 'mending does not load it again'); assert.equal(count({ hull: 50 }), 1); assert.equal(count({ hull: 20 }), 0);
 });
 
 test('a raid cannot be lost, but whoever only looks on gets nothing; every wagon is either taken or gone', () => {
