@@ -1,7 +1,7 @@
 // The signs of the flight, in a box of 50 by 50 around (0, 0): modules, habits of the king, scrap, danger, the planets on the way.
 import { E, B, P, flat, line, wob, star, turn, both, sin, cos, PI } from './pen.js';
 import { K, R, Y1, V, C, GR, FOE } from './foes.js';
-import { ICON, hole, keg, fire } from './men.js';
+import { ICON, hole, keg, fire, gat, mine } from './men.js';
 const at = (g, x, y, f, k = 1, r = 0) => turn(g, x, y, r, () => f(g), k), rocket = ICON.rocket0;
 const cross = (g, r = 19) => { for (const [c, w] of [['#fff', 8.6], [R, 5]]) line(g, `M${-r * 0.72} ${r * 0.72} L${r * 0.72} ${-r * 0.72}`, c, w); };
 const plus = (g, c = GR) => { const d = P('M-3.4 -9 H3.4 V-3.4 H9 V3.4 H3.4 V9 H-3.4 V3.4 H-9 V-3.4 H-3.4Z'); both(g, d, c, K, 2.2); };
@@ -9,6 +9,7 @@ export const nut = (g) => { const p = new Path2D(); for (let i = 0; i < 6; i++) 
 export const skull = (g) => { both(g, P('M-15 -2 Q-16 -19 0 -19 Q16 -19 15 -2 Q15 6 9 8 V16 H-9 V8 Q-15 6 -15 -2Z'), '#fff', K, 3, 1.2); for (const s of [-1, 1]) flat(g, E(s * 6.4, -3, 4.2, 5), K); flat(g, P('M0 2 L-2.4 7 H2.4Z'), K); line(g, 'M-3.4 11 V16 M3.4 11 V16', K, 2); };
 const drop = (g, c) => both(g, P('M0 -14 Q13 2 9 9 Q0 19 -9 9 Q-13 2 0 -14Z'), c, K, 2.4);
 export const MOD = {
+  auto: (g) => at(g, 0, 21, (q) => gat(q, {}), 0.62), wing: (g) => at(g, 0, 0, ICON.drone, 1.05), mine: (g) => at(g, 0, 4, (q) => mine(q, 0), 1.05),
   pull(g) { hole(g, 0, 5, 19, 0.4, 0.8, 0); at(g, 3, -9, rocket, 0.72, PI + 0.3); },
   edge(g) { both(g, P('M0 19 C-26 2 -21 -17 -9 -17 C-4 -17 0 -13 0 -10 C0 -13 4 -17 9 -17 C21 -17 26 2 0 19Z'), R, K, 3, 1.3); line(g, 'M1 -11 L-5 -2 L4 4 L-2 14', '#fff', 5.4); line(g, 'M1 -11 L-5 -2 L4 4 L-2 14', K, 2.6); },
   flood(g) { for (const s of [-1, 1]) turn(g, s * 15, -6, s * 0.35, () => both(g, B(-8, -4, 16, 8, 2), '#a9b6dc', K, 2.2)); both(g, P('M-21 6 Q-14 -3 -7 5 T7 5 T21 5 V16 Q0 22 -21 16Z'), '#46b6ea', K, 2.6); line(g, 'M-15 12 q4 -5 8 0 t8 0 t8 0', '#fff', 2.4); },
@@ -28,7 +29,8 @@ export const MOD = {
 };
 // the nests of the ship, one for each type of module
 export const NEST = {
-  blow(g) { for (const [r, c] of [[19, K], [16, '#fff'], [11, R], [5, '#fff']]) flat(g, E(0, 0, r), c); line(g, 'M0 -23 V-14 M0 14 V23 M-23 0 H-14 M14 0 H23', K, 4.6); },
+  way(g) { at(g, -9, 6, ICON.fire, 0.66); at(g, 10, 7, ICON.ice, 0.62); at(g, 1, -9, ICON.volt, 0.66); },
+  arm(g) { for (const [r, c] of [[19, K], [16, '#fff'], [11, R], [5, '#fff']]) flat(g, E(0, 0, r), c); line(g, 'M0 -23 V-14 M0 14 V23 M-23 0 H-14 M14 0 H23', K, 4.6); },
   gun: (g) => at(g, 0, 0, ICON.gun, 1.1),
   side(g) { both(g, P('M-7 18 V-6 Q-7 -19 0 -21 Q7 -19 7 -6 V18Z'), '#a9b6dc', K, 2.4, 1.1); for (const s of [-1, 1]) { line(g, `M${s * 7} 9 H${s * 13}`, K, 3); both(g, B(s * 17 - 5.5, 0, 11, 17, 4), Y1, K, 2.4, 1); } },
   hull: (g) => at(g, 0, 0, ICON.wall, 1.05),

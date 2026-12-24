@@ -3,7 +3,7 @@ import { W, LEN, KIND, RIVER, MID, DOME, TUNE } from './battle.js';
 import { E, B, P, N, flat, line, ink, wob, star, turn, mk, lerp, sin, cos, min, max, abs, PI, TAU, floor, random, hypot } from './pen.js';
 import { K, R, O, Y1, G, C, GR, FOE, TALL, HUE, carrier, disc } from './foes.js';
 import { MEN, ICON, TINT, gat, art, fire, hole, keg, mine, flake } from './men.js';
-import { CARDS } from './cards.js';
+import { GOLD, ARMS, WAYS } from './ship.js';
 import { place, hull } from './place.js';
 import { MOD, NEST, HABIT, KINDART, beacon, nut, skull, planet } from './signs.js';
 const { atan2 } = Math;
@@ -45,7 +45,7 @@ export const cardArt = (id, w, h, n = 1) => shot2(w, h, (g) => { const k = min(w
 export const mini = (k, s) => shot2(s, s, (g) => { g.scale(s / 50, s / 50); g.translate(25, 25); ICON[k](g); });
 // the signs of the flight: a module, the king's habit, scrap, danger, a planet
 const sign = (f) => (s, k) => shot2(s, s, (g) => { g.scale(s / 50, s / 50); g.translate(25, 25); f(g, k); });
-export const modArt = (id, s) => (MOD[id] ? sign(MOD[id])(s) : face(id, s, s * 1.06)), nestArt = (k, s) => sign(NEST[k])(s), kingArt = (k, s) => sign(HABIT[k])(s), nutArt = sign(nut), skullArt = sign(skull), kindArt = (k, s) => sign(KINDART[k])(s), planetArt = sign(planet);
+export const modArt = (id, s) => (MOD[id] ? sign(MOD[id])(s) : ARMS.includes(id) || WAYS.includes(id) ? mini(id, s) : face(id, s, s * 1.06)), nestArt = (k, s) => sign(NEST[k])(s), kingArt = (k, s) => sign(HABIT[k])(s), nutArt = sign(nut), skullArt = sign(skull), kindArt = (k, s) => sign(KINDART[k])(s), planetArt = sign(planet);
 // a view of an arena for the fork: the river and a bridge, drawn once in every size
 const views = new Map();
 export function arenaArt(k, w, h) {
@@ -357,7 +357,7 @@ function gauge() {
 }
 const HUSH = 'rgba(52,44,86,.62)', still = (X, Y) => { if (floor(now * 7 + X) % 3) return; line(x, `M${X - 10} ${Y - 44} l7 -6 l3 8 l8 -7`, '#c9bcff', 2.8); };
 function mate(h) {
-  const hush = S.t < S.mute ? HUSH : '', m = MEN[h.k], big = S.deck.lv(`side.${h.k}`) > 2 || CARDS[S.deck.top]?.side === h.k ? 1 : 0, Y = BY + 1, pop = min(1, (S.t - h.since) * 3 + 0.4), ph = h.k === 'void' ? floor(now * 12) % 12 : 0; flat(x, E(h.x, Y, 23, 5), 'rgba(20,24,60,.3)');
+  const hush = S.t < S.mute ? HUSH : '', m = MEN[h.k], big = S.deck.lv(`side.${h.k}`) > 2 || GOLD[S.deck.top?.slice(5)]?.side === h.k ? 1 : 0, Y = BY + 1, pop = min(1, (S.t - h.since) * 3 + 0.4), ph = h.k === 'void' ? floor(now * 12) % 12 : 0; flat(x, E(h.x, Y, 23, 5), 'rgba(20,24,60,.3)');
   if (h.k === 'turret') { const a = PI / 2 - (h.a ?? PI / 2), hot = h.hot > S.t; lay(spr(`tt${big}${floor(a * 9)}`, (g) => m(g, big, floor(a * 9) / 9), 150, hush), h.x, Y, 0.86 * pop); if (h.atk > 0.7) flash(h.x + sin(a) * 38, Y - 32 - cos(a) * 38, hot ? 15 : 10, a); if (hot) flameAt(h.x, Y - 36, 22, 34, now * 10); }
   else lay(spr('m' + h.k + big + ph, (g) => m(g, big, 0.4 + ph * PI / 30), 150, hush), h.x - (h.k === 'frost' ? 5 : 0), Y + h.atk * 3, 0.82 * pop, h.k === 'oil' || h.k === 'frost' ? 1 - h.atk * 0.09 : 1);
   if (hush) still(h.x, Y);

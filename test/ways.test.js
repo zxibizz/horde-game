@@ -2,15 +2,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, PLAYERS, EL } from '../public/battle.js';
+import { GOLD } from '../public/ship.js';
 
 // only those put there, the hero and the helpers silent
 const at = (cards, foes, o = {}) => {
-  const S = makeBattle({ seed: 4, cards, ...o, stop: { hop: 1, threat: 'runner', danger: 1 } }); for (let i = 0; i < 900 && S.e.filter((e) => !e.dead && !(e.come > 0)).length < foes.length; i++) { if (S.pause) PLAYERS.plan(S); S.wall = 100; still(S); S.step(); }
+  const S = makeBattle({ seed: 4, cards, ...o, stop: { hop: 1, threat: 'runner', danger: 1 } }); for (let i = 0; i < 900 && S.e.filter((e) => !e.dead && !(e.come > 0)).length < foes.length; i++) { if (S.pause) S.close(); S.wall = 100; still(S); S.step(); }
   const l = S.e.filter((e) => !e.dead && !(e.come > 0)).slice(0, foes.length); for (const e of S.e) if (!l.includes(e)) e.dead = 1;
   l.forEach((e, i) => { const [x, y, hp = 1e6, k = 'goblin'] = foes[i]; Object.assign(e, { k, x, y, hp, max: hp, r: k === 'troll' ? 26 : 14, chill: 0, ice: 0, burn: 0, oil: 0, plates: 0, dig: 0 }); }); S.props.length = 0; S.grass.length = 0; S.zones.length = 0; S.shots.length = 0; S.ev.length = 0; S.charge = 1; return [S, l];
 };
 const still = (S) => { S.hero.cd = 1e9; for (const h of S.sides) if (h) h.cd = 1e9; };
-const go = (S, t = 1) => { const l = []; for (let i = 0; i < 30 * t && !S.over; i++) { if (S.pause) S.pick(0); still(S); S.step(); l.push(...S.ev.splice(0)); } return l; };
+const go = (S, t = 1) => { const l = []; for (let i = 0; i < 30 * t && !S.over; i++) { if (S.pause) S.close(); still(S); S.step(); l.push(...S.ev.splice(0)); } return l; };
 const has = (l, t) => l.some((e) => e.type === t), base = (w, n = 1, end) => ['arm.rail', ...Array(n).fill(`way.${w}`), ...(end ? [`end.${end}`] : [])], lost = (e) => e.max - e.hp;
 // one weak in front under the finger, others behind him
 const row = (n, step = 30, hp = 1e6) => [[195, 250, 5], ...Array.from({ length: n }, (_, i) => [195, 250 + step * (i + 1), hp])];
@@ -50,6 +51,6 @@ test('anti: a small one wounded deep enough is gone; the flare strikes round, th
 });
 
 test('whole battles with every element and both its ends stay whole numbers of sense', () => {
-  for (const [w, ends] of [['fire', ['chain', 'nova']], ['ice', ['floe', 'zero']], ['volt', ['net', 'clap']], ['orbit', ['pillar', 'salvo']], ['toss', ['bomb', 'domino']], ['anti', ['flare', 'hunger']]]) for (const q of ends) for (const gold of ['fire', 'ice', 'volt', 'orbit', 'toss', 'anti'].includes(w) ? [[], [`gold.${w}`]] : [[]]) {
-    const S = makeBattle({ seed: 6, grade: 2, mods: q === ends[0] ? [] : ['prism'], cards: ['arm.wave', `way.${w}`, `way.${w}`, `end.${q}`, ...gold], stop: { hop: 2, threat: 'troll', danger: 2 } }); for (let i = 0; i < 30 * 240 && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); S.ev.length = 0; assert.ok(S.toss.length <= 26); } assert.ok(S.over, `${w} ${q}`); assert.ok(Number.isFinite(S.stat.all) && Number.isFinite(S.wall)); }
+  for (const [w, ends] of [['fire', ['chain', 'nova']], ['ice', ['floe', 'zero']], ['volt', ['net', 'clap']], ['orbit', ['pillar', 'salvo']], ['toss', ['bomb', 'domino']], ['anti', ['flare', 'hunger']]]) for (const q of ends) for (const gold of [[], [`gold.${w}`, `side.${GOLD[w].side}`]]) {
+    const S = makeBattle({ seed: 6, grade: 2, mods: q === ends[0] ? [] : ['prism'], cards: ['arm.wave', `way.${w}`, `way.${w}`, `end.${q}`, ...gold], stop: { hop: 2, threat: 'troll', danger: 2 } }); assert.equal(S.deck.top, gold[0] || null); for (let i = 0; i < 30 * 240 && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); S.ev.length = 0; assert.ok(S.toss.length <= 26); } assert.ok(S.over, `${w} ${q}`); assert.ok(Number.isFinite(S.stat.all) && Number.isFinite(S.wall)); }
 });

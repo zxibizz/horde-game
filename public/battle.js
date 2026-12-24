@@ -12,7 +12,7 @@
 // end of the road; in a ring the hero stands at a beacon in the middle of the field and they come from everywhere; nests stand
 // on the field and breed till they are broken; in a raid a convoy drives by, harms nobody and carries scrap, and what is not stopped
 // is gone; in a duel there is one flying enemy who dodges, hides and loads a beam: a blow at that moment breaks it off. What is far and what is near is always reckoned from him: far(e), OY.
-import { makeDeck, CARDS, TOP, ARMS, WAYS } from './cards.js';
+import { ARMS, WAYS, GOLD, NESTS, FORK, shipOf, copy, makeDeck, plus, minus, next, growing, topOf } from './ship.js';
 export const W = 390, LEN = 600, DT = 1 / 30, MID = 195, SIDE_X = [48, 342], NEST = [122, 268, 92, 298], RIVER = { y: 320, h: 22 }, FAR = 345, GRADES = 5, KINDS = ['rush', 'ring', 'nest', 'raid', 'duel'], ROADS = [125, 215, 305], POSTS = [[195, 320], [96, 275], [294, 275], [150, 335], [240, 335], [195, 240]], HEART = 285, DOME = 104;
 export const KIND = {
   goblin: { hp: 46, v: 31, r: 14, dps: 2.6, xp: 1.4 },
@@ -46,7 +46,7 @@ export const REACT = ['blast', 'steam', 'shatter', 'short'];
 // ship throws everybody back, and what part of their strength that takes (burst)
 // force: how strong ours are in every battle of a flight, whatever cards were taken: a card gives what is written on it and no more. brace: the more
 // hull a battle has cost, the tighter the bulkheads hold (at so much lost next to nothing goes through; with a chief of an act later, with the king never)
-export const TUNE = { hp: 2.2, cards: [3, 2, 2, 2, 1, 1, 1, 1, 1], skip: 4, force: [1, 2.5, 4.0, 4.7, 5.6, 6.4, 6.9, 7.1, 7.5, 7.6], brace: [45, 50], least: 0.15, late: 2.4, wild: 1.3, reign: 2, chief: 0.75, queen: 0.7, lead: 0.7, lead2: [0.82, 0.9, 0.83, 0.7, 0.72], up: 0, up2: 0.93, step: 0.14, boss: 26, gun: 15, grow: 0.03, might: 0.09, pair: 0.24, third: 2.4, kill: 6, sway: 1.6, flak: 110, plate: 15, plateD: 240, mirror: 6, mirrorD: 200, drop: 8, danger: [0, 0.85, 1, 1.25], bite: 0.4, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, rush: [0.85, 0.9, 0.9, 1, 1.1], ring: 0.9, nest: [1, 1.4, 1.2, 0.95, 0.92], raid: 1.35, duel: 1.25, carts: [0.62, 0.5, 0.42, 0.4, 0.38], ace: [1, 0.9, 0.76, 0.68, 0.6], lance: 7, foil: 3.5, guard: 24, regrow: 13, leg: 19, rocks: [2.5, 2.4, 2.2, 1.8, 1.6], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
+export const TUNE = { hp: 2.2, cards: [3, 2, 2, 2, 1, 1, 1, 1, 1], force: [1, 2.6, 4.7, 5.4, 6.0, 6.8, 6.7, 6.7, 6.9, 7.3], brace: [45, 50], least: 0.15, late: 2.4, wild: 1.3, reign: 2, chief: 0.75, queen: 0.7, lead: 0.7, lead2: [0.82, 0.9, 0.83, 0.7, 0.72], up: 0, up2: 0.93, step: 0.2, boss: 26, gun: 15, grow: 0.03, might: 0.09, pair: 0.24, third: 2.4, kill: 6, sway: 1.6, flak: 110, plate: 15, plateD: 240, mirror: 6, mirrorD: 200, drop: 8, danger: [0, 0.85, 1, 1.25], bite: 0.4, edge: 3, near: 2.6, side: 1, charge: 7.5, cast: 13, rush: [0.85, 0.9, 0.9, 1, 1.1], ring: 0.9, nest: [1, 1.4, 1.2, 0.95, 0.92], raid: 1.35, duel: 1.25, carts: [0.62, 0.5, 0.42, 0.4, 0.38], ace: [1, 0.9, 0.76, 0.68, 0.6], lance: 7, foil: 3.5, guard: 24, regrow: 13, leg: 19, rocks: [2.5, 2.4, 2.2, 1.8, 1.6], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
   spit: { saucer: [2.6, 4.5, 360], chief: [2.8, 6, 520], queen: [2.8, 6, 560], boss: [4, 6, 560], nest: [1.1, 10, 600] }, fliers: [2, 4, 4, 5, 5, 6, 6, 7, 7], breach: [60, 30], burst: 0.45,
   arm: { gun: 385, rocket: 200, grav: 60, laser: 255, wave: 150, saw: 230, rail: 1300, swarm: 95 }, mix: { gun: 56, rocket: 70, grav: 48, laser: 120, wave: 80, saw: 110, rail: 420, swarm: 70 }, pure: 1.25, sole: 1.6, mixed: 0.8, reply: 3, haste: 0.8, steadyfire: 1.4, lone: 0.3, crown: 0.7, swarm: [1.75, 1.75, 1.75, 1.7, 1.5], own: { pylon: 1.35, turret: 0.24, coil: 0.6, oil: 1.1, frost: 0.34, void: 0.9 }, chill: 1, lock: 0.65, ray: 170, jolt: 450, chip: 450, soak: 520, slick: 4.5, thick: 0.28, stuck: 1.42, bulk: 0.48, auto: 0.8 };
 // the elements, by their level: how far and how hard the killed blow up; after how many hits a pillar falls, how wide and how hard; how far and how
@@ -101,11 +101,13 @@ export function script(R, { hop = 0, threat = 'shield', king = null, kind = null
   return l.map(([name, s], i) => ({ name, list: (fly && !king ? `${s}; ${i ? 5 : 14} saucer ${fly} ${'lrc'[i % 3]}` : s).split('; ').map((g) => { const [at, k, n, w] = g.split(' '); return { at: +at, k, n: hop > 2 && i && ['shield', 'mole', 'runner'].includes(k) ? +n + 1 : +n, w }; }) }));
 }
 
+const POWER = [1, 1, 1.25, 1.5, 1.8, 2.15];   // the second arm by its level
 const QUICK = [1, 0.8, 0.62, 0.55];   // the load of a rocket by the level of Quick hands
-export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods = [], bays = [], stop = {} } = {}) {
-  const { hop = 0, arena = 'valley', danger = 1, king: habit = null, kind = null, lead = null } = stop, raid = kind === 'raid', duel = kind === 'duel', last = habit || lead || duel, rush = kind === 'rush', round = kind === 'ring', brood = kind === 'nest', river = !rush && !round && !raid, icy = arena === 'ice', tar = arena === 'swamp', OY = round ? HEART : 40, lava = arena === 'lava', [LX, RX, BT, TP] = round ? [-52, W + 52, -100, LEN + 85] : raid ? [-130, W + 130, 0, LEN] : [0, W, 0, LEN], mod = (k) => mods.includes(k);
-  const R = rng(seed * 7919 + 3), Q = TUNE, map = GROUND[Math.floor(R() * GROUND.length)], deck = makeDeck(R, hop, bays), has = deck.has, lv = deck.lv, sl = (k) => lv(`side.${k}`), prism = mod('prism'), wl = (p) => (prism ? lv(`way.${deck.way}`) : lv(`way.${p}`)), way = (e) => (prism ? e.el : deck.way);   // with a prism whoever is hit bears the element of the last hit
-  const S = { seed, grade, deck, spared: 0, harm: 0, plate: 0, huge: 0, mirror: mods.includes('mirror') ? TUNE.mirror : 0, arena, hop, mods, habit, kind, lead, river, loot: 0, lost: 0, tired: 1, oy: OY, guard: round ? TUNE.guard : 0, guardAt: 0, breaches: TUNE.breach.filter((v) => hull <= v).length, waves: 0, mute: 0, t: 0, wave: 0, wt: 0, rank: 1, up: 0, xp: 0, need: 1, since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: hull, over: null, pause: null, offer: [], rolls: 1, boss: null, done: 0, kills: 0, taken: [],
+export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, points = 0, cards = [], mods = [], stop = {} } = {}) {
+  ship = ship ? copy(ship) : shipOf(cards, mods);
+  const { hop = 0, arena = 'valley', danger = 1, king: habit = null, kind = null, lead = null } = stop, raid = kind === 'raid', duel = kind === 'duel', last = habit || lead || duel, rush = kind === 'rush', round = kind === 'ring', brood = kind === 'nest', river = !rush && !round && !raid, icy = arena === 'ice', tar = arena === 'swamp', OY = round ? HEART : 40, lava = arena === 'lava', [LX, RX, BT, TP] = round ? [-52, W + 52, -100, LEN + 85] : raid ? [-130, W + 130, 0, LEN] : [0, W, 0, LEN];
+  const R = rng(seed * 7919 + 3), Q = TUNE, map = GROUND[Math.floor(R() * GROUND.length)], deck = makeDeck(ship), mod = deck.mod, has = deck.has, lv = deck.lv, sl = (k) => lv(`side.${k}`), prism = mod('prism'), wl = (p) => (prism ? Math.max(1, lv(`way.${deck.way}`)) : lv(`way.${p}`)), way = (e) => (prism ? e.el : deck.way);   // with a prism whoever is hit bears the element of the last hit
+  const S = { seed, grade, deck, ship, points, added: [], harm: 0, plate: 0, huge: 0, mirror: mod('mirror') ? TUNE.mirror : 0, arena, hop, mods: deck.mods, habit, kind, lead, river, loot: 0, lost: 0, tired: 1, oy: OY, guard: round ? TUNE.guard : 0, guardAt: 0, breaches: TUNE.breach.filter((v) => hull <= v).length, waves: 0, mute: 0, t: 0, wave: 0, wt: 0, rank: 1, up: 0, xp: 0, need: 1, since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: hull, over: null, pause: null, boss: null, done: 0, kills: 0, taken: [],
     hero: { k: 'gun', x: MID, cd: 0.4, atk: 0, n: 0, a: Math.PI / 2 }, sides: [null, null], drones: [], way: null, force: 1, spark: 0, orb: 0, embers: 0, toss: [], charge: 0.45, arm: null, mix: null, ripe: null, ripeT: 0, props: [],
     w: map.w, bridges: (river && !icy ? map.bridges : []).map((x) => ({ x, hp: 3, down: 0 })), grass: (rush || raid || icy ? [] : map.grass).map(([x, y, r]) => ({ x, y, r, dry: 1, t: 0 })),
     stat: { by: {}, lost: {}, react: { blast: 0, steam: 0, shatter: 0, short: 0 }, blows: 0, best: 0, all: 0, re: {} } };
@@ -257,7 +259,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   }
   // the way: what his bullets, rockets and drones carry. n is how much of it, one bullet is 1
   function imbue(e, n, o = {}) {
-    let p = deck.way; const l = p && wl(p), big = KIND[e.k].big; if (!l || e.dead) return; if (prism) p = e.el = WAYS[(S.turn = (S.turn || 0) + 1) % WAYS.length];
+    let p = deck.way || (prism ? 'fire' : null); const l = p && wl(p), big = KIND[e.k].big; if (!l || e.dead) return; if (prism) p = e.el = WAYS[(S.turn = (S.turn || 0) + 1) % WAYS.length];
     if (p === 'fire') { heat(e, (2 + 2 * l) * might(), 1.2, 'way', o); if (l > 1) kindle(e.x, e.y, 14); feed(e, 'fire', 0.04 * n); }
     else if (p === 'ice') { cool(e, [0, 0.24, 0.42, 0.62][l] * n, 'way'); feed(e, 'ice', 0.04 * n); }
     else if (p === 'volt') { if ((S.spark += n) >= [0, 6, 4, 3][l]) { S.spark = 0; const top = has('gold.volt'); chain(e.x, e.y, e, (has('end.net') ? 12 : [0, 3, 5, 6][l]) + (top ? 5 : 0), Q.gun * pw() * [0, 1, 1.4, 2][l], 'way', { tally: o.tally }); } }
@@ -367,11 +369,11 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   const wide = () => [1, 1.3, 1.6, 2][lv('blow.wide')] * (S.t < S.huge ? Q.third : 1), reach2 = () => 86 * (1 + (wide() - 1) * 0.6);
   // the lane goes on past the finger to the edge of the field
   const lane = (x, y) => { const a = point(MID, x, y); return { x: MID + Math.cos(a) * 900, y: OY + Math.sin(a) * 900 }; };
-  function struck(k, x, y) {
+  function struck(k, x, y, cross = S.arm === 'laser' ? lv('blow.cross') : 0) {
     const l = [], put = (e) => { if (up(e)) l.push(e); }, w = wide();
     if (k === 'gun') { const far = lane(x, y); each((e) => { if (beside(e, { x: MID, y: OY }, far) < 16 * w + e.r * 0.6) put(e); }); }
     else if (k === 'rocket') around(x, y, reach2(), put);
-    else if (k === 'laser') { const n = S.arm === 'laser' ? lv('blow.cross') : 0, q = 13 * w; each((e) => { const dx = Math.abs(e.x - x), dy = Math.abs(e.y - y), r = q + e.r * 0.6; if (dy < r || n && dx < r && (n > 1 || dy < 150) || n > 2 && Math.abs(dx - dy) < r * 1.4) put(e); }); }
+    else if (k === 'laser') { const n = cross, q = 13 * w; each((e) => { const dx = Math.abs(e.x - x), dy = Math.abs(e.y - y), r = q + e.r * 0.6; if (dy < r || n && dx < r && (n > 1 || dy < 150) || n > 2 && Math.abs(dx - dy) < r * 1.4) put(e); }); }
     else if (k === 'wave') { const f = front(x, y); each((e) => { const d = hyp(e.x - MID, e.y - OY), a = Math.abs(((Math.atan2(e.y - OY, e.x - MID) - f.a) % TAU + TAU * 1.5) % TAU - TAU / 2); if (d < f.r + e.r * 0.6 && (a < f.half || d < 60)) put(e); }); }
     else if (k === 'saw') { const e = under(x, y); if (e) l.push(e, ...hops(e, 6 + Math.round((w - 1) * 4) + (S.arm === 'saw' && lv('blow.back') > 1 ? 3 : 0), 88 * (1 + (w - 1) * 0.5), new Set([e]))); }
     else if (k === 'rail') { const e = under(x, y); if (e) l.push(e); }
@@ -398,7 +400,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     const more = lv('blow.again'), been = [[x, y]]; if (first) for (let i = 0; i < more; i++) at(0.55 + i * 0.3, () => { const b = thick(70, (e) => (been.some(([u, v]) => hyp(e.x - u, e.y - v) < 80) ? 0.15 : 1), 480); if (b) { been.push([b.x, b.y]); strike(b.x, b.y, o, 0.6, 0); } });
   }
   function blow(x, y, o, q, first) {
-    const k = S.arm, m = might() * (S.mix === 'pure' ? Q.sole : S.mix ? Q.mixed : Q.pure) * q * (S.t < S.huge ? (k === 'rail' ? 2 : 1.25) : 1), d = Q.arm[k] * m, B = brand(), go = { ...o, hit: 1, hard: 1 }, r = reach2(), oil = !(S.t < S.mute) && side('oil') && mine('oil') * answer('oil'); let hits = [], gale = null;
+    const k = S.arm, m = might() * (S.mix === 'pure' ? Q.sole * POWER[lv('second')] : S.mix ? Q.mixed : Q.pure) * q * (S.t < S.huge ? (k === 'rail' ? 2 : 1.25) : 1), d = Q.arm[k] * m, B = brand(), go = { ...o, hit: 1, hard: 1 }, r = reach2(), oil = !(S.t < S.mute) && side('oil') && mine('oil') * answer('oil'); let hits = [], gale = null;
     const fast = ['saw', 'rail', 'swarm'].includes(k), last = (l) => (k === 'saw' ? l.length * 0.045 : k === 'swarm' ? l.length * 0.025 : k === 'wave' ? 0.24 : k === 'gun' ? 0.4 : 0);   // whom these go for is settled at once
     if (fast || k === 'wave') { hits = struck(k, x, y); fling(k, x, y, hits); }
     else if (k === 'grav') { hits = struck(k, x, y); ev('pull', { x, y, from: hits.map((e) => [e.x, e.y]) }); hits.forEach((e, i) => tow(e, x, y, i)); S.core = { x, y, t: S.t + 2.2 }; }
@@ -484,8 +486,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     },
   };
   // the element of his way stays on the ground, in the shape of the blow
-  function trail(x, y, m, o, hits = []) {
-    const n = lv('blow.trail'); if (!n) return; const k = S.arm, t = [0, 3.5, 5.5, 7][n], d = [0, 20, 28, 40][n] * m, r = [0, 34, 44, 52][n], put = (u, v) => lay(clamp(u, LX + 16, RX - 16), clamp(v, BT + 16, TP - 10), r, t, d, k, o, n > 2);
+  function trail(x, y, m, o, hits = [], k = S.arm, n = lv('blow.trail')) {
+    if (!n) return; const t = [0, 3.5, 5.5, 7][n], d = [0, 20, 28, 40][n] * m, r = [0, 34, 44, 52][n], put = (u, v) => lay(clamp(u, LX + 16, RX - 16), clamp(v, BT + 16, TP - 10), r, t, d, k, o, n > 2);
     if (k === 'gun') { const a = point(MID, x, y); for (let i = 0; i < 4; i++) put(MID + Math.cos(a) * (110 + i * 95), OY + Math.sin(a) * (110 + i * 95)); }
     else if (k === 'laser') for (let i = 0; i < 4; i++) put(LX + (RX - LX) * (i + 0.5) / 4, y);
     else if (k === 'wave') { const f = front(x, y); for (const q of [-0.6, 0, 0.6]) put(MID + Math.cos(f.a + q * f.half) * f.r * 0.86, OY + Math.sin(f.a + q * f.half) * f.r * 0.86); }
@@ -493,8 +495,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     else lay(x, y, r * 1.7, t, d * 1.4, k, o, n > 2);
   }
   // the rocket comes apart; under the summit a dozen more fall into the heap
-  function split(x, y, r, m, o, B) {
-    const cut = lv('blow.split'), k = [0, 5, 8, 8][cut]; for (let i = 0; i < k; i++) {
+  function split(x, y, r, m, o, B, cut = lv('blow.split')) {
+    const k = [0, 5, 8, 8][cut]; for (let i = 0; i < k; i++) {
       const a = i * TAU / k + 0.5, X = clamp(x + Math.cos(a) * r * 1.05, LX + 12, RX - 12), Y = clamp(y + Math.sin(a) * r * 0.9, BT + 18, TP - 10); ev('bomblet', { x0: x, y0: y, x: X, y: Y });
       at(0.36 + i * 0.05, () => { blast(X, Y, 52, 62 * m, 'rocket', { ...o, ...B, blow: 1, push: 34 }); if (cut > 2) for (let j = 0; j < 3; j++) { const c = a + (j - 1) * 0.9, U = clamp(X + Math.cos(c) * 62, LX + 12, RX - 12), V = clamp(Y + Math.sin(c) * 54, BT + 18, TP - 10); ev('bomblet', { x0: X, y0: Y, x: U, y: V }); at(0.36, () => blast(U, V, 40, 40 * m, 'rocket', { ...o, ...B, blow: 1, push: 20 })); } });
     }
@@ -504,16 +506,17 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   }
   const sturdy = (l) => l.reduce((a, b) => (!a || b.hp > a.hp ? b : a), null);   // the sturdiest of those struck
   // the second one lives off those the first has struck
-  function second(x, y, hits, spots, direct, o) {
-    const k = S.mix, d = Q.mix[k] * might(), left = hits.filter((e) => !e.dead), go = { ...o, hit: 1, hard: 1 };
-    if (k === 'gun') { const as = [], got = new Map(); for (const [u, v] of spots) { const a = point(MID, u, v); if (as.length < 6 && !as.some((b) => Math.abs(b - a) < 0.08)) as.push(a); } for (const a of as) { ev('trace', { a }); along(MID, a, 9, (e) => { const n = got.get(e) || 0; if (n > 2 || !up(e)) return; got.set(e, n + 1); hurt(e, d, 'gun', go); }); } }
-    else if (k === 'rocket') { const n = Math.min(6, hits.length); blast(x, y, 44 + n * 9, d * (1 + n * 0.28), 'rocket', { ...o, ...brand(), blow: 1, push: 30, big: n > 3 }); }
-    else if (k === 'grav') { ev('pull', { x, y, from: left.map((e) => [e.x, e.y]) }); left.forEach((e, i) => tow(e, x, y, i)); at(0.34, () => clash(left.filter((e) => !e.dead), x, y, d, go)); }
-    else if (k === 'wave') { if (!left.length) return; ev('gust', { x, y, r: hyp(x - MID, y - OY) + 40, a: point(MID, x, y), half: 0.5, hard: 1, thin: 1 }); shove(left, 62); at(0.2, () => ram(left, d, o)); }
-    else if (k === 'rail') { const e = sturdy(left); if (e) { fling(k, x, y, [e], 1); hurt(e, d, 'rail', { ...go, boom: 1 }); } }
-    else if (k === 'saw') { if (!direct) return; const got = new Set(hits), near = hops({ x, y, r: 0 }, 4, 125, got), l = near.length ? near : hops(hits[hits.length - 1], 4, 125, got); if (l.length) { fling(k, x, y, l, 1); l.forEach((e, i) => at(0.06 + i * 0.05, () => { ev('cutby', { x: e.x, y: e.y }); hurt(e, d, 'saw', go); })); } }
-    else if (k === 'swarm') { const l = left.slice(0, 12); if (l.length) { fling(k, x, y, l, 1); at(0.36, () => { for (const e of l) if (!e.dead) { ev('pop1', { x: e.x, y: e.y }); hurt(e, d, 'swarm', { ...go, boom: 1 }); } }); } }
-    else if (direct) { ev('cut', { x, y, thin: 1, w: 1 }); for (const e of struck('laser', x, y)) hurt(e, d, 'laser', go); }
+  function second(x, y, hits, spots, direct, o, again = 0) {
+    const k = S.mix, d = Q.mix[k] * might() * POWER[lv('second')] * (again ? 0.6 : 1), left = hits.filter((e) => !e.dead), go = { ...o, hit: 1, hard: 1 }, br = (p) => lv(`also.${p}`), wd = [1, 1.3, 1.6, 2][br('wide')], q = Q.mixed * POWER[lv('second')] * might() * 0.7;
+    if (!again) { for (let i = 1; i <= br('again'); i++) at(i * 0.3, () => second(x, y, hits, spots, direct, o, 1)); trail(x, y, q, o, hits, k, br('trail')); }
+    if (k === 'gun') { const as = [], got = new Map(), most = 6 + [0, 2, 4, 8][br('burst')], thrice = 2 + (br('burst') > 1 ? 1 : 0); for (const [u, v] of spots) { const a = point(MID, u, v); if (as.length < most && !as.some((b) => Math.abs(b - a) < 0.08)) as.push(a); } for (const a of as) { ev('trace', { a }); along(MID, a, 9 * wd, (e) => { const n = got.get(e) || 0; if (n > thrice || !up(e)) return; got.set(e, n + 1); hurt(e, d, 'gun', go); }); } }
+    else if (k === 'rocket') { const n = Math.min(6, hits.length), r = (44 + n * 9) * wd; blast(x, y, r, d * (1 + n * 0.28), 'rocket', { ...o, ...brand(), blow: 1, push: 30, big: n > 3 || wd > 1.5 }); if (!again) split(x, y, r, q, o, brand(), br('split')); }
+    else if (k === 'grav') { const more = wd > 1 ? S.e.filter((e) => up(e) && !e.dead && !left.includes(e) && hyp(e.x - x, e.y - y) < 86 * wd) : [], all = [...left, ...more], n = br('hole'); ev('pull', { x, y, from: all.map((e) => [e.x, e.y]) }); all.forEach((e, i) => tow(e, x, y, i)); at(0.34, () => { clash(all.filter((e) => !e.dead), x, y, d, go); if (n && !again) pit(x, y, 100 + n * 14, [0, 1.2, 2, 2.6][n]); }); }
+    else if (k === 'wave') { const l = left.filter((e) => !e.dead); if (!l.length) return; const n = br('ram'); ev('gust', { x, y, r: hyp(x - MID, y - OY) + 40, a: point(MID, x, y), half: 0.5 * wd, hard: 1, thin: 1 }); shove(l, 62 * wd); at(0.2, () => ram(l, d * [1, 1.6, 2, 2.5][n], o, n > 1 ? 1 : 0)); }
+    else if (k === 'rail') { const n = 1 + br('shrap'), l = left.filter((e) => !e.dead).sort((a, b) => b.hp - a.hp).slice(0, n); if (l.length) { fling(k, x, y, l, 1); l.forEach((e, i) => hurt(e, d * (i ? 0.6 : 1), 'rail', { ...go, boom: 1 })); } }
+    else if (k === 'saw') { if (!direct) return; const got = new Set(hits), n = 4 + [0, 3, 6, 9][br('back')], near = hops({ x, y, r: 0 }, n, 125 * wd, got), l = near.length ? near : hops(hits[hits.length - 1], n, 125 * wd, got); if (l.length) { fling(k, x, y, l, 1); l.forEach((e, i) => at(0.06 + i * 0.05, () => { ev('cutby', { x: e.x, y: e.y }); hurt(e, d, 'saw', go); })); } }
+    else if (k === 'swarm') { const n = br('flock'), few = left.filter((e) => !e.dead).slice(0, 12), l = n ? [...few, ...few.slice(0, 4 * n)] : few; if (few.length) { fling(k, x, y, few, 1); at(0.36, () => { for (const e of l) if (!e.dead) { ev('pop1', { x: e.x, y: e.y }); hurt(e, d, 'swarm', { ...go, boom: 1 }); } }); } }
+    else if (direct) { ev('cut', { x, y, thin: 1, w: 1, cross: br('cross') }); for (const e of struck('laser', x, y, br('cross'))) hurt(e, d, 'laser', go); }
   }
   // those at the sides answer the blow, each in one way and each on a condition of his own
   function reply(x, y, hits) {
@@ -585,7 +588,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   function cast(h, dt) {
     if ((h.rest -= dt) > 0 || S.t < (h.look || 0)) return; h.look = S.t + 0.25; const [r, f] = WANT[h.k], b = thick(r, f, 440); if (!b) return;
     const v = crowd(b.x, b.y, r, f), dome = S.e.some((e) => e.dome > 0); if (v < (h.rest < -5 ? 2.5 : 6) && !dome) return;
-    h.rest = Q.cast * (CARDS[deck.top]?.side === h.k ? 0.6 : 1); h.atk = 1; ev('cast', { k: h.k, x: b.x, y: b.y, i: h.i }); CAST[h.k](b.x, Math.max(26, b.y + to(b)[1] * pace(b) * 0.3), might() * Q.side, h);
+    h.rest = Q.cast * (GOLD[deck.top?.slice(5)]?.side === h.k ? 0.6 : 1); h.atk = 1; ev('cast', { k: h.k, x: b.x, y: b.y, i: h.i }); CAST[h.k](b.x, Math.max(26, b.y + to(b)[1] * pace(b) * 0.3), might() * Q.side, h);
   }
 
   // ---- what lies and moves on the field
@@ -662,33 +665,31 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     return e.y < (e.k === 'chief' ? 340 : 400) && e.age < 55 ? 0.12 : 1;
   }
 
-  // ---- the cards
+  // ---- the pluses: a level gives one, the player puts it on any module there is; nothing is settled till the ship is closed
   const nest = (n) => { for (let i = S.drones.length; i < n; i++) { S.drones.push({ i, x: NEST[i], cd: 0.5 + i * 0.12, atk: 0, gone: 0, since: S.t }); ev('joined', { x: NEST[i], k: 'drone' }); } };
   const post = (p, i) => { const h = { k: p, i, x: round ? MID + (i ? 60 : -60) : SIDE_X[i], cd: 0.4, rest: 4, atk: 0, n: 0, since: S.t }; S.sides[i] = h; ev('joined', { x: h.x, k: p }); };
-  S.take = (id) => {
-    id = deck.take(id); if (!id) return; S.taken.push(id); weigh(); const c = CARDS[id], l = lv(id), { of, p } = c; S.arm = deck.arm; S.mix = deck.mix; if (of === 'arm' || of === 'mix') { ev('became', { k: p, of }); return; }
-    if (of === 'side') { post(p, deck.bays.indexOf(p)); return; }
-    if (of === 'drone') { nest(l > 1 ? 4 : 2); if (l > 2) { S.way = deck.way; for (const d of S.drones) ev('grown', { x: d.x }); } return; }
-    ev('grown', { x: (of === 'bay' ? S.sides[c.i] : side(c.gold ? c.side : p))?.x ?? MID, k: of, gold: !!c.gold, top: of === 'bay' ? l > 1 : l >= TOP || of === 'end' }); if (c.gold) ev('grown', { x: MID, k: of, gold: true });
+  const flock4 = () => { const n = lv('drone.wing'); if (n) nest(n > 1 ? 4 : 2); if (n > 2) S.way = deck.way; };
+  const grown = (n) => {
+    const m = ship[n], top = !!m.gold || m.lv >= topOf(m.k), i = n === 'side0' ? 0 : n === 'side1' ? 1 : -1; S.taken.push(`${m.k}:${m.gold ? 'gold' : m.lv >= FORK && m.to || m.lv}`); if (m.k === 'wing') { flock4(); if (top) for (const d of S.drones) ev('grown', { x: d.x }); return; }
+    ev('grown', { x: S.sides[i]?.x ?? MID, k: m.k, gold: !!m.gold, top }); if (m.gold) { const h = side(GOLD[deck.top?.slice(5)]?.side); if (h) ev('grown', { x: h.x, k: m.k, gold: true }); }
   };
-  const offer = () => { S.offer = deck.deal(); S.pause = S.offer.length ? 'card' : null; };
-  S.pick = (i) => { const c = S.offer[i]; if (!c) return; S.offer = []; S.pause = null; S.take(c.id); if (c.free && deck.due()) offer(); };
-  S.skip = () => { if (S.pause !== 'card' || S.offer[0]?.free) return false; S.offer = []; S.pause = null; S.spared += Q.skip; ev('loot', { x: MID, y: OY + 60, n: Q.skip }); return true; };   // nothing of use: scrap instead
-  S.full = () => (lv('hero.quick') > 2 ? 2 : 1);   // how many blows can wait
-  S.reroll = () => { if (S.pause !== 'card' || S.rolls <= 0 || S.offer[0]?.free) return false; S.rolls--; S.offer = deck.deal(); return true; };
+  S.plus = (n, to = null) => { if (S.points < 1 || !plus(ship, n, to)) return false; S.points--; S.added.push(n); return true; };
+  S.minus = (n) => { const i = S.added.lastIndexOf(n); if (i < 0 || !minus(ship, n)) return false; S.added.splice(i, 1); S.points++; return true; };
+  S.close = () => { const l = [...new Set(S.added)]; S.added = []; if (S.pause === 'ship') S.pause = null; if (!l.length) return false; deck.read(); weigh(); l.forEach(grown); return true; };
+  S.full = () => 1;   // how many blows can wait
   const breath = () => (S.up < 2 ? 8 : Q.breath);
   // so many cards in this battle, spread over what there is to kill
   const plenty = brood || duel ? Q.crop : waves.reduce((a, w) => a + w.list.reduce((b, g) => b + g.n * KIND[g.k].xp, 0), 0), CARDN = TUNE.cards[hop] || 1; S.need = plenty * 0.7 / (CARDN + 0.4);
-  const more = () => S.up < CARDN && deck.left();
+  const more = () => S.up < CARDN && growing(ship).length > 0;
   S.fill = () => (S.rise ? 1 : more() ? Math.min(1, S.xp / S.need, S.since / breath()) : 1); S.more = more; S.progress = () => (S.wave - 1 + Math.min(1, S.wt / (rush ? Q.leg : 22))) / S.waves;
   function nextWave() {
     S.wave++; S.wt = 0; weigh(); if (S.wave > 1) S.wall = Math.min(100, S.wall + [0, 1, 3, 5][lv('wall.armor')]); const w = waves[S.wave - 1]; S.name = w.name; queue = w.list.map((g) => ({ ...g })); ev('wave!', { name: w.name, n: S.wave });
     const want = (S.wave % 2 ? 2 : 1) - (grade >= 3 ? 1 : 0) + lv('field.keg'), L = S.props.length; for (let i = L; i < Math.min(4 + lv('field.keg'), L + want); i++) { const b = { x: map.bridges[(i + S.wave) % map.bridges.length] }, a = round ? R() * TAU : 0; at(0.5 + i * 0.5, () => (round ? drop(MID + Math.cos(a) * 160, OY + Math.sin(a) * 178) : rush ? drop(50 + R() * 290, 330 + R() * 120) : raid ? drop(50 + R() * 290, ROADS[i % 3] + (R() - 0.5) * 50) : drop(clamp(b.x + (R() - 0.5) * 60, LX + 24, RX - 24), RIVER.y + (R() < 0.6 ? 1 : -1) * (52 + R() * 34)))); }
   }
-  // what was brought along is here already; who he is comes first of all, and which way he goes on at the third stop
-  deck.bays.forEach((p, i) => { if (p) post(p, i); }); for (const c of cards) S.take(c); S.ev.length = 0; S.brought = cards.length; S.rank = Math.max(1, cards.length); if (mod('flood')) for (const b of S.bridges) b.down = 1e9;
+  // what was brought along is here already
+  S.arm = deck.arm; S.mix = deck.mix; deck.bays.forEach((p, i) => { if (p) post(p, i); }); flock4(); S.ev.length = 0; if (mod('flood')) for (const b of S.bridges) b.down = 1e9;
   if (brood) nests.forEach(([x, y], i) => { spawn('nest', x, y, { come: 0.9 + i * 0.25, act: 1.6 + i * 2.2 }); ev('arrive', { how: 'root', k: 'nest', x, y, t: 0.9 + i * 0.25, n: 1 }); });
-  nextWave(); if (deck.due()) offer();
+  nextWave();
   // is there a crowd that the blow would do most to right now: frozen, in oil, or pulled together? the picture lights it up
   function ripen() {
     S.ripe = null; if (S.charge < 1) return; let best = 3.4;
@@ -714,7 +715,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
     if (!mod('blood')) charge(dt / (Q.charge * slow())); extras(dt); if ((S.ripeT -= dt) <= 0) { S.ripeT = 0.2; ripen(); }
     const guard = [S.hero, ...S.sides.filter(Boolean)]; for (const h of guard) h.atk = Math.max(0, h.atk - dt * 4);
     if (!S.rise && !S.done && S.xp >= S.need && S.since >= breath() && more()) { S.rise = 0.4; ev('rank', { n: S.rank + 1 }); }
-    else if (S.rise > 0 && (S.rise -= dt) <= 0) { S.rise = 0; if (!S.done) { S.xp -= S.need; S.since = 0; S.rank++; if (!S.up++) S.need = plenty / (CARDN + 0.4); S.offer = deck.deal(); if (S.offer.length) { S.pause = 'card'; ev('card'); return; } } }
+    else if (S.rise > 0 && (S.rise -= dt) <= 0) { S.rise = 0; if (!S.done) { S.xp -= S.need; S.since = 0; S.rank++; if (!S.up++) S.need = plenty / (CARDN + 0.4); S.points++; S.pause = 'ship'; ev('ship'); return; } }
     while (queue.length && queue[0].at <= S.wt) group(queue.shift());
     // the dome over the beacon takes the first blows, mends when left alone, and once broken comes back whole
     if (round && S.guard < Q.guard) { if (S.guard > 0) { if (S.t - S.guardAt > 4) S.guard = Math.min(Q.guard, S.guard + 4 * dt); } else if (S.t - S.guardAt > Q.regrow) { S.guard = Q.guard; ev('wardon'); each((e) => { if (dist(e) < DOME && up(e)) push(e, 90, -to(e)[0], -to(e)[1]); }); } }
@@ -809,14 +810,17 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, cards = [], mods =
   return S;
 }
 
-// ---- players for the checks. Cards: at hand, or with a plan (golden first, then what goes together). Taps: none, anywhere at once, into the thickest, or when the elements are there
-const whoAmI = (S) => { const c = S.offer[0]; if (c?.of !== 'arm' && c?.of !== 'mix') return false; const l = S.offer.map((o) => o.p), w = (S.want || []).map((k) => l.indexOf(k)).find((i) => i >= 0); S.pick(w ?? S.seed % l.length); return true; };
-const cardAny = (S) => whoAmI(S) || S.pick(Math.floor(S.t * 31 + S.kills + S.seed) % S.offer.length);
-const cardPlan = (S) => { if (whoAmI(S)) return; let b = 0, bv = -1; S.offer.forEach((c, i) => { const r = S.deck.road(c.id), v = c.of === 'way' && c.lv === 1 ? (i === S.seed % 3 ? 1 : 0) : (c.gold ? 50 : 0) + (r ? r.n * 3 : 0) + (c.lv - 1) * 3 + c.fits.length * 2; if (v > bv) { bv = v; b = i; } }); S.pick(b); };
+// ---- players for the checks. Pluses: anywhere, or with a plan. Taps: none, anywhere at once, into the thickest, or when the elements are there
+const fork = (S, n, q) => (q.fork ? q.fork[(S.seed * 7 + n.length + S.kills) % q.fork.length] : null);
+const anyPlus = (S) => { for (let i = 0; S.points > 0; i++) { const l = growing(S.ship); if (!l.length) break; const n = l[Math.floor(S.t * 31 + S.kills + S.seed + i * 7) % l.length]; S.plus(n, fork(S, n, next(S.ship, n))); } S.close(); };
+// the element and the arm first, then who answers them; a summit as soon as it opens
+const WORTH = { way: 9, arm: 8, side0: 6, side1: 5, gun: 5.5, arm2: 4.5, hull: 3, hold: 3 };
+export const bestPlus = (ship) => { let b = null, bv = 0; for (const n of growing(ship)) { const q = next(ship, n), v = q.gold ? 20 : WORTH[n] + (n === 'way' ? 0 : ship[n].lv * 0.4) + (q.fork ? 1.5 : 0); if (v > bv) { bv = v; b = n; } } return b; };
+const planPlus = (S) => { while (S.points > 0) { const n = bestPlus(S.ship); if (!n) break; S.plus(n, fork(S, n, next(S.ship, n))); } S.close(); };
 const spot = (S) => { let b = null, bv = 0; for (const e of S.e) { if (e.dead || e.dig > 0 || e.come > 0 || S.far(e) > 470) continue; let v = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 82) v += p.k === 'nest' ? 7 : KIND[p.k].big ? 4 : p.k === 'goblin' ? 1 : 1.8; v *= 1.3 - 0.6 * S.far(e) / LEN; if (v > bv) { bv = v; b = e; } } return b && { x: b.x, y: b.y - 8, v: bv, far: S.far(b) }; };
 const foil = (S) => { const e = S.kind === 'duel' && S.boss; return e && !e.dead && !(e.come > 0) && e.aim > 0 && e.aim < 1.3 ? e : null; };
 const keg = (S) => { for (const p of S.props) { let n = 0; for (const e of S.e) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 80) n++; if (n >= 4 && S.tap(p.x, p.y)) return true; } return false; };
-const player = (card, tap) => (S) => { if (S.pause === 'card') card(S); else if (!S.over) tap(S); };
+const player = (card, tap) => (S) => { if (S.pause === 'ship') card(S); else if (!S.over) tap(S); };
 const wild = (S) => { if (S.charge >= 1) S.tap(40 + (S.t * 97) % 310, 60 + (S.t * 53) % 330); }, thickest = (S) => { if (S.charge >= 1) { const p = spot(S); if (p) S.tap(p.x, p.y); } };
 // a player with sense for the arms: looks at what a tap would do in every place worth it
 const reckon = (S, x, y) => {
@@ -837,4 +841,4 @@ const reckon = (S, x, y) => {
 };
 export const bestTap = (S) => { const l = S.e.filter((e) => !e.dead && !(e.dig > 0) && !(e.come > 0) && S.far(e) < 480), c = l.map((e) => [e.x, e.y]); for (let i = 0; i < l.length; i++) { const p = l[(i * 7 + 3) % l.length]; c.push([(l[i].x + p.x) / 2, (l[i].y + p.y) / 2]); } let b = null, bv = 0; for (const [x, y] of c) { const v = reckon(S, x, y); if (v > bv) { bv = v; b = [x, y]; } } return b && { x: b[0], y: b[1], v: bv }; };
 const sense = (S) => { if (keg(S) || S.charge < 1) return; const f = foil(S); if (f) { S.tap(f.x, f.y); return; } if (S.kind === 'duel' && S.boss && !S.boss.dead && !(S.boss.soft > 0) && (S.held = (S.held || 0) + 1) % 24) return; const p = bestTap(S); S.waits = (S.waits || 0) + 1; if (p && (p.v > 700 || S.waits > 8)) { S.waits = 0; S.tap(p.x, p.y); } };
-export const PLAYERS = { idle: player(cardAny, () => {}), plan: player(cardPlan, () => {}), wild: player(cardAny, wild), thick: player(cardAny, thickest), mess: player(cardAny, sense), good: player(cardPlan, sense) };
+export const PLAYERS = { idle: player(anyPlus, () => {}), plan: player(planPlus, () => {}), wild: player(anyPlus, wild), thick: player(anyPlus, thickest), mess: player(anyPlus, sense), good: player(planPlus, sense) };

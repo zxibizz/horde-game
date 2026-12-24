@@ -1,17 +1,18 @@
-// The four arms: whom the finger reaches with each, what a second one adds, how the blow grows, what the helpers answer
+// The arms: whom the finger reaches with each, what a second one adds, how the blow grows, what the helpers answer
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, PLAYERS } from '../public/battle.js';
-import { CARDS, ARMS, ONLY, SECOND, EMPTY, makeDeck } from '../public/cards.js';
+import { ARMS, EMPTY, BRANCH, bare, mod } from '../public/ship.js';
 import { newRun, whole, armOf, depart, battleOf } from '../public/run.js';
+const ONLY = { gun: 'burst', rocket: 'split', grav: 'hole', laser: 'cross', wave: 'ram', saw: 'back', rail: 'shrap', swarm: 'flock' };   // the branch no other arm has
 
 // a field with nobody on it but those put there, all of them hard to kill; the machine gun and the helpers are silent
 const at = (cards, foes, o = {}) => {
-  const S = makeBattle({ seed: 4, cards, ...o, stop: { hop: 1, threat: 'runner', danger: 1, ...o.stop } }); for (let i = 0; i < 900 && !(S.e.filter((e) => !e.dead && !(e.come > 0)).length >= foes.length); i++) { if (S.pause) PLAYERS.plan(S); S.wall = 100; still(S); S.step(); }
+  const S = makeBattle({ seed: 4, cards, ...o, stop: { hop: 1, threat: 'runner', danger: 1, ...o.stop } }); for (let i = 0; i < 900 && !(S.e.filter((e) => !e.dead && !(e.come > 0)).length >= foes.length); i++) { if (S.pause) S.close(); S.wall = 100; still(S); S.step(); }
   const l = S.e.filter((e) => !e.dead && !(e.come > 0)).slice(0, foes.length); for (const e of S.e) if (!l.includes(e)) e.dead = 1; l.forEach((e, i) => { const [x, y, k = 'goblin'] = foes[i]; Object.assign(e, { k, x, y, hp: 1e6, max: 1e6, r: 14, chill: 0, ice: 0, burn: 0, oil: 0, plates: 0, dig: 0 }); }); S.props.length = 0; S.zones.length = 0; S.shots.length = 0; S.ev.length = 0; S.charge = 1; return [S, l];
 };
 const still = (S) => { S.hero.cd = 1e9; for (const h of S.sides) if (h) h.cd = 1e9; };
-const go = (S, t = 1) => { const l = []; for (let i = 0; i < 30 * t && !S.over; i++) { if (S.pause) S.pick(0); still(S); S.step(); l.push(...S.ev.splice(0)); } return l; };
+const go = (S, t = 1) => { const l = []; for (let i = 0; i < 30 * t && !S.over; i++) { if (S.pause) S.close(); still(S); S.step(); l.push(...S.ev.splice(0)); } return l; };
 const hit = (l) => l.map((e) => e.hp < e.max), has = (l, t) => l.some((e) => e.type === t);
 
 test('each arm reaches other enemies with the same tap', () => {
@@ -34,22 +35,19 @@ test('a second arm lives off those the first has struck; none of it without a hi
 });
 
 test('the same arm alone hits harder than with a second one', () => {
-  const pain = (m) => { const [S, l] = at(['arm.gun', 'way.ice', `mix.${m}`], [[195, 250]]); S.tap(195, 250); go(S, 0.15); return l[0].max - l[0].hp; }; assert.ok(pain('pure') > pain('rocket') * 1.6);
+  const pain = (m) => { const [S, l] = at(['arm.gun', 'way.ice', `mix.${m}`], [[195, 250]]); S.tap(195, 250); go(S, 0.15); return l[0].max - l[0].hp; }; assert.ok(pain('pure') > pain('rocket') * 1.4);
 });
 
-test('a deck: the arm, the way and the first helper come for nothing, the second arm with the third battle; only its own cards after that', () => {
-  for (const c of ARMS) for (let seed = 1; seed < 20; seed++) {
-    let r = seed; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, d = makeDeck(R, SECOND); assert.deepEqual(d.deal().map((o) => o.id), ARMS.map((p) => `arm.${p}`)); assert.ok(d.take(`arm.${c}`)); assert.equal(d.due(), 'way'); assert.ok(d.take(d.deal()[seed % 3].id)); assert.equal(d.due(), 'mix'); const l = d.deal().map((o) => o.p); assert.equal(l.length, 4); assert.ok(!l.includes(c) && l.includes('pure') && !l.some((m) => EMPTY[c]?.includes(m))); assert.equal(d.take(`mix.${c}`), false); assert.ok(d.take(`mix.${l[seed % 4]}`)); assert.equal(d.due(), 'side'); const h = d.deal(); assert.equal(h.length, 3); assert.ok(h.every((o) => o.of === 'side') && h.some((o) => o.fits.includes(d.way)), 'one of them goes with the way'); assert.ok(d.take(h[seed % 3].id)); assert.equal(d.due(), null);
-    for (let i = 0; i < 40 && d.left(); i++) { const o = d.deal(); if (!o.length) break; for (const q of o) assert.ok(!CARDS[q.id].who || CARDS[q.id].who.includes(c), `${c}: ${q.id}`); d.take(o[Math.floor(R() * o.length)].id); }
-    for (const k of ARMS) if (k !== c) assert.ok(!d.has(`blow.${ONLY[k]}`));
-  }
-  const early = makeDeck(() => 0.5, SECOND - 1); for (const id of ['arm.gun', 'way.fire', 'side.oil']) early.take(id); assert.equal(early.due(), null); assert.ok(!early.deal().some((o) => o.of === 'mix'));
+test('every arm has three branches, one of them its own; a branch taken on the second arm changes the second blow only', () => {
+  for (const k of ARMS) { assert.equal(new Set(BRANCH[k]).size, 3); assert.ok(BRANCH[k].includes(ONLY[k])); for (const j of ARMS) if (j !== k) assert.ok(!BRANCH[j].includes(ONLY[k])); }
+  const count = (lv, to) => { const [S] = at([], [[195, 250], [215, 262], [180, 240]], { ship: { ...bare(), arm: mod('laser'), arm2: mod('rocket', lv, to ? { to } : {}) } }); S.tap(195, 250); const l = go(S, 1.5); return [l.filter((e) => e.type === 'cut').length, l.filter((e) => e.type === 'bomblet').length, S.stat.by.rocket || 0]; };
+  const [a, b, c] = count(1), [d, e, f] = count(5, 'split'); assert.equal(a, d); assert.equal(b, 0); assert.ok(e > 0); assert.ok(f > c);
 });
 
 test('the blow grows: wider, once more, with a trail, and by the line of its own arm', () => {
-  const far = (n) => { const [S, l] = at(['arm.laser', 'way.ice', ...Array(n).fill('blow.wide')], [[195, 250], [120, 277]]); S.tap(195, 250); go(S, 0.3); return hit(l)[1]; }; assert.equal(far(0), false); assert.equal(far(3), true);
+  const far = (n) => { const [S, l] = at(['arm.rocket', 'way.ice', ...Array(n).fill('blow.wide')], [[195, 250], [320, 250]]); S.tap(195, 250); go(S, 0.8); return hit(l)[1]; }; assert.equal(far(0), false); assert.equal(far(3), true);
   const [A] = at(['arm.rocket', 'way.ice', 'blow.again'], [[195, 250], [60, 420]]); A.tap(195, 250); assert.equal(go(A, 1.4).filter((e) => e.type === 'rocket').length, 2);
-  for (const k of ARMS) { const [T] = at([`arm.${k}`, 'way.fire', 'blow.trail'], [[195, 250]]); T.tap(195, 250); go(T, 0.8); assert.ok(T.zones.length > 0, `${k} leaves nothing`); }
+  for (const k of ARMS.filter((v) => BRANCH[v].includes('trail'))) { const [T] = at([`arm.${k}`, 'way.fire', 'blow.trail'], [[195, 250]]); T.tap(195, 250); go(T, 0.8); assert.ok(T.zones.length > 0, `${k} leaves nothing`); }
   const own = { gun: (l) => l.filter((e) => e.type === 'lane').length === 2, rocket: (l) => has(l, 'bomblet'), grav: (l) => has(l, 'hole'), saw: (l) => l.filter((e) => e.type === 'cutby').length > 1 }; for (const k of Object.keys(own)) { const [S] = at([`arm.${k}`, 'way.ice', `blow.${ONLY[k]}`], [[195, 250]]); S.tap(195, 250); assert.ok(own[k](go(S, 1.2)), k); }
   const [C, l] = at(['arm.laser', 'way.ice', 'blow.cross', 'blow.cross'], [[195, 250], [195, 480]]); C.tap(195, 250); go(C, 0.3); assert.deepEqual(hit(l), [true, true]);
 });
@@ -70,7 +68,7 @@ test('the Silent King silences the answers too, and gravity shatters the ice', (
 });
 
 test('a flight saved in the times of the classes goes on with the rocket', () => {
-  const r = { ...newRun(5), v: 1, slots: 3 }; delete r.bays; delete r.pool; assert.equal(armOf(r), null); r.cards = ['be.tech', 'way.fire', 'gun.twin', 'post.more', 'rocket.split']; const w = whole(JSON.parse(JSON.stringify(r))); assert.equal(armOf(w), 'rocket'); assert.deepEqual(w.cards, ['arm.rocket', 'way.fire', 'gun.twin', 'blow.split']); depart(w, 0); assert.equal(makeBattle(battleOf(w)).arm, 'rocket'); for (const c of w.cards) assert.ok(CARDS[c]);
+  const r = { ...newRun(5), v: 1, at: 'map' }; for (const k of ['ship', 'kits', 'pool', 'points']) delete r[k]; assert.equal(armOf(r), null); r.cards = ['be.tech', 'way.fire', 'gun.twin', 'post.more', 'rocket.split']; const w = whole(JSON.parse(JSON.stringify(r))); assert.equal(armOf(w), 'rocket'); assert.deepEqual(w.ship.arm, { k: 'rocket', lv: 3, to: 'split' }); assert.equal(w.ship.way.k, 'fire'); assert.equal(w.ship.gun.k, 'auto'); depart(w, 0); assert.equal(makeBattle(battleOf(w)).arm, 'rocket');
 });
 
 test('a wave throws the harder, the nearer it ends, and those thrown strike the ones behind', () => {

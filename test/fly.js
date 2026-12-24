@@ -1,26 +1,36 @@
-// Whole flights without a screen, for the tests and the balance: who = { fight: one of PLAYERS, wise: chooses with sense in the dock and on the map }
-import { makeBattle, PLAYERS } from '../public/battle.js';
-import { newRun, depart, battleOf, deckOf, finish, buy, fix, leave, price, mendable, rivals, widen, MODS, TYPE, SPARE, HOPS, MORE } from '../public/run.js';
-export function fight(run, who, till = 30 * 400) { const S = makeBattle(battleOf(run)); S.want = run.want; let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); S.ev.length = 0; } return S; }
-// what is of use to anyone, the best first; the others ask for a build of their own
-const LIKES = ['pull', 'echo', 'prism', 'near', 'close', 'plate', 'keg', 'blood', 'third', 'mirror', 'kill', 'flak', 'sway'];
-// both mend alike; who is not wise buys whatever he can pay for, into whatever place
-export function shop(run, wise, R) {
-  const cost = (k, out) => price(run, k) - (out ? Math.floor(MODS[out] / 3) : 0); while (run.hull < 60 && mendable(run) && fix(run));
-  if (!wise) { for (let i = 0; i < 3; i++) { const l = run.shop.mods.filter((k) => price(run, k) <= run.scrap); if (!l.length || R() < 0.3) break; const k = l[Math.floor(R() * l.length)], q = rivals(run, k); buy(run, k, q.length ? q[Math.floor(R() * q.length)] : null); } }
-  else for (let i = 0; i < 6; i++) {
-    const D = deckOf(run), rank = (k) => { const n = LIKES.indexOf(k); return n < 0 ? 99 : n; }, l = [];
-    for (const k of run.shop.mods) { const q = rivals(run, k); if (TYPE[k] === 'side') { const out = q.length ? q.reduce((a, b) => (D.suits(a, b).length <= D.suits(b, a).length ? a : b)) : null; if (D.suits(k, out).length > (out ? D.suits(out).length + 1 : 0)) l.push([20, k, out]); } else if (rank(k) < 99) { const out = q.length ? q.reduce((a, b) => (rank(a) > rank(b) ? a : b)) : null; if (!out || rank(k) < rank(out) - 2) l.push([rank(k) + (out ? 10 : 0), k, out]); } }
-    const can = l.filter(([, k, out]) => cost(k, out) <= run.scrap).sort((a, b) => a[0] - b[0]); if (!can.length || !buy(run, can[0][1], can[0][2])) break;
-  }
-  if (wise && run.scrap > SPARE + 25) widen(run); while (run.hull < 95 && mendable(run) && fix(run));
+// Whole flights without a screen, for the tests and the balance: who = { fight: one of PLAYERS, wise: chooses with sense in the dock and on the map,
+// grow: where the pluses go — null: as that player does, 'arm': all into the first arm while it can grow, 'even': to whoever has the least }
+import { makeBattle, PLAYERS, bestPlus } from '../public/battle.js';
+import { newRun, choose, depart, battleOf, finish, buy, places, plusAt, plusCost, canPlus, fix, leave, mendable, HOPS, MORE } from '../public/run.js';
+import { NESTS, TYPE, topOf, next, growing, suits, copy, EMPTY } from '../public/ship.js';
+const LEAN = { arm: (s) => (growing(s).includes('arm') ? 'arm' : bestPlus(s)), even: (s) => growing(s).sort((a, b) => s[a].lv - s[b].lv)[0] };
+const branch = (s, n, r) => { const q = next(s, n); return q?.fork ? q.fork[r % q.fork.length] : null; };
+export function fight(run, who, grow = null, till = 30 * 400) {
+  const S = makeBattle(battleOf(run)); let i = 0;
+  for (; i < till && !S.over; i++) { if (S.pause && grow) { while (S.points > 0) { const n = LEAN[grow](S.ship); if (!n || !S.plus(n, branch(S.ship, n, run.seed + S.kills))) break; } S.close(); } else if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); S.ev.length = 0; } return S;
 }
-export function fly(seed, grade, { fight: who = 'good', wise = true, mods = null, want: to = undefined } = {}) {
-  const run = newRun(seed, grade), times = [], hulls = [], lost = [], got = []; let r = seed * 77 + 5; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647;
-  if (mods) run.mods = [...mods];
-  for (let i = 0; i < HOPS + MORE && !['won', 'lost'].includes(run.at); i++) {
-    if (run.at === 'map') { const want = to || (run.hull < 45 ? 1 : run.hull > 90 && run.mods.length > 2 ? 3 : 2); let b = 0; if (to || wise && to !== null) run.stops.forEach((s, j) => { if (Math.abs(s.danger - want) < Math.abs(run.stops[b].danger - want)) b = j; }); else b = Math.floor(R() * run.stops.length); depart(run, b); }
-    const had = run.scrap, S = fight(run, who); times.push(Math.round(S.t)); lost.push([run.stop.kind || run.stop.lead || (run.stop.threat === 'boss' ? 'king' : 'plain'), Math.round(S.stat.lost), Math.round(run.hull - S.wall)]); if (!S.over) throw new Error(`battle ${run.hop} of flight ${seed} does not end`); finish(run, S); hulls.push(run.hull); got.push([lost.at(-1)[0], run.stop.danger, run.scrap - had]); if (run.at === 'dock') { shop(run, wise, R); leave(run); }
+// how much a ship is worth to one who thinks: what stands where, how far it has gone, who goes well with whom
+const W = { arm: 10, arm2: 6, way: 9, gun: 6, side0: 6, side1: 6, hull: 4, hold: 3 };
+export const worthOf = (ship) => NESTS.reduce((a, n) => { const m = ship[n]; if (!m) return a; const dull = n === 'arm2' && EMPTY[ship.arm.k]?.includes(m.k); return a + (dull ? 1 : W[n] * (1 + (topOf(m.k) > 3 ? 0.3 : 0.45) * (m.lv - 1)) + (m.trait ? 3 : 0) + (m.gold ? 6 : 0) + (['side', 'way'].includes(TYPE[m.k]) ? suits(ship, m.k).length : 0)); }, 0);
+// both mend alike; who is not wise buys whatever he can pay for, into whatever place, if only it has gone no less far than what stands there
+export function shop(run, wise, R, grow = null) {
+  while (run.hull < 60 && mendable(run) && fix(run));
+  if (!wise) {
+    for (let i = 0; i < 4; i++) { const l = []; run.shop.goods.forEach((m, j) => places(run, m).forEach((p) => { if (p.pay <= run.scrap && !p.nest.startsWith('bag') && (!p.out || p.out.lv <= m.lv)) l.push([j, p.nest]); })); if (canPlus(run)) for (const n of growing(run.ship)) l.push(['plus', n]); if (!l.length || R() < 0.25) break; const [j, n] = l[Math.floor(R() * l.length)]; if (j === 'plus') plusAt(run, n, branch(run.ship, n, Math.floor(R() * 9))); else { if (run.ship[n]) run.swaps = (run.swaps || 0) + 1; buy(run, j, n); run.bought = (run.bought || 0) + 1; } }
+  } else for (let i = 0; i < 12; i++) {
+    const now = worthOf(run.ship); let best = null, bv = 0.12; const put = (v, pay, f) => { const q = v / Math.max(4, pay + 3); if (v > 1 && q > bv) { bv = q; best = f; } };
+    run.shop.goods.forEach((m, j) => places(run, m).forEach((p) => { if (p.pay > run.scrap || p.nest.startsWith('bag')) return; const s = copy(run.ship); s[p.nest] = m; put(worthOf(s) - now, p.pay, () => { if (p.out) run.swaps = (run.swaps || 0) + 1; run.bought = (run.bought || 0) + 1; return buy(run, j, p.nest); }); }));
+    if (canPlus(run)) { const n = grow ? LEAN[grow](run.ship) : bestPlus(run.ship); if (n) { const s = copy(run.ship); if (s[n].lv < topOf(s[n].k)) s[n].lv++; put(grow ? 9 : Math.max(1.1, worthOf(s) - now), plusCost(run), () => plusAt(run, n, branch(run.ship, n, run.seed + run.hop))); } }
+    if (!best || !best()) break;
   }
-  return { run, times, hulls, lost, got };
+  while (run.hull < 95 && mendable(run) && fix(run));
+}
+export function fly(seed, grade, { fight: who = 'good', wise = true, grow = null, kit = null, set = null, want: to = undefined } = {}) {
+  const run = newRun(seed, grade), times = [], hulls = [], lost = [], got = [], ups = []; let r = seed * 77 + 5; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647;
+  choose(run, kit ?? Math.floor(R() * 3)); if (set) set(run);
+  for (let i = 0; i < HOPS + MORE && !['won', 'lost'].includes(run.at); i++) {
+    if (run.at === 'map') { const want = to || (run.hull < 45 ? 1 : run.hull > 90 && run.hop > 2 ? 3 : 2); let b = 0; if (to || wise && to !== null) run.stops.forEach((s, j) => { if (Math.abs(s.danger - want) < Math.abs(run.stops[b].danger - want)) b = j; }); else b = Math.floor(R() * run.stops.length); depart(run, b); }
+    const had = run.scrap, S = fight(run, who, grow); times.push(Math.round(S.t)); ups.push(S.up); lost.push([run.stop.kind || run.stop.lead || (run.stop.threat === 'boss' ? 'king' : 'plain'), Math.round(S.stat.lost ? Object.values(S.stat.lost).reduce((a, b) => a + b, 0) : 0), Math.round(run.hull - S.wall)]); if (!S.over) throw new Error(`battle ${run.hop} of flight ${seed} does not end`); finish(run, S); hulls.push(run.hull); got.push([lost.at(-1)[0], run.stop.danger, run.scrap - had]); if (run.at === 'dock') { shop(run, wise, R, grow); leave(run); }
+  }
+  return { run, times, hulls, lost, got, ups };
 }

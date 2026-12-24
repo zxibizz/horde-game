@@ -10,7 +10,7 @@ import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-const TYPES = new Set(['start', 'battle', 'dock', 'end', 'far', 'quit']), BODY = 256 * 1024, BATCH = 100, PER_MIN = 600, DAY_CAP = 50 * 1024 * 1024;
+const TYPES = new Set(['start', 'kit', 'battle', 'dock', 'end', 'far', 'quit']), BODY = 256 * 1024, BATCH = 100, PER_MIN = 600, DAY_CAP = 50 * 1024 * 1024;
 const day = () => new Date().toISOString().slice(0, 10), str = (v) => typeof v === 'string' && v.length > 0 && v.length <= 64;
 const good = (r) => r && typeof r === 'object' && !Array.isArray(r) && r.v === 1 && TYPES.has(r.type) && str(r.id) && str(r.dev) && str(r.k) && Number.isInteger(r.grade) && r.grade > 0 && r.grade < 100 && Number.isInteger(r.hop) && r.hop >= 0 && r.hop < 100;
 const same = (a, b) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
