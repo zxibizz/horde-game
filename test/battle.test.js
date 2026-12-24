@@ -114,6 +114,15 @@ test('the ship is not lost at one stroke: twice it throws everybody back', () =>
   assert.equal(count({}, true), 2, 'mending does not load it again'); assert.equal(count({ hull: 50 }), 1); assert.equal(count({ hull: 20 }), 0);
 });
 
+test('a wagon sheds one scrap with every plate; when it goes down it gives the rest, when it gets away it keeps only what is left', () => {
+  let shed = 0, part = 0;
+  for (let seed = 1; seed < 5; seed++) {
+    const S = odd('raid', { seed }), seen = run(S, 'good'), loot = seen.filter((e) => e.type === 'loot'), plates = seen.filter((e) => e.type === 'plate' && KIND[e.k].loot);
+    assert.deepEqual(loot.filter((e) => !e.all).map((e) => e.n), plates.map(() => 1)); shed += plates.length;
+    for (const e of loot) if (e.all) assert.ok(e.n > 0 && e.n <= e.all); part += loot.filter((e) => e.all && e.n < e.all).length; assert.equal(S.loot + S.lost, HAUL);
+  }
+  assert.ok(shed > 3 && part > 0, `${shed} ${part}`);
+});
 test('a raid cannot be lost, but whoever only looks on gets nothing; every wagon is either taken or gone', () => {
   for (let seed = 1; seed <= 4; seed++) {
     const S = odd('raid', { seed }), seen = run(S, 'good'), sum = (t) => seen.filter((e) => e.type === t).reduce((n, e) => n + e.n, 0);

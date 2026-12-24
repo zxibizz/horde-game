@@ -27,10 +27,10 @@ export const KIND = {
   nest: { hp: 2030, v: 0, r: 34, dps: 0, xp: 7, big: 1, still: 1 },
   rock: { hp: 52, v: 62, r: 18, dps: 0, xp: 0.5, bomb: 3, air: 1, rock: 1 },
   boulder: { hp: 230, v: 40, r: 34, dps: 0, xp: 2, bomb: 7, air: 1, big: 1, rock: 1 },
-  // the convoy of a raid: loot is the scrap got for each. They only drive
+  // the convoy of a raid: loot is the scrap got for each, one of it with every plate knocked off, the rest with the wagon. They only drive
   cart: { hp: 150, v: 47, r: 17, dps: 0, xp: 3, loot: 1 },
-  hauler: { hp: 1150, v: 31, r: 30, dps: 0, xp: 8, big: 1, loot: 2, plates: 1 },
-  vault: { hp: 3300, v: 23, r: 40, dps: 0, xp: 12, big: 1, loot: 5, plates: 3 },
+  hauler: { hp: 420, v: 31, r: 30, dps: 0, xp: 8, big: 1, loot: 2, plates: 1 },
+  vault: { hp: 1400, v: 23, r: 40, dps: 0, xp: 12, big: 1, loot: 5, plates: 3 },
   ace: { hp: 3600, v: 0, r: 34, dps: 0, xp: 0, big: 1, lead: 1, air: 1 },
   // the two who end the first acts of a flight: with either of them dead the battle is won
   chief: { hp: 2900, v: 15, r: 30, dps: 14, xp: 0, big: 1, lead: 1, aura: 130 },
@@ -130,6 +130,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   // how far he is from what he goes for, and which way it lies
   const dist = (e) => (round ? hyp(e.x - MID, e.y - OY) : e.y), reach = (e) => e.k === 'nest' || raid || dist(e) <= FAR, to = (e) => { if (!round) return [0, -1]; const d = dist(e) || 1; return [(MID - e.x) / d, (OY - e.y) / d]; }; S.far = dist; S.box = { l: LX, r: RX, b: BT, t: TP };
   const point = (x0, x, y) => Math.atan2(round ? y - OY : Math.max(20, y - OY), x - x0);
+  const left = (e) => KIND[e.k].loot - (e.spilt || 0), drops = (e, n, all = 0) => { e.spilt = (e.spilt || 0) + n; S.loot += n; ev('loot', { x: e.x, y: e.y, n, all }); };   // the scrap still on a wagon; all: it is down, and so much was on it
   const up = (e) => !(e.dig > 0) && !(e.come > 0) && !(raid && (e.x < 4 || e.x > W - 4)), weight = (e) => (KIND[e.k].boss || KIND[e.k].lead || e.k === 'nest' ? 6 : KIND[e.k].rock ? 1.5 : e.k === 'cart' ? 5 : KIND[e.k].loot ? 7 : KIND[e.k].big ? 4 : e.k === 'goblin' ? 1 : 1.8);
   const inRiver = (e) => river && !KIND[e.k].air && !KIND[e.k].big && up(e) && !(e.fly > 0) && Math.abs(e.y - RIVER.y) < RIVER.h && !S.bridges.some((b) => !b.down && Math.abs(b.x - e.x) < S.w + 3);
   S.inRiver = inRiver;
@@ -173,10 +174,10 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     const real = Math.min(d, e.hp); e.hp -= d; if (!o.soft) e.hit = 1; S.stat.by[src] = (S.stat.by[src] || 0) + real; S.stat.all += real; if (e.k === 'ace') { if (!S.done) S.xp += real / e.max * Q.crop; if (e.aim > 0 && o.act && ARMS.includes(src)) { e.aim = 0; e.act = 1; e.soft = Q.foil; e.stagger = 2.2; ev('open', { x: e.x, y: e.y }); ev('foiled', { x: e.x, y: e.y }); } } if (o.re) S.stat.re[o.re] = (S.stat.re[o.re] || 0) + real * (o.part || 1);
     e.sum = (e.sum || 0) + d; e.sumAct ||= o.act || o.react; if (!(e.sumT > 0)) e.sumT = 0.35;
     if (e.hp > 0) {   // a big one does not fly: pieces of his armour do
-      if (e.plates > 0 && e.hp < e.max * e.plates / (KIND[e.k].plates + 1)) { e.plates--; if (!KIND[e.k].boss) e.stun = Math.max(e.stun, 0.55); ev('plate', { x: e.x, y: e.y, k: e.k, n: e.plates }); }
+      if (e.plates > 0 && e.hp < e.max * e.plates / (KIND[e.k].plates + 1)) { e.plates--; if (!KIND[e.k].boss) e.stun = Math.max(e.stun, 0.55); ev('plate', { x: e.x, y: e.y, k: e.k, n: e.plates }); if (KIND[e.k].loot) drops(e, 1); }
       if (way(e) === 'anti' && src !== 'field') unmake(e, o); return;
     }
-    e.dead = 0.001; S.kills++; if (!S.done) S.xp += e.called ? 0 : KIND[e.k].xp; if (KIND[e.k].loot) { S.loot += KIND[e.k].loot; ev('loot', { x: e.x, y: e.y, n: KIND[e.k].loot }); }
+    e.dead = 0.001; S.kills++; if (!S.done) S.xp += e.called ? 0 : KIND[e.k].xp; if (KIND[e.k].loot) drops(e, left(e), KIND[e.k].loot);
     if (mod('close') && dist(e) < 125) { S.wall = Math.min(100, S.wall + 1); ev('mended', { x: e.x }); } if (mod('blood')) charge(1 / 13 / slow());
     if (mod('flak') && KIND[e.k].air && !S.done) { const b = thick(70, undefined, 480), X = b ? b.x : e.x, Y = b ? b.y : e.y; ev('bomblet', { x0: e.x, y0: e.y, x: X, y: Y }); at(0.36, () => { if (!S.done) blast(X, Y, 74, Q.flak * might(), 'gun', { push: 30, big: 1, react: 1, ...brand() }); }); }
     if (o.tally) { const T = o.tally; S.stat.best = Math.max(S.stat.best, ++T.n); if (mod('kill') && T.tap && !T.paid && T.n >= Q.kill) { T.paid = 1; if (!T.again) { S.freed = 1; ev('execute', { x: MID }); charge(1); } } }
@@ -781,7 +782,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     if (K.still) return; if (e.k === 'ace') { ace(e, dt); return; } if (K.lead) v *= leader(e, dt);
     if (raid) {   // by and away; those who walk along keep the pace of the wagons
       if (!K.loot) v *= 34 / K.v; e.x += e.way * v * dt; e.y = clamp(e.y + clamp(e.lane - e.y, -34 * dt, 34 * dt), 50, 440); e.mv = v / K.v; e.ph += dt * 7 * Math.min(2.2, e.mv + 0.1) * Math.sqrt(K.v / 33);
-      if ((e.x - MID) * e.way > MID + K.r + 6) { e.dead = 0.001; if (!S.done) S.xp += K.xp * 0.6; if (K.loot) { S.lost += K.loot; ev('fled', { x: MID + e.way * (MID - 30), y: e.y, n: K.loot }); } } return;
+      if ((e.x - MID) * e.way > MID + K.r + 6) { e.dead = 0.001; if (!S.done) S.xp += K.xp * 0.6; if (K.loot) { S.lost += left(e); ev('fled', { x: MID + e.way * (MID - 30), y: e.y, n: left(e) }); } } return;
     }
     if (e.dig > 0) { const [ux, uy] = to(e); e.x += ux * 62 * dt; e.y += uy * 62 * dt; e.ph += dt * 8; e.mv = 1; if (dist(e) < (round ? 125 : 128)) { e.dig = 0; e.stun = 0.5; ev('emerge', { x: e.x, y: e.y }); } return; }
     if (e.k === 'hive') { e.act -= dt; if (e.act <= 3.6 && (round ? dist(e) < 300 : e.y < 470)) { e.act = 7.4; ev('spawned', { x: e.x, y: e.y }); for (let i = 0; i < 3; i++) spawn('goblin', e.x + (i - 1) * 32, e.y - 16, { called: 1, how: 'ship', come: 0.5, hp: 30 * tough(), max: 30 * tough() }); } if ((round ? dist(e) < 230 : e.y < 450) && e.age < 26) v *= 0.05; }
