@@ -17,7 +17,7 @@ const copter = (g, f, under, mad) => turn(g, 0, -20, 0, () => {
   both(g, E(0, 0, 14, 11.5), f, K, 2.6, 1.2); both(g, E(0, 0, 8, 6.8), '#fff', K, 2, 0); flat(g, E(0, 1, 3.8), '#1b8fd0'); flat(g, E(0, 1, 2), K); flat(g, E(-1.5, -1, 1.2), '#fff'); if (mad) line(g, 'M-10 -9 L-1 -5 M10 -9 L1 -5', K, 3);
 });
 // what each way paints: the suit, the barrels, the glow
-export const TINT = { fire: ['#f0803c', '#ffb066', '#ff5a2c'], ice: ['#58b4f0', '#c9f1ff', '#4f9fe0'], volt: ['#9a80ee', '#fff08a', '#8f7bf0'] };
+export const TINT = { fire: ['#f0803c', '#ffb066', '#ff5a2c'], ice: ['#58b4f0', '#c9f1ff', '#4f9fe0'], volt: ['#9a80ee', '#fff08a', '#8f7bf0'], orbit: ['#f0b429', '#fff3b0', '#ffd34d'], toss: ['#2fb6a8', '#c8fff2', '#5fe0d0'], anti: ['#4b2a78', '#ff8cf0', '#ff3fd2'] };
 // the barrels turn on their own: what the cards of the gun have made of it is seen here. o: el (the way) and the levels of
 // twin, spin, pierce, boom, bounce, crit; gold, hot
 export function gat(g, o = {}) {
@@ -25,16 +25,18 @@ export function gat(g, o = {}) {
   if (o.hot) for (const x of xs) line(g, `M${x} -20 V${-L}`, 'rgba(255,120,40,.4)', 13);
   for (const x of xs) { line(g, `M${x} -12 V${-L}`, K, 7.4); line(g, `M${x} -14 V${-L + 1}`, bar, 3.4); }
   const w = -xs[0] + 6; both(g, B(-w, -L + 6, w * 2, 8, 3), o.boom ? O : '#5d6f9c', K, 2.4); both(g, B(-w, -38, w * 2, 7, 3), '#5d6f9c', K, 2.3); if (o.boom) for (const x of xs) flat(g, E(x, -L - 1, 2 + +o.boom), O);
-  both(g, B(-14, -21, 28, 36, 8), f, K, 2.8, 1.3); both(g, E(0, -1, 8), o.el === 'volt' ? V : o.pierce || o.el === 'ice' ? C : R, K, 2.3); flat(g, E(-2.4, -3.4, 2.4), 'rgba(255,255,255,.8)'); if (o.bounce) both(g, star(0, -1, 6, 5), '#fff', K, 1.4, 0); if (o.crit) { line(g, E(0, -46, 6.5), R, 3); line(g, 'M0 -55 V-37 M-9 -46 H9', R, 2.2); } both(g, B(12, -8, 11, 17, 3), G, K, 2.2); line(g, 'M15 -4 h5 M15 1 h5 M15 6 h5', Y1, 2);
+  both(g, B(-14, -21, 28, 36, 8), f, K, 2.8, 1.3); both(g, E(0, -1, 8), o.el === 'volt' ? V : o.el === 'orbit' ? Y1 : o.el === 'toss' ? '#5fe0d0' : o.el === 'anti' ? '#ff3fd2' : o.pierce || o.el === 'ice' ? C : R, K, 2.3); flat(g, E(-2.4, -3.4, 2.4), 'rgba(255,255,255,.8)'); if (o.bounce) both(g, star(0, -1, 6, 5), '#fff', K, 1.4, 0); if (o.crit) { line(g, E(0, -46, 6.5), R, 3); line(g, 'M0 -55 V-37 M-9 -46 H9', R, 2.2); } both(g, B(12, -8, 11, 17, 3), G, K, 2.2); line(g, 'M15 -4 h5 M15 1 h5 M15 6 h5', Y1, 2);
 }
 // the foot the machines share; gold at the third level
 const base = (g, big) => { both(g, B(-24, -9, 48, 11, 5), big ? Y1 : '#5d6f9c', K, 2.6); for (const x of [-15, -5, 5, 15]) flat(g, E(x, -3.4, 2.4), K); };
+// a drop of antimatter: black, in a bright rim; a pillar of light; one thrown head over heels
+const drop = (g, x, y, r) => { flat(g, star(x, y, r * 1.75, 9, 0.68), K); flat(g, star(x, y, r * 1.5, 9, 0.68), '#ff3fd2'); flat(g, E(x, y, r * 1.06), '#fff'); flat(g, E(x, y, r * 0.84), '#1c0a33'); flat(g, E(x - r * 0.3, y - r * 0.32, r * 0.2), '#ff9df2'); };
 export const MEN = {
   // o.el: the way paints his suit, at its third level (o.top) it burns on his back; o.quick: a second tank; o.pod: so many rockets are ready; o.nuke: big ones
   // o.arm: what he carries when the blow is ready
   gun(g, o = {}) {
     const T = TINT[o.el], f = T ? T[0] : '#7d98c9'; turn(g, 0, 0, 0, () => {
-      if (o.top) for (const [x, y, r, k] of [[-31, -46, -0.5, 1], [-20, -62, -0.2, 1.25], [24, -52, 0.5, 1]]) turn(g, x, y, r, () => (o.el === 'fire' ? fire(g, 19, 36, x) : o.el === 'ice' ? both(g, P('M0 -34 L8 -10 L4 4 H-4 L-8 -10Z'), ICE, K, 2.3) : both(g, P('M4 -34 L-9 -12 H-1 L-4 4 L11 -17 H2Z'), Y1, K, 2.2)), k);
+      if (o.top) for (const [x, y, r, k] of [[-31, -46, -0.5, 1], [-20, -62, -0.2, 1.25], [24, -52, 0.5, 1]]) turn(g, x, y, r, () => (o.el === 'fire' ? fire(g, 19, 36, x) : o.el === 'ice' ? both(g, P('M0 -34 L8 -10 L4 4 H-4 L-8 -10Z'), ICE, K, 2.3) : o.el === 'orbit' ? both(g, star(0, -14, 13, 5, 0.46), Y1, K, 2.3) : o.el === 'toss' ? both(g, P('M0 -34 L12 -18 H5 V2 H-5 V-18 H-12Z'), '#5fe0d0', K, 2.3) : o.el === 'anti' ? drop(g, 0, -14, 9) : both(g, P('M4 -34 L-9 -12 H-1 L-4 4 L11 -17 H2Z'), Y1, K, 2.2)), k);
       if (o.pod && o.arm && o.arm !== 'rocket') { turn(g, -26, -74, -0.16, () => ICON[o.arm](g), o.pod > 1 ? 1.15 : 0.95); both(g, B(-37, -58, 22, 16, 5), '#5d6f9c', K, 2.6); } else if (o.pod) turn(g, -25, -54, -0.24, () => { for (const x of o.pod > 1 ? [-8, 8] : [0]) turn(g, x, -28, 0, () => rocketShape(g, o.nuke ? O : R), (o.nuke ? 1.1 + 0.15 * o.nuke : 1.1) * (o.pod > 1 ? 0.8 : 1)); both(g, B(-12, -20, 24, 34, 6), '#5d6f9c', K, 2.6); line(g, 'M-7 -8 h14', Y1, 3.4); });
       if (o.quick) both(g, B(12, -58, 13, 26, 6), O, K, 2.5); both(g, B(-25, -50, 18, 31, 7), f, K, 2.6, 1.2); line(g, 'M-21 -40 h9', C, 3);
       for (const s of [-1, 1]) { limb(g, `M${s * 6} -20 L${s * 10} -8`, WH, 7); both(g, P(`M${s * 10 - 10} 1 V-7 Q${s * 10} -14 ${s * 10 + 11} -6 V1Z`), f, K, 2.4); }
@@ -48,6 +50,7 @@ export const MEN = {
   coil(g, big) { both(g, B(-21, -10, 42, 12, 4), '#5d6f9c', K, 2.5); line(g, 'M0 -10 V-64', K, 10); for (let i = 0; i < 5; i++) both(g, E(0, -17 - i * 9.4, 19 - i * 2.2, 6.4), big ? Y1 : '#e08a4a', K, 2.3); both(g, E(0, -74, 15), '#8f7bf0', K, 2.8, 1.5); turn(g, 0, -74, 0, () => bolt(g, 0.55)); },
   drone: (g) => copter(g, '#c3d0ea', () => { limb(g, 'M0 8 V17', '#d6deee', 3.4); }), dfire: (g) => copter(g, O, () => { turn(g, 0, 10, PI, () => fire(g, 12, 19, 0)); }),
   dice: (g) => copter(g, '#6cc2f5', () => both(g, P('M-6 8 H6 L0 24Z'), ICE, K, 2)), dvolt: (g) => copter(g, '#a58cf0', () => turn(g, 0, 16, 0, () => bolt(g, 0.5))),
+  dorbit: (g) => copter(g, '#f0b429', () => both(g, star(0, 16, 9, 5, 0.46), '#fff3b0', K, 2)), dtoss: (g) => copter(g, '#2fb6a8', () => both(g, P('M0 26 L8 15 H3 V8 H-3 V15 H-8Z'), '#c8fff2', K, 2)), danti: (g) => copter(g, '#6a45a0', () => drop(g, 0, 16, 7)),
   // a tank of fuel with a mortar that throws canisters
   oil(g, big) { base(g, big); both(g, B(-20, -42, 40, 34, 11), '#8f63c9', K, 2.9, 1.5); both(g, B(-13, -35, 15, 20, 5), '#d8f7ff', K, 2.2, 0); flat(g, P('M-12 -25 Q-6 -29 1 -25 V-19 Q1 -16 -2 -16 H-9 Q-12 -16 -12 -19Z'), '#5a3f9c'); both(g, P('M11 -37 q8 9 3 16 q-9 2 -8 -6 q0 -4 5 -10Z'), Y1, K, 1.8, 0); line(g, 'M-17 -42 Q-28 -56 -12 -60', K, 7); line(g, 'M-17 -42 Q-28 -56 -12 -60', big ? Y1 : '#7d98c9', 3); turn(g, 3, -44, 0.36, () => { both(g, B(-11, -38, 22, 40, 5), '#7d98c9', K, 2.8, 1.4); both(g, B(-14, -43, 28, 10, 4), big ? Y1 : '#5d6f9c', K, 2.6); both(g, E(0, -46, 9, 7), '#8f63c9', K, 2.3); }); },
   // a cannon of cold: a frosted barrel, a coil and a flask of the blue
@@ -79,8 +82,11 @@ export const ICON = {
   disc, saw: (g) => disc(g, 20), wave: (g) => gust(g, 0.88), rail(g) { slug(g, 'M-15 17 L13 -13', 7); flat(g, star(13, -13, 12, 8, 0.4), '#fff'); }, swarm(g) { for (const [x, y] of [[-12, 6], [1, -6], [13, 7]]) at(g, x, y, missile, 0.62, 0.4); },
   gun(g) { for (const [x, y] of [[-10, 3], [0, -2], [10, 3]]) at(g, x, y, bullet, 0.86); }, rocket0: missile, rocket: (g) => at(g, 0, 0, missile, 1.05, 0.5),
   grav: (g) => well(g, 19), laser(g) { ray(g, 'M-20 0 H20', 7); flat(g, star(0, 0, 11, 8, 0.4), '#fff'); }, mix: (g) => { both(g, star(0, 1, 20), Y1, K, 2.6, 1.2); },
-  frost: (g) => flake(g, 18), coil: (g) => bolt(g), oil: blot, void: hol, pylon: (g) => beam(g), turret: (g) => at(g, 0, 16, (q) => turret(q, 0.3), 0.92), fire: (g) => flame(g), ice, volt: (g) => bolt(g), drone: (g) => at(g, 0, 15, MEN.drone, 0.9), field: (g) => at(g, 0, 15, keg, 0.98), hero: (g) => sight(g), wall: shield,
+  frost: (g) => flake(g, 18), coil: (g) => bolt(g), oil: blot, void: hol, pylon: (g) => beam(g), turret: (g) => at(g, 0, 16, (q) => turret(q, 0.3), 0.92), fire: (g) => flame(g), ice, volt: (g) => bolt(g), orbit: (g) => { light(g, 0, 15, -20, 9); }, toss: (g) => { for (const x of [-9, 0, 9]) line(g, `M${x} 19 V${x ? 6 : 10}`, '#5fe0d0', 3.6); both(g, P('M0 -20 L16 -3 H7 V8 H-7 V-3 H-16Z'), '#5fe0d0', K, 2.6); }, anti: (g) => drop(g, 0, 0, 11), drone: (g) => at(g, 0, 15, MEN.drone, 0.9), field: (g) => at(g, 0, 15, keg, 0.98), hero: (g) => sight(g), wall: shield,
 };
+// a pillar of light that stands on the ground
+const light = (g, x, y, top, w) => { flat(g, E(x, y, w * 1.9, w * 0.8), K); flat(g, E(x, y, w * 1.65, w * 0.62), '#ffc23a'); for (const [m, c] of [[1.3, K], [1, '#ffd34d'], [0.62, '#fff3a6'], [0.3, '#fff']]) flat(g, P(`M${x - w * m} ${top} H${x + w * m} V${y} A${w * m} ${w * m * 0.45} 0 0 1 ${x - w * m} ${y}Z`), c); };
+const fly = (g, x, y, k, r, i, dx = 0, dy = 26) => { for (const q of [-8, 0, 8]) line(g, `M${x + q + dx * 0.4} ${y + 12} L${x + q + dx} ${y + 12 + dy}`, '#8ff0e2', 4); gob(g, x, y, k, r, i); };
 // the picture of a card, in a box of 100 by 90 around (0, 0): what will be seen in the battle once it is taken. n is its level
 const flash = (g, x, y, r) => { flat(g, star(x, y, r, 9, 0.6), O); flat(g, star(x, y, r * 0.66, 9, 0.6), Y1); flat(g, E(x, y, r * 0.24), '#fff'); };
 const shotAt = (g, x, y, r = 0, k = 1, c = '#fff6c8', o = O) => at(g, x, y, (q) => { line(q, 'M0 11 V-9', o, 7); line(q, 'M0 7 V-8', c, 3.4); }, k, r);
@@ -91,6 +97,21 @@ export const ART = {
   'way.fire': gunArt({ el: 'fire' }, (g, n) => { for (const [x, h] of [[-34, 54], [34, 48], [-20, 34], [21, 36]]) at(g, x, 40, (q) => fire(q, 26, h * (0.85 + 0.15 * n), x), 1); }),
   'way.ice': gunArt({ el: 'ice' }, (g, n) => { for (const [x, y, k, r] of [[-34, 14, 1.3, -0.3], [34, 10, 1.4, 0.3], [-30, -24, 0.8, 0.2], [31, -26, 0.9, -0.2]]) at(g, x, y, ice, k * (0.85 + 0.12 * n), r); }),
   'way.volt': gunArt({ el: 'volt' }, (g, n) => { for (const [x, y, k, r] of [[-33, 12, 1.2, 0.2], [34, 6, 1.3, -0.2], [-28, -27, 0.7, -0.2], [27, -30, 0.75, 0.3]]) at(g, x, y, (q) => bolt(q), k * (0.85 + 0.12 * n), r); }),
+  'way.orbit': gunArt({ el: 'orbit' }, (g, n) => { light(g, -33, 38, -48, 8 + n); light(g, 34, 30, -48, 7 + n); }),
+  'way.toss': gunArt({ el: 'toss' }, (g, n) => { fly(g, -33, -14, 0.5 + 0.05 * n, 2.6, 0, 6); fly(g, 34, -22, 0.5 + 0.05 * n, -2.4, 1, -6); }),
+  'way.anti': gunArt({ el: 'anti' }, (g, n) => { drop(g, -33, 4, 9 + n); drop(g, 34, -10, 10 + n); drop(g, -27, -30, 5 + n); }),
+  'end.chain'(g) { const l = [[-34, 24, 15], [-12, 4, 18], [14, 16, 20], [34, -12, 23]]; line(g, 'M-34 24 L-12 4 L14 16 L34 -12', K, 9); line(g, 'M-34 24 L-12 4 L14 16 L34 -12', O, 4.6); for (const [x, y, r] of l) flash(g, x, y, r); },
+  'end.nova'(g) { flat(g, star(0, 0, 47, 14, 0.7), K); flat(g, star(0, 0, 43, 14, 0.7), '#e8402f'); flat(g, star(0, 0, 34, 12, 0.66, 0.2), O); flat(g, star(0, 0, 24, 10, 0.64), Y1); flat(g, E(0, 0, 12), '#fff'); for (const [x, y, r, i] of [[-36, 28, -0.8, 0], [37, 24, 0.9, 1], [-34, -28, -2, 2]]) gob(g, x, y, 0.46, r, i); },
+  'end.floe'(g) { flat(g, star(0, 4, 42, 12, 0.6), 'rgba(196,236,255,.9)'); for (let i = 0; i < 9; i++) { const a = i * PI * 2 / 9; at(g, cos(a) * 33, 4 + sin(a) * 30, ice, 0.9, a + PI / 2); } at(g, 0, 4, ice, 1.5); },
+  'end.zero'(g) { gob(g, 0, 32, 1.05, 0, 0); both(g, P('M-27 36 L-29 -14 L-10 -30 L14 -26 L29 -10 L27 36Z'), 'rgba(170,226,255,.5)', '#e9f9ff', 3, 0); line(g, 'M-6 -30 L4 -8 L-6 4 L6 20 L0 36', K, 6); line(g, 'M-6 -30 L4 -8 L-6 4 L6 20 L0 36', '#fff', 3); at(g, 31, -27, (q) => flake(q, 13, '#fff')); at(g, -33, -30, (q) => flake(q, 9, '#fff')); },
+  'end.net'(g) { const l = [[-36, -20], [-12, -32], [16, -22], [36, -2], [22, 24], [-8, 14], [-34, 26], [0, 38]], d = `M${l.map((p) => p.join(' ')).join(' L')}`; line(g, d, K, 9); line(g, d, '#fff08a', 5); line(g, 'M-36 -20 L-8 14 L16 -22', '#8f7bf0', 4); for (const [x, y] of l) both(g, E(x, y, 5.4), '#fff', K, 2, 0); },
+  'end.clap'(g) { flat(g, E(0, 4, 42, 36), 'rgba(255,240,138,.75)'); line(g, E(0, 4, 42, 36), '#8f7bf0', 5); for (const a of [0.2, 1.3, 2.4, 3.6, 4.8]) line(g, `M${cos(a) * 14} ${4 + sin(a) * 12} l${cos(a + 0.6) * 13} ${sin(a + 0.6) * 12} l${cos(a - 0.4) * 15} ${sin(a - 0.4) * 13}`, V, 4.4); at(g, 0, 2, (q) => bolt(q), 1.7); },
+  'end.pillar'(g) { light(g, 0, 34, -48, 24); for (const [x, y, r, i] of [[-39, 26, -0.6, 0], [39, 28, 0.7, 1]]) gob(g, x, y, 0.5, r, i); },
+  'end.salvo'(g) { for (const [x, y] of [[-36, 14], [36, 14], [-18, 26], [18, 26], [0, 38]]) light(g, x, y, -48, 7); },
+  'end.bomb'(g) { flash(g, 16, -16, 32); fly(g, 12, -10, 0.72, 2.5, 0, -22, 30); },
+  'end.domino'(g) { fly(g, -28, 14, 0.56, 1, 0, -6, 20); fly(g, 2, -6, 0.56, 2, 1, -6, 24); fly(g, 30, -24, 0.56, 2.8, 2, -6, 28); for (const [x, y] of [[-14, 6], [17, -13]]) both(g, star(x, y, 8, 7, 0.45), '#fff', K, 2, 0); },
+  'end.flare'(g) { line(g, E(0, 2, 40, 35), K, 9); line(g, E(0, 2, 40, 35), '#ff3fd2', 5); for (let i = 0; i < 8; i++) { const a = i * PI / 4 + 0.2; line(g, `M${cos(a) * 21} ${2 + sin(a) * 19} L${cos(a) * 33} ${2 + sin(a) * 29}`, '#fff', 4.4); } drop(g, 0, 2, 13); },
+  'end.hunger'(g) { drop(g, 0, -4, 25); for (const [x, y, r, i] of [[-35, 28, 0.7, 0], [35, 28, -0.7, 1], [0, 42, 0, 2]]) gob(g, x, y, 0.5, r, i); },
   'gun.twin': gunArt({ twin: 1 }, (g) => { for (const x of [-34, 34]) { shotAt(g, x, -20, x * 0.008); shotAt(g, x, 8, x * 0.008); } }),
   'gun.spin': gunArt({ spin: 1 }, (g) => { for (const [x, y] of [[-34, -26], [-28, -2], [34, -26], [28, -2], [-38, 22], [38, 22]]) shotAt(g, x, y, 0, 0.8); }),
   'gun.pierce': gunArt({ pierce: 1 }, (g) => { for (const x of [-33, 33]) { at(g, x, -4, shield, 0.85); line(g, `M${x} 28 V-36`, '#0f9fb2', 7); line(g, `M${x} 28 V-36`, '#c9fbff', 3); } }),
@@ -138,8 +159,11 @@ export const ART = {
   'gold.fire'(g) { for (const [x, h] of [[-38, 60], [-20, 74], [20, 74], [38, 60], [0, 82]]) at(g, x, 42, (q) => fire(q, 30, h, x)); own('oil', 1)(g); },
   'gold.ice'(g) { for (const [x, y, k, r] of [[-36, -8, 1.5, -0.25], [36, -14, 1.6, 0.2], [-34, 28, 1, 0.2], [34, 28, 1.1, -0.2]]) at(g, x, y, ice, k, r); own('frost', 1)(g); },
   'gold.volt'(g) { for (const [x, y, k, r] of [[-34, -8, 1.7, 0.15], [34, -12, 1.8, -0.15], [-30, 30, 0.8, -0.2], [32, 30, 0.8, 0.2]]) at(g, x, y, (q) => bolt(q), k, r); own('coil', 1)(g); },
+  'gold.orbit'(g) { for (const [x, y] of [[-38, 24], [-22, 36], [22, 36], [38, 24]]) light(g, x, y, -48, 7); own('pylon', 1)(g); },
+  'gold.toss'(g) { fly(g, -34, 0, 0.5, 2.4, 0, 8, 30); fly(g, 35, -6, 0.5, -2.4, 1, -8, 30); fly(g, -20, -32, 0.42, 2, 2, 5, 24); own('turret', 1)(g); },
+  'gold.anti'(g) { drop(g, -35, 2, 10); drop(g, 35, -4, 12); drop(g, -29, -32, 6); drop(g, 30, 32, 6); own('void', 1)(g); },
   'gold.gun'(g) { for (const a of [-0.6, 0.6]) for (let i = 0; i < 3; i++) shotAt(g, sin(a) * (34 + i * 17), 34 - cos(a) * (34 + i * 17), a, 0.95); at(g, 0, 32, (q) => gat(q, { gold: 1, spin: 2 }), 1.05); },
   'gold.ray'(g) { for (const a of [-0.9, -0.45, 0.45, 0.9]) turn(g, 0, 26, a, () => { line(g, 'M0 0 V-72', '#0f9fb2', 13); line(g, 'M0 0 V-72', '#9ff3ff', 8); line(g, 'M0 0 V-72', '#fff', 3); }); own('pylon', 1)(g); },
   'gold.rain'(g) { hole(g, 0, 26, 24, 0.4, 0.5, 1); for (const [x, y, k] of [[-34, -8, 0.9], [-12, 6, 1.1], [14, -16, 1.05], [36, 6, 0.9]]) at(g, x, y, (q) => { turn(q, 0, 11, PI, () => fire(q, 10, 16, 0)); rocketShape(q, Y1); }, k, PI + 0.35); },
 };
-export function art(g, id, n = 1) { const p = id.split('.')[1]; if (n > 2 || id.startsWith('gold.')) rays(g); return ART[id] ? ART[id](g, n) : own(p, n > 2 ? 1 : 0)(g, n); }
+export function art(g, id, n = 1) { const p = id.split('.')[1]; if (n > 2 || /^(gold|end)/.test(id)) rays(g); return ART[id] ? ART[id](g, n) : own(p, n > 2 ? 1 : 0)(g, n); }

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, PLAYERS, COME, KIND, KINDS, HEART, MID, GRADES, HAUL } from '../public/battle.js';
-import { CARDS, LINES, SIDES, WAYS, TOP, ROOM, ARMS, makeDeck } from '../public/cards.js';
+import { CARDS, LINES, SIDES, WAYS, ENDS, TOP, ROOM, ARMS, makeDeck } from '../public/cards.js';
 import en from '../public/lang/en.js';
 
 const run = (S, who, till = 30 * 600) => { const seen = []; let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); seen.push(...S.ev.splice(0)); } return seen; };
@@ -28,9 +28,9 @@ test('the blow is that of his arm, and only when it is ready', () => {
   } }
 });
 
-test('the arm comes first, then the way, and it closes the other two', () => {
+test('the arm comes first, then the way out of three, and it closes the others', () => {
   const S = makeBattle({ seed: 9, stop: { hop: 0 } }); assert.equal(S.pause, 'card'); assert.deepEqual(S.offer.map((c) => c.id), ARMS.map((p) => `arm.${p}`)); assert.equal(S.reroll(), false); S.pick(0); assert.equal(S.arm, 'gun'); until(S, () => S.pause);
-  assert.equal(S.pause, 'card'); assert.deepEqual(S.offer.map((c) => c.id).sort(), WAYS.map((p) => `way.${p}`).sort()); assert.equal(S.reroll(), false);
+  assert.equal(S.pause, 'card'); assert.equal(S.offer.length, 3); assert.equal(new Set(S.offer.map((c) => c.id)).size, 3); assert.ok(S.offer.every((c) => c.of === 'way')); assert.equal(S.reroll(), false);
   S.pick(0); const way = S.deck.way; assert.ok(way); assert.equal(S.pause, null); assert.equal(S.taken.length, 2);
   for (let i = 0; i < 40; i++) { const o = S.deck.deal(); for (const c of o) assert.ok(c.of !== 'way' || c.p === way); }
 });
@@ -40,10 +40,19 @@ test('a deck: levels go to three, room for six lines and two helpers, one summit
     let r = seed; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, d = makeDeck(R); let tops = 0;
     for (let i = 0; i < 80 && d.left(); i++) {
       const o = d.deal(); if (!o.length) break; assert.equal(new Set(o.map((c) => c.id)).size, o.length); const c = o[Math.floor(R() * o.length)], n = d.lv(c.id);
-      if (c.gold) { tops++; assert.ok(c.line.some((id) => d.lv(id) === TOP) && d.lv(`side.${c.side}`) >= 2, c.id); } else assert.equal(c.lv, n + 1); d.take(c.id); if (!c.gold) assert.equal(d.lv(c.id), n + 1);
+      if (c.gold) { tops++; assert.ok(c.line.some((id) => d.lv(id) === TOP) && d.lv(`side.${c.side}`) >= 2, c.id); } else assert.equal(c.lv, c.of === 'end' ? TOP : n + 1); d.take(c.id); if (!c.gold) assert.equal(d.lv(c.id), n + 1);
     }
-    for (const id of Object.keys(d.own)) assert.ok(d.lv(id) <= TOP); assert.ok(Object.keys(d.own).filter((id) => !CARDS[id].gold && !['way', 'arm', 'mix'].includes(CARDS[id].of)).length <= ROOM); assert.ok(d.sides.length <= 2); assert.ok(tops <= 1);
+    for (const id of Object.keys(d.own)) assert.ok(d.lv(id) <= TOP); assert.ok(Object.keys(d.own).filter((id) => !CARDS[id].gold && !['way', 'end', 'arm', 'mix'].includes(CARDS[id].of)).length <= ROOM); assert.ok(d.sides.length <= 2); assert.ok(tops <= 1);
   }
+});
+
+test('the third level of a way is a fork: both ends together, one closes the other, an older flight gets the first', () => {
+  for (const w of WAYS) for (let seed = 1; seed <= 12; seed++) {
+    let r = seed; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, d = makeDeck(R), ids = ENDS[w].map((q) => `end.${q}`); d.take('arm.gun'); d.take(`way.${w}`); assert.ok(ids.every((id) => !d.can(id))); d.take(`way.${w}`); assert.ok(!d.can(`way.${w}`)); assert.ok(ids.every((id) => d.can(id)));
+    for (let i = 0; i < 12; i++) { const o = d.deal().map((c) => c.id).filter((id) => id.startsWith('end.')); assert.ok(o.length === 0 || ids.every((id) => o.includes(id)), o.join(' ')); }
+    assert.ok(d.take(ids[1])); assert.equal(d.lv(`way.${w}`), TOP); assert.equal(d.end, ENDS[w][1]); assert.ok(!d.take(ids[0]) && !d.can(ids[0]));
+  }
+  for (const w of WAYS) { const S = makeBattle({ seed: 2, cards: ['arm.gun', `way.${w}`, `way.${w}`, `way.${w}`] }); assert.equal(S.deck.end, ENDS[w][0]); assert.equal(S.deck.lv(`way.${w}`), TOP); }
 });
 
 test('a tap on a barrel is free', () => {
@@ -66,8 +75,8 @@ test('cards: an offer has no twins in a battle, every card and every level has i
     }
     assert.ok(k >= 1); assert.ok(S.sides.filter(Boolean).length <= 2);
   }
-  for (const id of LINES) { assert.ok(en[`c.${id}`], id); for (let n = 1; n <= (['arm', 'mix'].includes(CARDS[id].of) ? 1 : TOP); n++) assert.ok(en[`c.${id}.${n}`], `${id} ${n}`); }
-  for (const id of Object.keys(CARDS)) if (CARDS[id].gold) assert.ok(en[`c.${id}`] && en[`c.${id}.d`], id);
+  for (const id of LINES) { assert.ok(en[`c.${id}`], id); for (let n = 1; n <= (['arm', 'mix'].includes(CARDS[id].of) ? 1 : CARDS[id].of === 'way' ? TOP - 1 : TOP); n++) assert.ok(en[`c.${id}.${n}`], `${id} ${n}`); }
+  for (const id of Object.keys(CARDS)) if (CARDS[id].gold || CARDS[id].of === 'end') assert.ok(en[`c.${id}`] && en[`c.${id}.d`], id);
   for (const k of SIDES) assert.ok(en[`who.${k}`], k); for (const k of Object.keys(en)) if (k.startsWith('c.')) assert.ok(CARDS[k.split('.').slice(1, 3).join('.')], `${k}: no such card`);
 });
 
