@@ -39,7 +39,7 @@ const plain = (k) => { try { return +localStorage.getItem(k) || 0; } catch { ret
 const progress = { open: clamp(plain('horde4.open') || 1, 1, GRADES), grade: clamp(plain('horde4.grade') || 1, 1, GRADES), taught: [], ...load(SAVE_KEY, 1, {}) };
 { const n = (v) => clamp(Math.floor(+v) || 1, 1, GRADES); progress.open = n(progress.open); progress.grade = n(progress.grade); if (!Array.isArray(progress.taught)) progress.taught = []; progress.run = whole(progress.run); }   // a spoiled save is not a spoiled game
 progress.grade = Math.min(progress.grade, progress.open);
-// for the checks: ?go=1 begins at once, &grade=N&seed=N&bot=good&hop=3&arena=lava&threat=mole&kind=ring&king=maw&cards=way.fire,gun.twin,gun.twin,side.oil&mods=pull,echo&at=60; the player's progress stays as it was
+// for the checks: ?go=1 begins at once, &grade=N&seed=N&bot=good&hop=3&arena=lava&threat=mole&kind=ring&king=maw&cards=gun.twin,gun.near,side.oil,side.oil&mods=scatter,echo&at=60; the player's progress stays as it was
 const trial = ['go', 'bot', 'grade'].some((k) => query.has(k)), keep = () => { if (!trial) save(SAVE_KEY, progress); };
 const tele = createTelemetry({ off: trial });   // what is played goes to our own server, nothing personal
 initAudio(settings, { tracks: ['meadow', 'night'] });
@@ -60,9 +60,10 @@ function resize() {
 // ---------- a battle ----------
 function begin(o) { S = makeBattle(o); S.bot = bot; acc = 0; scene(S); still = 2; }
 // behind the title: the middle of somebody's flight
-const SHOW = [['arm.rocket', 'way.fire', 'gun.boom', 'side.oil', 'side.frost', 'blow.split'], ['arm.gun', 'way.ice', 'side.frost', 'blow.burst', 'side.turret', 'drone.wing'], ['arm.grav', 'way.anti', 'side.coil', 'side.pylon', 'blow.hole', 'gun.spin'], ['arm.laser', 'way.orbit', 'side.coil', 'side.void', 'blow.cross', 'blow.trail'], ['arm.wave', 'way.toss', 'side.frost', 'side.coil', 'blow.ram', 'gun.twin'], ['arm.saw', 'way.fire', 'side.void', 'blow.back', 'side.frost', 'gun.spin'], ['arm.rail', 'way.volt', 'side.coil', 'blow.shrap', 'side.pylon', 'drone.wing'], ['arm.swarm', 'way.fire', 'side.oil', 'blow.flock', 'side.void', 'gun.boom']];
+const SHOW = [['auto', 'arm.rocket', 'gun.boom', 'side.oil', 'side.frost', 'blow.split'], ['scatter', 'arm.gun', 'gun.wall', 'side.frost', 'blow.burst', 'side.turret', 'drone.wing'], ['plasma', 'arm.grav', 'gun.over', 'side.coil', 'side.pylon', 'blow.hole'], ['mortar', 'arm.laser', 'gun.split', 'side.coil', 'side.void', 'blow.cross', 'blow.trail'],
+  ['auto', 'arm.wave', 'gun.near', 'side.frost', 'side.coil', 'blow.ram'], ['mortar', 'arm.saw', 'gun.volley', 'side.void', 'blow.back', 'side.frost'], ['scatter', 'arm.rail', 'gun.kick', 'side.coil', 'blow.shrap', 'side.pylon', 'drone.wing'], ['plasma', 'arm.swarm', 'gun.huge', 'side.oil', 'blow.flock', 'side.void']];
 function demo() {
-  const n = Math.floor(Math.random() * 1e6), own = SHOW[n % SHOW.length]; begin({ seed: 1 + n, cards: [...own, ...own.filter((c) => !c.startsWith('arm')).slice(0, 3)], mods: ['auto'], stop: { hop: 2, arena: ARENAS[n % 4], threat: ['troll', 'banner', 'mole'][n % 3], danger: 1 } });
+  const n = Math.floor(Math.random() * 1e6), [base, ...own] = SHOW[n % SHOW.length]; begin({ seed: 1 + n, cards: [...own, ...own.filter((c) => !c.startsWith('arm')).slice(0, 3)], mods: [base], stop: { hop: 2, arena: ARENAS[n % 4], threat: ['troll', 'banner', 'mole'][n % 3], danger: 1 } });
   S.demo = 1; S.bot = PLAYERS.good; for (let i = 0; i < 30 * (12 + (n % 20)) && !S.over; i++) once(false);
 }
 function once(loud) {
@@ -176,11 +177,11 @@ function after() { if (!run || run.at !== 'fight') return; tele.over(); finish(r
 function end() {
   mode = 'end'; const won = beaten(run), up = won && run.grade === progress.open && progress.open < GRADES && !trial; if (up) { progress.open++; keep(); } if (!won) muffleMusic(true);
   $('endWord').textContent = t(won ? 'won' : 'lost'); $('end').classList.toggle('won', won); $('endStage').textContent = `${t('stage')} ${run.grade}`; $('endTrack').replaceChildren(...track(run, run.at === 'won' ? lenOf(run) : run.hop));
-  const by = {}; for (const [k, v] of Object.entries(run.by)) { const own = [...ARMS, 'drone', 'way'].includes(k) || S.sides.some((h) => h?.k === k) || run.been?.includes(k) ? k : 'field'; by[own] = (by[own] || 0) + v; }
-  const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1, rows = Object.entries(by).filter(([, v]) => v / sum > 0.015).sort((a, b) => b[1] - a[1]).slice(0, 6), top = rows[0]?.[1] || 1, way = S.deck.way || 'fire', name = (k) => t(k === 'way' ? `c.way.${way}` : `who.${k}`), pic = (k, s = 34) => (SIDES.includes(k) ? face(k, s, s * 1.1) : mini(k === 'way' ? way : k, s));
-  // what was built: the arm with what it has grown into, the second one, the element; and the two that did the most together
-  const m = S.ship, crown = [m.way, m.gun, m.arm].find((q) => q?.gold), two = rows.slice(0, 2), chief = crown || m.arm;
-  $('endBuild').className = crown ? 'gold' : ''; $('endBuild').replaceChildren(modArt(chief.k, 60), el('span', '', el('b', '', crown ? t(`c.gold.${goldOf(crown)}`) : [titleOf(m.arm), m.arm2 && t(`c.arm.${m.arm2.k}`), m.way && titleOf(m.way)].filter(Boolean).join(' + ')), two.length > 1 ? el('small', '', `${name(two[0][0])} + ${name(two[1][0])} — ${Math.round((two[0][1] + two[1][1]) / sum * 100)}% ${t('damage')}`) : null));
+  const m = S.ship, squall = [m.arm?.k, m.arm2?.k].includes('gun'), by = {}; for (const [k, v] of Object.entries(run.by)) { const own = k === 'gun' && !squall && !run.by.base ? 'base' : [...ARMS, 'base', 'drone'].includes(k) || S.sides.some((h) => h?.k === k) || run.been?.includes(k) ? k : 'field'; by[own] = (by[own] || 0) + v; }   // ('gun': before 0.26 both the squall and the gun that fires by itself)
+  const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1, rows = Object.entries(by).filter(([, v]) => v / sum > 0.015).sort((a, b) => b[1] - a[1]).slice(0, 6), top = rows[0]?.[1] || 1, gun = m.gun?.k || 'auto', name = (k) => t(k === 'base' ? `mod.${gun}` : k === 'gun' ? 'c.arm.gun' : `who.${k}`), pic = (k, s = 34) => (k === 'base' ? modArt(gun, s) : SIDES.includes(k) ? face(k, s, s * 1.1) : mini(k, s));
+  // what was built: the arm with what it has grown into, the second one; and the two that did the most together
+  const crown = [m.side0, m.side1, m.gun, m.arm].find((q) => q?.gold), two = rows.slice(0, 2), chief = crown || m.arm;
+  $('endBuild').className = crown ? 'gold' : ''; $('endBuild').replaceChildren(modArt(chief.k, 60), el('span', '', el('b', '', crown ? t(`c.gold.${goldOf(crown)}`) : [titleOf(m.arm), m.arm2 && t(`c.arm.${m.arm2.k}`), m.gun && titleOf(m.gun)].filter(Boolean).join(' + ')), two.length > 1 ? el('small', '', `${name(two[0][0])} + ${name(two[1][0])} — ${Math.round((two[0][1] + two[1][1]) / sum * 100)}% ${t('damage')}`) : null));
   $('endRows').replaceChildren(...rows.map(([k, v]) => { const bar = el('i'); bar.style.transform = `scaleX(${(v / top).toFixed(3)})`; return el('li', '', pic(k), el('span', '', name(k), el('u', '', bar)), el('b', 'num', `${Math.round(v / sum * 100)}%`)); }));
   $('endGot').replaceChildren(...strip(S.ship, 34)); const next = won && run.grade < progress.open; $('btnFar').hidden = !further(run); $('btnFar').onclick = () => { if (!onward(run)) return; tele.far(run); log(); tick(); toDock(); }; $('nextWord').textContent = next ? `${t('stage')} ${run.grade + 1}` : t('again'); $('btnNext').onclick = () => { if (next) { progress.grade = run.grade + 1; keep(); } run = null; go(); }; show('end');
 }

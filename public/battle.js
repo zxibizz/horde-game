@@ -1,10 +1,11 @@
 // The battle, rules only (no pictures): x 0..390 across, y 0..600 up from the wall. The hero stands in the middle of the ship and
-// shoots by himself, so do his drones and those at his sides, who also strike hard when a crowd is worth it. The player
-// builds all of them out of cards (cards.js) and has one thing for the finger: the blow. The first arm (arm.*) decides whom it
+// shoots by himself out of one of four guns, so do his drones and those at his sides, who also strike hard when a crowd is worth it. The player
+// builds the ship out of modules (ship.js) and has one thing for the finger: the blow. The first arm (arm.*) decides whom it
 // reaches: a lane, a round, a strip across, a heap pulled together, a front thrown back, a chain from one to the next, a single one
 // hit so hard that the rest flies on behind him, or everybody around by a small rocket each; the second (mix.*) lives off those just struck, and those at
 // the sides answer it, each on a condition of his own. A tap on a barrel sets it off and costs nothing.
-// What makes a battle is how the elements meet on the same enemy (REACT), what the field offers (river, bridges,
+// Fire, ice, current and weight belong to the helpers: the blow and the gun carry none of them, they only make use of what a helper has done.
+// What makes a battle is how those meet on the same enemy (REACT), what the field offers (river, bridges,
 // barrels, dry grass) and the enemies that ask for an answer of their own: a shell, a worm, a mother, a brain, a brute.
 // One battle is one stop of a flight (run.js): some four waves, about a minute and a half. It is given the hull, the cards
 // and the modules brought along; the place (a river of water or of lava), the threat and the danger make it differ.
@@ -12,7 +13,7 @@
 // end of the road; in a ring the hero stands at a beacon in the middle of the field and they come from everywhere; nests stand
 // on the field and breed till they are broken; in a raid a convoy drives by, harms nobody and carries scrap, and what is not stopped
 // is gone; in a duel there is one flying enemy who dodges, hides and loads a beam: a blow at that moment breaks it off. What is far and what is near is always reckoned from him: far(e), OY.
-import { ARMS, WAYS, GOLD, NESTS, shipOf, copy, makeDeck, plus, minus, next, growing, topOf } from './ship.js';
+import { ARMS, GOLD, NESTS, shipOf, copy, makeDeck, plus, minus, next, growing, topOf } from './ship.js';
 export const W = 390, LEN = 600, DT = 1 / 30, MID = 195, SIDE_X = [48, 342], NEST = [122, 268, 92, 298], RIVER = { y: 320, h: 22 }, FAR = 345, GRADES = 5, KINDS = ['rush', 'ring', 'nest', 'raid', 'duel'], ROADS = [125, 215, 305], POSTS = [[195, 320], [96, 275], [294, 275], [150, 335], [240, 335], [195, 240]], HEART = 285, DOME = 104;
 export const KIND = {
   goblin: { hp: 46, v: 31, r: 14, dps: 2.6, xp: 1.4 },
@@ -46,15 +47,17 @@ export const REACT = ['blast', 'steam', 'shatter', 'short'];
 // ship throws everybody back, and what part of their strength that takes (burst)
 // force: how strong ours are in every battle of a flight, whatever cards were taken: a card gives what is written on it and no more. brace: the more
 // hull a battle has cost, the tighter the bulkheads hold (at so much lost next to nothing goes through; with a chief of an act later, with the king never)
-export const TUNE = { hp: 2.2, cards: [3, 2, 2, 2, 1, 1, 1, 1, 1], force: [1, 2.6, 4.7, 5.4, 6.0, 6.8, 6.7, 6.7, 6.9, 7.3], brace: [45, 50], least: 0.15, late: 2.4, wild: 1.3, reign: 2, chief: 0.75, queen: 0.7, lead: 0.7, lead2: [0.82, 0.9, 0.83, 0.7, 0.72], up: 0, up2: 0.93, step: 0.2, boss: 26, gun: 15, grow: 0.03, might: 0.09, pair: 0.24, third: 2.4, kill: 6, sway: 3, prism: 0.6, flak: 110, plate: 15, plateD: 400, mirror: 6, mirrorD: 400, drop: 8, keg: 2, drone: 1.7, danger: [0, 0.85, 1, 1.25], bite: 0.4, edge: 2, brink: 20, near: 2.6, side: 0.5, charge: 7.5, cast: 13, rush: [0.85, 0.9, 0.9, 1, 1.1], ring: 0.9, nest: [1, 1.4, 1.2, 0.95, 0.92], raid: 1.35, duel: 1.25, carts: [0.62, 0.5, 0.42, 0.4, 0.38], ace: [1, 0.9, 0.76, 0.68, 0.6], lance: 7, foil: 3.5, guard: 24, regrow: 13, leg: 19, rocks: [2.5, 2.4, 2.2, 1.8, 1.6], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
+export const TUNE = { hp: 2.2, cards: [3, 2, 2, 2, 1, 1, 1, 1, 1], force: [1.05, 2.9, 5.3, 7, 8.5, 9.2, 9.1, 9, 9.2, 9.7], brace: [45, 50], least: 0.15, late: 2.4, wild: 1.3, reign: 2, chief: 0.75, queen: 0.7, lead: 0.7, lead2: [0.82, 0.9, 0.83, 0.7, 0.72], up: 0, up2: 0.93, step: 0.2, boss: 26, gun: 60, grow: 0.03, might: 0.09, pair: 0.24, third: 2.4, kill: 6, sway: 2.4, flak: 110, plate: 15, plateD: 400, mirror: 6, mirrorD: 400, drop: 8, keg: 2, drone: 1.7, danger: [0, 0.85, 1, 1.25], bite: 0.4, edge: 2, brink: 20, near: [1, 1.7, 2.2, 2.8], side: 0.5, charge: 7.5, cast: 13, rush: [0.85, 0.9, 0.9, 1, 1.1], ring: 0.9, nest: [1, 1.4, 1.2, 0.95, 0.92], raid: 1.35, duel: 1.25, carts: [0.62, 0.5, 0.42, 0.4, 0.38], ace: [1, 0.9, 0.76, 0.68, 0.6], lance: 7, foil: 3.5, guard: 24, regrow: 13, leg: 19, rocks: [2.5, 2.4, 2.2, 1.8, 1.6], brood: 6.5, crop: 150, need: 9, needUp: 5, breath: 12,
   spit: { saucer: [2.6, 4.5, 360], chief: [2.8, 6, 520], queen: [2.8, 6, 560], boss: [4, 6, 560], nest: [1.1, 10, 600] }, fliers: [2, 4, 4, 5, 5, 6, 6, 7, 7], breach: [60, 30], burst: 0.45,
-  arm: { gun: 410, rocket: 200, grav: 80, laser: 300, wave: 100, saw: 290, rail: 1850, swarm: 105 }, mix: { gun: 90, rocket: 112, grav: 77, laser: 192, wave: 128, saw: 176, rail: 672, swarm: 112 }, pure: 2, sole: 2.56, mixed: 1.28, reply: 3, haste: 0.8, steadyfire: 1.4, lone: 0.3, crown: 0.7, swarm: [1.75, 1.75, 1.75, 1.7, 1.5], own: { pylon: 1.1, turret: 0.24, coil: 0.6, oil: 1.1, frost: 0.34, void: 0.9 }, chill: 1, lock: 0.9, ray: 110, jolt: 450, chip: 320, soak: 520, slick: 4.5, thick: 0.28, stuck: 1.42, bulk: 0.48, auto: 0.53,
+  arm: { gun: 410, rocket: 200, grav: 80, laser: 300, wave: 100, saw: 290, rail: 1850, swarm: 105 }, mix: { gun: 90, rocket: 112, grav: 77, laser: 192, wave: 128, saw: 176, rail: 672, swarm: 112 }, pure: 2, sole: 2.56, mixed: 1.28, reply: 3, haste: 0.8, steadyfire: 1.4, lone: 0.3, crown: 0.7, swarm: [1.75, 1.75, 1.75, 1.7, 1.5], own: { pylon: 1.1, turret: 0.24, coil: 0.6, oil: 1.1, frost: 0.34, void: 0.9 }, chill: 1, lock: 0.9, ray: 110, after: 48, jolt: 450, chip: 320, soak: 520, slick: 4.5, thick: 0.28, stuck: 1.42, bulk: 0.48, auto: 0.53, fuse: 2.2, flame: 8,
+  // the other guns: how many bullets of the first one a pellet, a shell and a clot are worth, and how often they come, before and after the second step; what a helper's branch does besides, against ours
+  base: { scatter: 1.75, mortar: 8.5, plasma: 10 }, load: { scatter: [1.1, 0.85], mortar: [2.6, 2], plasma: [1.9, 1.45] }, knack: { oil: 1, frost: 1, coil: 1, pylon: 1, turret: 1, void: 1 },
   // a wave: [near, far] — how wide on either side, how hard it hits, how hard it throws; near ends at this far from the ship, far begins at that.
   // a pylon that sweeps: how hard, how often; one that melts: a second of it cold, how many times hotter it gets by level, in how long
   gale: { at: [170, 430], half: [1.5, 0.2], hard: [2.7, 1], push: [2, 0.9] }, burn: [0, 54, 62], every: [0, 5, 4.5], sun: 36, melt: 165, hot: [0, 5, 8], heatup: 4 };
-// the elements, by their level: how far and how hard the killed blow up; after how many hits a pillar falls, how wide and how hard; how far and how
-// hard a thrown one flies; below what share of his strength one vanishes, what is torn off a big one with every quarter; after how many hits fire and toss tell on a big one
-export const EL = { ember: [0, 48, 58, 66], emberD: [0, 28, 54, 100], orb: [0, 26, 22, 18], orbR: [0, 60, 68, 74], orbD: [0, 80, 100, 115], far: [0, 150, 200, 240], tossD: [0, 42, 80, 170], thr: [0, 0.25, 0.35, 0.45], bite: [0, 0.07, 0.1, 0.12], fuse: 10, fuseD: [0, 60, 110, 190], biteD: [0, 40, 60, 80] };
+// what the branches of the helpers do to the killed and the wounded, by how far they have gone (1 and 3; a pylon 1 and 2): how far and how hard those who burnt blow up; how wide and how
+// hard a pillar falls; how far and how hard a thrown one flies; below what share of his strength one vanishes, what is torn off a big one with every quarter
+export const EL = { ember: [0, 48, 58, 66], emberD: [0, 28, 54, 100], nova: [0, 10, 8, 6], orbR: [0, 62, 74], orbD: [0, 80, 115], far: [0, 150, 200, 240], tossD: [0, 42, 80, 170], thr: [0, 0.25, 0.35, 0.45], bite: [0, 0.07, 0.1, 0.12], biteD: [0, 40, 60, 80] };
 const TAU = Math.PI * 2;
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
@@ -109,9 +112,9 @@ const QUICK = [1, 0.8, 0.62, 0.55];   // the load of a rocket by the level of Qu
 export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, points = 0, cards = [], mods = [], stop = {} } = {}) {
   ship = ship ? copy(ship) : shipOf(cards, mods);
   const { hop = 0, arena = 'valley', danger = 1, king: habit = null, kind = null, lead = null } = stop, raid = kind === 'raid', duel = kind === 'duel', last = habit || lead || duel, rush = kind === 'rush', round = kind === 'ring', brood = kind === 'nest', river = !rush && !round && !raid, icy = arena === 'ice', tar = arena === 'swamp', OY = round ? HEART : 40, lava = arena === 'lava', [LX, RX, BT, TP] = round ? [-52, W + 52, -100, LEN + 85] : raid ? [-130, W + 130, 0, LEN] : [0, W, 0, LEN];
-  const R = rng(seed * 7919 + 3), Q = TUNE, map = GROUND[Math.floor(R() * GROUND.length)], deck = makeDeck(ship), mod = deck.mod, has = deck.has, lv = deck.lv, sl = (k) => lv(`side.${k}`), prism = mod('prism'), wl = (p) => (prism ? Math.max(1, lv(`way.${deck.way}`)) : lv(`way.${p}`)), way = (e) => (prism ? e.el : deck.way);   // with a prism whoever is hit bears the element of the last hit
+  const R = rng(seed * 7919 + 3), Q = TUNE, map = GROUND[Math.floor(R() * GROUND.length)], deck = makeDeck(ship), mod = deck.mod, has = deck.has, lv = deck.lv, sl = (k) => lv(`side.${k}`);
   const S = { seed, grade, deck, ship, points, added: [], harm: 0, plate: 0, huge: 0, mirror: mod('mirror') ? TUNE.mirror : 0, arena, hop, mods: deck.mods, habit, kind, lead, river, loot: 0, lost: 0, tired: 1, oy: OY, guard: round ? TUNE.guard : 0, guardAt: 0, breaches: TUNE.breach.filter((v) => hull <= v).length, waves: 0, mute: 0, t: 0, wave: 0, wt: 0, rank: 1, up: 0, xp: 0, need: 1, since: 0, rise: 0, e: [], shots: [], zones: [], ev: [], wall: hull, over: null, pause: null, boss: null, done: 0, kills: 0, taken: [],
-    hero: { k: 'gun', x: MID, cd: 0.4, atk: 0, n: 0, a: Math.PI / 2 }, sides: [null, null], drones: [], way: null, force: 1, spark: 0, orb: 0, embers: 0, toss: [], charge: 0.45, arm: null, mix: null, ripe: null, ripeT: 0, props: [],
+    hero: { k: 'gun', x: MID, cd: 0.4, atk: 0, n: 0, a: Math.PI / 2 }, sides: [null, null], drones: [], dives: false, force: 1, embers: 0, toss: [], charge: 0.45, arm: null, mix: null, ripe: null, ripeT: 0, props: [],
     w: map.w, bridges: (river && !icy ? map.bridges : []).map((x) => ({ x, hp: 3, down: 0 })), grass: (rush || raid || icy ? [] : map.grass).map(([x, y, r]) => ({ x, y, r, dry: 1, t: 0 })),
     stat: { by: {}, lost: {}, react: { blast: 0, steam: 0, shatter: 0, short: 0 }, blows: 0, best: 0, all: 0, re: {} } };
   const nests = hop > 2 ? [[195, 250], [82, 400], [308, 412], [195, 470]] : [[195, 250], [82, 412], [308, 424]], waves = brood ? nests.map(() => ({ name: 'nest', list: [] })) : script(R, { hop, threat: stop.threat, king: habit, kind, lead }), seen = {}; S.waves = waves.length;
@@ -124,7 +127,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   // strength (S.force) comes with the battles flown and a little from what goes together; the cards change what is done with it
   const might = () => (1 + Q.might * far()) * S.force * desperate(), pw = () => (1 + Q.grow * far()) * S.force * desperate();
   const weigh = () => { const i = Math.min(hop, Q.force.length - 2), a = Q.force[i]; S.force = (a + (Q.force[i + 1] - a) * Math.min(1, S.wave / Math.max(1, S.waves))) * (1 + Q.pair * deck.pairs().length); };
-  const side = (k) => S.sides.find((h) => h?.k === k), mine = (k) => pw() * Q.side * Q.own[k] * [1, 1, 1.25, 1.6][sl(k)], lone = (k) => mine(k) * Q.lone, answer = (k) => Q.reply * [1, 1, 1.15, 1.3][sl(k)], called = (k) => mine(k) * answer(k) / Q.side, cold = () => (side('frost') ? 'frost' : 'way');
+  const side = (k) => S.sides.find((h) => h?.k === k), mine = (k) => pw() * Q.side * Q.own[k] * [1, 1, 1.25, 1.6][sl(k)], lone = (k) => mine(k) * Q.lone, answer = (k) => Q.reply * [1, 1, 1.15, 1.3][sl(k)], called = (k) => mine(k) * answer(k) / Q.side, cold = () => (side('frost') ? 'frost' : 'field'), knack = (k) => might() * Q.knack[k];
   const each = (f) => { for (const e of S.e) if (!e.dead) f(e); };
   const around = (x, y, r, f) => each((e) => { const d = hyp(e.x - x, e.y - y); if (d < r + e.r * 0.6) f(e, d); });
   // how far he is from what he goes for, and which way it lies
@@ -163,67 +166,65 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   // ---- damage and the meeting of elements
   function hurt(e, d, src, o = {}) {
     if (e.dead || !up(e)) return;
-    if (KIND[e.k].boss) { if (habit === 'maw' && (src === 'rocket' || src === 'swarm' || o.act && src === S.arm)) { d *= 0.45; if (o.hit && !(S.t < e.ate)) { e.ate = S.t + 0.5; ev('eaten', { x: e.x, y: e.y }); } } if (habit === 'ash' && o.burn) d *= 0.08; if (src === 'way') d *= 0.6; }
+    if (KIND[e.k].boss) { if (habit === 'maw' && (src === 'rocket' || src === 'swarm' || o.act && src === S.arm)) { d *= 0.45; if (o.hit && !(S.t < e.ate)) { e.ate = S.t + 0.5; ev('eaten', { x: e.x, y: e.y }); } } if (habit === 'ash' && o.burn) d *= 0.08; }
     d *= S.tired;
     if (e.dome > 0) { if (o.act && !o.tick || o.react) crack(e); d *= 0.08; }
     if (e.soft > 0) d *= 1.6; if (e.mired > S.t && o.act && src !== 'grav' && ARMS.includes(src)) { const n = 1 + (Q.stuck - 1) * answer('void'); d *= n; o = { ...o, re: 'void', part: 1 - 1 / n }; }
-    if (e.ice > 0 && o.hit) { d *= 1.5; if (has('end.zero') && small(e) && e.hp < e.max * 0.6) d = Math.max(d, e.hp); if (o.hard && ready(e, 0.5)) told('shatter', e); }
+    if (e.ice > 0 && o.hit) { d *= 1.5; if (o.hard && ready(e, 0.5)) told('shatter', e); }
     if (e.held > S.t && sl('void') > 2) d *= 1.4;
-    if (e.sour > 0) d *= [1, 1.25, 1.45, 1.6][lv('oil.acid')];
     if (e.load < 1.1 && o.act && ARMS.includes(src)) { e.load = Q.spit[e.k][1]; ev('no', { x: e.x, y: e.y }); }   // a big blow makes him lose his aim
     const real = Math.min(d, e.hp); e.hp -= d; if (!o.soft) e.hit = 1; S.stat.by[src] = (S.stat.by[src] || 0) + real; S.stat.all += real; if (e.k === 'ace') { if (!S.done) S.xp += real / e.max * Q.crop; if (e.aim > 0 && o.act && ARMS.includes(src)) { e.aim = 0; e.act = 1; e.soft = Q.foil; e.stagger = 2.2; ev('open', { x: e.x, y: e.y }); ev('foiled', { x: e.x, y: e.y }); } } if (o.re) S.stat.re[o.re] = (S.stat.re[o.re] || 0) + real * (o.part || 1);
     e.sum = (e.sum || 0) + d; e.sumAct ||= o.act || o.react; if (!(e.sumT > 0)) e.sumT = 0.35;
     if (e.hp > 0) {   // a big one does not fly: pieces of his armour do
       if (e.plates > 0 && e.hp < e.max * e.plates / (KIND[e.k].plates + 1)) { e.plates--; if (!KIND[e.k].boss) e.stun = Math.max(e.stun, 0.55); ev('plate', { x: e.x, y: e.y, k: e.k, n: e.plates }); if (KIND[e.k].loot) drops(e, 1); }
-      if (way(e) === 'anti' && src !== 'field') unmake(e, o); return;
+      if (lv('void.anti') && (src === 'void' || e.mired > S.t && src !== 'field')) unmake(e, o); return;
     }
     e.dead = 0.001; S.kills++; if (!S.done) S.xp += e.called ? 0 : KIND[e.k].xp; if (KIND[e.k].loot) drops(e, left(e), KIND[e.k].loot);
     if (mod('close') && dist(e) < 125) { S.wall = Math.min(100, S.wall + 1); ev('mended', { x: e.x }); } if (mod('blood')) charge(1 / 13 / slow());
-    if (mod('flak') && KIND[e.k].air && !S.done) { const b = thick(70, undefined, 480), X = b ? b.x : e.x, Y = b ? b.y : e.y; ev('bomblet', { x0: e.x, y0: e.y, x: X, y: Y }); at(0.36, () => { if (!S.done) blast(X, Y, 74, Q.flak * might(), 'gun', { push: 30, big: 1, react: 1, ...brand() }); }); }
+    if (lv('gun.boom') && KIND[e.k].air && !S.done) { const b = thick(70, undefined, 480), X = b ? b.x : e.x, Y = b ? b.y : e.y; ev('bomblet', { x0: e.x, y0: e.y, x: X, y: Y }); at(0.36, () => { if (!S.done) blast(X, Y, 74, Q.flak * [0, 0.6, 0.8, 1][lv('gun.boom')] * might(), 'base', { push: 30, big: 1, react: 1 }); }); }
     if (o.tally) { const T = o.tally; S.stat.best = Math.max(S.stat.best, ++T.n); if (mod('kill') && T.tap && !T.paid && T.n >= Q.kill) { T.paid = 1; if (!T.again) { S.freed = 1; ev('execute', { x: MID }); charge(1); } } }
-    const how = e.ice > 0 ? 'ice' : o.boom ? 'boom' : o.zap ? 'zap' : o.burn || e.burn > 0 && o.soft ? 'fire' : o.anti ? 'anti' : src === 'void' ? 'void' : 'shot', el = S.done ? null : way(e), fling = el === 'toss' && wl('toss') && (!o.toss || has('end.domino')) && S.toss.length < 26;
+    const how = e.ice > 0 ? 'ice' : o.boom ? 'boom' : o.zap ? 'zap' : o.burn || e.burn > 0 && o.soft ? 'fire' : o.anti ? 'anti' : src === 'void' ? 'void' : 'shot', fling = !S.done && lv('turret.toss') > 0 && (src === 'turret' || e.tur > S.t) && (!o.toss || lv('turret.toss') > 2) && S.toss.length < 26, flames = !S.done && (lv('oil.chain') || lv('oil.nova')) > 0 && (src === 'oil' || o.burn || e.burn > 0 || e.oil > 0) && !(e.ice > 0), el = fling ? 'toss' : flames ? 'fire' : o.anti ? 'anti' : null;
     ev('dead', { x: e.x, y: e.y, k: e.k, way: e.way, v: e.id % 3, v2: e.id % 2, how, dx: o.dx ?? 0, dy: o.dy ?? 1, el, tossed: fling });
-    const { x, y } = e; if (el === 'fire' && wl('fire')) ember(x, y); if (fling) launch(e); if (o.anti) vanish(x, y, e);
-    if (e.ice > 0) at(0.05, () => { told('shatter', e); const top = has('gold.ice'), floe = has('end.floe'), far = sl('frost') > 2 || floe, r = top ? 124 : floe ? 104 : far ? 84 : 60; ev('shards', { x, y, r, big: floe || top }); around(x, y, r, (p) => { hurt(p, (top ? 52 : floe ? 44 : far ? 34 : 26) * might(), cold(), { react: 1, hit: 1 }); if (top) freeze(p, 1.6); else cool(p, floe ? 1.5 : 0.5); }); });
-    else if (e.sour > 0 && lv('oil.acid') > 2 && !S.done && R() < 0.5 && S.zones.length < 24) at(0.1, () => spill(x, y));
-    if (o.zap && (sl('coil') > 2 || has('end.clap'))) at(0.08, () => { const clap = has('end.clap'), r = clap ? 88 : 48; ev(clap ? 'clap' : 'pop', { x, y, r }); around(x, y, r, (p) => hurt(p, (clap ? 95 : 20) * might(), src, { react: 1 })); });
+    const { x, y } = e; if (flames) ember(x, y); if (fling) launch(e); if (o.anti) vanish(x, y, e);
+    if (e.ice > 0) at(0.05, () => { told('shatter', e); const top = has('gold.ice'), floe = lv('frost.floe'), r = Math.max(top ? 124 : sl('frost') > 2 ? 84 : 60, [0, 92, 104, 112][floe]); ev('shards', { x, y, r, big: floe > 0 || top }); around(x, y, r, (p) => { hurt(p, Math.max(top ? 52 : sl('frost') > 2 ? 34 : 26, [0, 40, 44, 50][floe]) * knack('frost'), cold(), { react: 1, hit: 1 }); if (top || floe > 2) freeze(p, 1.6); else cool(p, floe ? 1.5 : 0.5); }); });
+    if (o.zap && sl('coil') > 2) at(0.08, () => { const clap = lv('coil.net') > 2, r = clap ? 88 : 48; ev(clap ? 'clap' : 'pop', { x, y, r }); around(x, y, r, (p) => hurt(p, (clap ? 95 : 20) * knack('coil'), src, { react: 1 })); });
     if (e.k === 'bomber') at(0.12, () => blast(x, y, 66, 62 * tough(), 'field', { push: 30, heat: 1 }));
     if (e.k === 'boulder') at(0.05, () => { if (!S.done) for (const q of [-1, 0, 1]) spawn('rock', x + q * 26, y + (q ? 0 : 16), { vx: q * 34 + (R() - 0.5) * 12 }); });
     if (e.k === 'nest') { ev('nestdead', { x, y }); if (S.e.some((p) => p.k === 'nest' && !p.dead)) nextWave(); else finale(); }
     if (KIND[e.k].lead || KIND[e.k].boss && !S.e.some((p) => KIND[p.k].boss && !p.dead)) { ev('bossdead', { x, y }); finale(); }
   }
-  // ---- what the elements do to the killed and the wounded: always at once
-  // fire: a killed one blows up, and those it kills do too; under the nova every tenth is a big one
+  // ---- what the branches of the helpers do to the killed and the wounded: always at once
+  // the flamer: whoever dies burning or soaked blows up, and those it kills do too; on the other branch every tenth is a big one
   function ember(x, y) {
-    const l = wl('fire'), nova = has('end.nova') && ++S.embers % 10 === 0, top = has('gold.fire'), r = nova ? 150 : EL.ember[l] * (has('end.chain') ? 1.4 : 1) * (top ? 1.15 : 1), d = (nova ? 260 : EL.emberD[l]) * (top ? 1.8 : 1);
-    at(0.06 + R() * 0.07, () => { if (S.done) return; if (nova) ev('nova2', { x, y, r }); blast(x, y, r, d * might(), 'way', { heat: 1, react: 1, push: nova ? 60 : 12, big: nova }); });
+    const l = lv('oil.chain'), n = EL.nova[lv('oil.nova')], nova = n && ++S.embers % n === 0, top = has('gold.fire'); if (!l && !nova) return; const r = nova ? 150 : EL.ember[l] * (top ? 1.15 : 1), d = (nova ? 260 : EL.emberD[l]) * (top ? 1.8 : 1);
+    at(0.06 + R() * 0.07, () => { if (S.done) return; if (nova) ev('nova2', { x, y, r }); blast(x, y, r, d * knack('oil'), 'oil', { heat: 1, react: 1, push: nova ? 60 : 12, big: nova }); });
   }
-  // orbit: a pillar of light from the ship above into the thickest of them
-  function pillar(k = 1) {
-    const b = thick(70, undefined, 500); if (!b) return false; const l = wl('orbit'), five = has('end.salvo'), one = has('end.pillar'), [ux, uy] = to(b), v = pace(b) * 0.4, x = b.x + ux * v, y = b.y + uy * v;
-    for (let i = 0; i < (five ? 5 : 1); i++) { const q = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 62 : 0, X = clamp(x + q, LX + 16, RX - 16), Y = clamp(y + Math.abs(q) * 0.35, BT + 24, TP - 16), r = five ? 58 : EL.orbR[l] * (one ? 1.5 : 1), d = EL.orbD[l] * (five ? 0.68 : one ? 1.3 : 1) * k; at(i * 0.07, () => { ev('orbit', { x: X, y: Y, r, t: 0.4 }); at(0.4, () => blast(X, Y, r, d * might(), 'way', { react: 1, push: 34, big: one, beam: 1, hard: 1 })); }); }
+  // the pylon: a pillar of light from the ship above, into the thickest of them or where the blow went; on III one more falls on either side
+  function pillar(k = 1, p = null, o = {}) {
+    let x = p?.x, y = p?.y; if (!p) { const b = thick(70, undefined, 500); if (!b) return false; const [ux, uy] = to(b), v = pace(b) * 0.4; x = b.x + ux * v; y = b.y + uy * v; } const l = Math.max(1, lv('pylon.orbit')), n = l > 1 ? 3 : 1; side('pylon').atk = 1;
+    for (let i = 0; i < n; i++) { const q = i ? (i % 2 ? 62 : -62) : 0, X = clamp(x + q, LX + 16, RX - 16), Y = clamp(y + Math.abs(q) * 0.35, BT + 24, TP - 16), r = EL.orbR[l] * (i ? 0.8 : 1); at(i * 0.07, () => { ev('orbit', { x: X, y: Y, r, t: 0.4 }); at(0.4, () => blast(X, Y, r, EL.orbD[l] * (i ? 0.6 : 1) * k, 'pylon', { react: 1, push: 34, beam: 1, hard: 1, ...o })); }); }
   }
-  // toss: he flies away from the ship and knocks over whoever is behind him
+  // the turret: he flies away from the ship and knocks over whoever is behind him
   function launch(e) {
-    const l = wl('toss'), a = Math.atan2(e.y - OY, e.x - MID) + (R() - 0.5) * 0.4, v = 620; S.toss.push({ x: e.x, y: e.y, k: e.k, id: e.id, way: e.way, r: e.r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: EL.far[l] / v, t0: EL.far[l] / v, d: EL.tossD[l] * (KIND[e.k].big ? 2.5 : 1) * might(), hit: new Set([e]), n: KIND[e.k].big ? 14 : has('end.domino') ? 8 : 5 });
+    const l = lv('turret.toss'), a = Math.atan2(e.y - OY, e.x - MID) + (R() - 0.5) * 0.4, v = 620; S.toss.push({ x: e.x, y: e.y, k: e.k, id: e.id, way: e.way, r: e.r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: EL.far[l] / v, t0: EL.far[l] / v, d: EL.tossD[l] * (KIND[e.k].big ? 2.5 : 1) * knack('turret'), hit: new Set([e]), n: KIND[e.k].big ? 14 : l > 2 ? 8 : 5 });
   }
   function flying(dt) {
     for (const g of S.toss) {
       g.t -= dt; g.x += g.vx * dt; g.y += g.vy * dt; if (g.x < LX + g.r || g.x > RX - g.r) g.vx = -g.vx; if (g.y > TP + 10 || g.y < BT) g.t = 0;
-      each((e) => { if (g.n <= 0 || g.hit.has(e) || !up(e) || hyp(e.x - g.x, e.y - g.y) > g.r + e.r + 4) return; g.hit.add(e); g.n--; ev('bump', { x: e.x, y: e.y }); hurt(e, g.d, 'way', { react: 1, hit: 1, boom: 1, toss: 1, dx: g.vx, dy: g.vy }); if (!e.dead) push(e, 26, g.vx, g.vy); });
-      if (g.n <= 0) g.t = 0; if (g.t <= 0) { ev('land', { x: g.x, y: g.y }); if (has('end.bomb') && !S.done) blast(g.x, g.y, 68, 110 * might(), 'way', { react: 1, push: 24 }); }
+      each((e) => { if (g.n <= 0 || g.hit.has(e) || !up(e) || hyp(e.x - g.x, e.y - g.y) > g.r + e.r + 4) return; g.hit.add(e); g.n--; ev('bump', { x: e.x, y: e.y }); hurt(e, g.d, 'turret', { react: 1, hit: 1, boom: 1, toss: 1, dx: g.vx, dy: g.vy }); if (!e.dead) push(e, 26, g.vx, g.vy); });
+      if (g.n <= 0) g.t = 0; if (g.t <= 0) { ev('land', { x: g.x, y: g.y }); }
     }
     S.toss = S.toss.filter((g) => g.t > 0);
   }
-  // anti: a small one wounded deep enough is gone; a big one loses a piece with every quarter
+  // the gravitator: a small one in its field wounded deep enough is gone; a big one loses a piece with every quarter
   function unmake(e, o) {
-    const l = wl('anti'), K = KIND[e.k]; if (!l) return;
-    if (!K.big) { if (e.hp < e.max * (has('end.hunger') ? 0.53 : EL.thr[l])) hurt(e, e.hp + 1, 'way', { react: 1, anti: 1, tally: o.tally }); return; }
-    e.bit ??= 3; if (e.hp >= e.max * e.bit / 4) return; e.bit--; const { x, y } = e; at(0.05, () => { ev('bite', { x, y: y + e.r * 0.6, r: 84 }); hurt(e, e.max * EL.bite[l] * (K.boss || K.lead ? 0.5 : 1), 'way', { react: 1 }); around(x, y, 84, (p) => { if (p !== e) hurt(p, EL.biteD[l] * might(), 'way', { react: 1 }); }); });
+    const l = lv('void.anti'), K = KIND[e.k], m = knack('void');
+    if (!K.big) { if (e.hp < e.max * EL.thr[l]) hurt(e, e.hp + 1, 'void', { react: 1, anti: 1, tally: o.tally }); return; }
+    e.bit ??= 3; if (e.hp >= e.max * e.bit / 4) return; e.bit--; const { x, y } = e; at(0.05, () => { ev('bite', { x, y: y + e.r * 0.6, r: 84 }); hurt(e, e.max * EL.bite[l] * (K.boss || K.lead ? 0.5 : 1), 'void', { react: 1 }); around(x, y, 84, (p) => { if (p !== e) hurt(p, EL.biteD[l] * m, 'void', { react: 1 }); }); });
   }
   function vanish(x, y, e) {
-    const top = has('gold.anti'), flare = has('end.flare'); ev('vanish', { x, y, r: e.r, big: flare || top }); if (!flare && !top) return;
-    at(0.06, () => { if (S.done) return; const r = top ? 92 : 66; ev('rip', { x, y, r }); around(x, y, r, (p) => { if (top) push(p, 40, x - p.x, y - p.y); hurt(p, (top ? 44 : 34) * might(), 'way', { react: 1 }); }); });
+    const top = has('gold.anti'), flare = lv('void.anti') > 2; ev('vanish', { x, y, r: e.r, big: flare || top }); if (!flare && !top) return;
+    at(0.06, () => { if (S.done) return; const r = top ? 92 : 66; ev('rip', { x, y, r }); around(x, y, r, (p) => { if (top) push(p, 40, x - p.x, y - p.y); hurt(p, (top ? 44 : 34) * knack('void'), 'void', { react: 1 }); }); });
   }
   // the last of what kept them here is gone: so are they, one after another
   function finale() { S.done = 1; queue = []; let i = 0; each((p) => { p.dig = p.come = 0; at(0.4 + i++ * 0.05, () => { if (up(p)) hurt(p, 1e7, 'field', { boom: 1 }); else p.dead ||= 0.001; }); }); }
@@ -241,7 +242,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   function heat(e, dps, t, src, o = {}) {
     if (e.dead || !up(e) || habit === 'ash' && KIND[e.k].boss) return; const m = might();
     if (e.ice > 0 || e.chill > 1.5) { if (ready(e)) { told('steam', e); const { x, y } = e; ev('steam', { x, y, r: 56 }); e.ice = 0; e.chill = 0; e.wet = 2; around(x, y, 56, (p) => { hurt(p, 30 * m, src, { react: 1, tally: o.tally }); stun(p, 0.6); }); } return; }
-    if (e.oil > 0) { e.oil = 0; if (ready(e, 0.4)) { told('blast', e); const { x, y } = e; at(0.05 + R() * 0.12, () => blast(x, y, 52, 32 * m * (o.act ? 1.7 : 1), src, { react: 1, heat: 1, push: 16, tally: o.tally, re: o.re })); } }
+    if (e.oil > 0) { e.oil = 0; if (ready(e, 0.4)) { told('blast', e); const { x, y } = e; at(0.05 + R() * 0.12, () => blast(x, y, 52, 32 * (src === 'oil' ? mine('oil') : m) * (o.act ? 1.7 : 1), src, { react: 1, heat: 1, push: 16, tally: o.tally, re: o.re })); } }
     if (e.wet > 0) { e.wet = 0; return; }
     if (habit === 'maw' && (src === 'rocket' || src === 'swarm') && KIND[e.k].boss) return;   // what he swallowed does not burn on him
     // it flares up once and glows for a moment: nothing burns away with time
@@ -261,22 +262,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     if (e.oil > 0) heat(e, 9 * might(), 2, src, o);
     hurt(e, d * (wet ? 1.4 : 1) * (tar ? 0.8 : 1) * (e.k === 'shield' ? 1.4 : 1), src, { ...o, zap: 1 }); if (sl('coil') > 1 && src === 'coil') stun(e, 0.4);
   }
-  // the way: what his bullets, rockets and drones carry. n is how much of it, one bullet is 1
-  function imbue(e, n, o = {}) {
-    let p = deck.way || (prism ? 'fire' : null); const l = p && wl(p), big = KIND[e.k].big; if (!l || e.dead) return; if (prism) { n *= Q.prism; p = e.el = WAYS[(S.turn = (S.turn || 0) + 1) % WAYS.length]; }
-    if (p === 'fire') { heat(e, (2 + 2 * l) * might(), 1.2, 'way', o); if (l > 1) kindle(e.x, e.y, 14); feed(e, 'fire', 0.04 * n); }
-    else if (p === 'ice') { cool(e, [0, 0.24, 0.42, 0.62][l] * n, 'way'); feed(e, 'ice', 0.04 * n); }
-    else if (p === 'volt') { if ((S.spark += n) >= [0, 6, 4, 3][l]) { S.spark = 0; const top = has('gold.volt'); chain(e.x, e.y, e, (has('end.net') ? 12 : [0, 3, 5, 6][l]) + (top ? 5 : 0), Q.gun * pw() * [0, 1, 1.4, 2][l], 'way', { tally: o.tally }); } }
-    else if (p === 'orbit') { if ((S.orb += n) >= EL.orb[l]) S.orb = pillar() === false ? EL.orb[l] : 0; }
-    if (big && (p === 'fire' || p === 'toss') && (e.fuse = (e.fuse || 0) + n) >= EL.fuse) { e.fuse = 0; const { x, y } = e; at(0.05, () => { if (!S.done) blast(x, y, 64, EL.fuseD[l] * might(), 'way', p === 'fire' ? { heat: 1, react: 1, push: 14 } : { react: 1, push: 70 }); }); }   // a big one does not fall at once: they tell on him as he is hit
-  }
-  // what an explosion of his brings: fire till another way is chosen
-  const brand = () => (deck.way === 'ice' ? { cold: wl('ice') } : deck.way === 'volt' ? { volt: 1 } : deck.way === 'fire' || !deck.way ? { heat: 1, el: 1 } : { el: 1 });
-  function lay(x, y, r, t, d, src, o, crawl) { // what is left burning, freezing or sparkling on the ground
-    if (deck.way === 'ice') S.zones.push({ k: 'rime', x, y, r: Math.min(130, r), t: t + 1, src }); else if (deck.way === 'volt') S.zones.push({ k: 'spark', x, y: Math.max(40, y - 30), t: t + 1, d: d * 0.7, wide: r > 80, src, tick: 0 });
-    else { S.zones.push({ k: 'blaze', x, y, r, t, d, src, tally: o.tally }); ev('blaze', { x, y, r }); }
-    S.zones[S.zones.length - 1].crawl = crawl;
-  }
+  // what an explosion of his brings: no fire on them, but it lights what is spilt and what is dry
+  const LIT = { lit: 1 };
   // an explosion: it throws those it does not kill and reaches the ground too, and whatever stands there.
   // The Gunner's own (o.blow) breaks the frozen to pieces instead of thawing them
   function blast(x, y, r, d, src, o = {}) {
@@ -285,18 +272,18 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     around(x, y, r, (e, q) => {
       const cold = e.ice > 0, dx = e.x - x, dy = e.y - y + 14, k = o.blow && cold ? 2.2 : 1;
       hurt(e, d * (1 - 0.35 * q / r) * k, src, { act: o.act, react: o.react, tally: o.tally, re: o.re, hit: 1, hard: o.blow || !o.heat, boom: 1, dx, dy });
-      if (o.push) push(e, o.push * (1.2 - 0.6 * q / r), dx, dy); if (o.heat && !(o.blow && cold)) heat(e, 10 * might(), 2.6, src, o); if (o.cold && !cold) { if (o.cold > 1 && !(e.burn > 0)) freeze(e, 1.6); else cool(e, 1.7, src); } if (o.el) imbue(e, 1.5, o);
+      if (o.push) push(e, o.push * (1.2 - 0.6 * q / r), dx, dy); if (o.heat && !(o.blow && cold)) heat(e, 10 * might(), 2.6, src, o);
     });
-    if (o.cold) ev('chill', { x, y, r }); if (o.volt) { let b = null, q = r * 1.4; each((e) => { const d = hyp(e.x - x, e.y - y); if (up(e) && d < q) { q = d; b = e; } }); if (b) chain(x, y, b, 5, d * 0.35, src, { act: o.act, tally: o.tally }); }
-    if (o.heat) kindle(x, y, r, o);
-    for (const p of S.props) if (!p.gone && hyp(p.x - x, p.y - y) < r + 10) at(0.1, () => burst(p, o.tally));
+    if (o.heat || o.lit) kindle(x, y, r, o);
+    if (src !== 'base') for (const p of S.props) if (!p.gone && hyp(p.x - x, p.y - y) < r + 10) at(0.1, () => burst(p, o.tally));   // his own gun leaves the barrels to him
     if (o.heavy) for (const b of S.bridges) if (!b.down && Math.abs(y - RIVER.y) < 46 && Math.abs(x - b.x) < S.w + r * 0.35) { b.hp -= o.heavy; if (b.hp <= 0) { b.down = 15; ev('bridge', { x: b.x, y: RIVER.y, down: 1 }); } }
   }
   // fire on the ground lights the spilt oil and the dry grass, and sets the barrels off
   function kindle(x, y, r, o = {}) {
     for (const g of S.grass) if (g.dry && hyp(g.x - x, g.y - y) < g.r + r * 0.6) { g.dry = 0; g.t = 20; S.zones.push({ k: 'blaze', x: g.x, y: g.y, r: g.r, t: 5.5, d: 13 * might(), src: 'field', tally: o.tally }); ev('blaze', { x: g.x, y: g.y, r: g.r }); }
-    for (const z of S.zones) if (z.k === 'oil' && !z.lit && z.t > 0 && (z.band ? Math.abs(z.y - y) < z.h + r * 0.6 : hyp(z.x - x, z.y - y) < z.r + r * 0.6)) { z.lit = 1; z.t = Math.min(z.t, z.band ? 5 : 3); told('blast', { x: z.band ? x : z.x, y: z.y }); ev('blaze', { x: z.band ? x : z.x, y: z.y, r: z.band ? 90 : z.r }); }
+    for (const z of S.zones) if (z.k === 'oil' && !z.lit && z.t > 0 && (z.band ? Math.abs(z.y - y) < z.h + r * 0.6 : hyp(z.x - x, z.y - y) < z.r + r * 0.6)) light(z, x);
   }
+  function light(z, x = z.x) { z.lit = 1; z.t = Math.min(z.t, z.band ? 5 : 3); told('blast', { x: z.band ? x : z.x, y: z.y }); ev('blaze', { x: z.band ? x : z.x, y: z.y, r: z.band ? 90 : z.r }); }
   function burst(p, tally) { if (p.gone) return; const n = lv('field.keg'); p.gone = 1; ev('keg', { x: p.x, y: p.y }); if (n > 2) for (let i = 0; i < 5; i++) { const a = i * TAU / 5, x = clamp(p.x + Math.cos(a) * 92, LX + 12, RX - 12), y = clamp(p.y + Math.sin(a) * 80, BT + 20, TP - 10); ev('bomblet', { x0: p.x, y0: p.y, x, y }); at(0.36, () => blast(x, y, 54, 60 * might(), 'field', { heat: 1, push: 26, tally })); }
     blast(p.x, p.y, [90, 100, 116, 124][n], [105, 130, 180, 230][n] * might() * (p.own ? Q.keg : 1), 'field', { heat: 1, push: 52, heavy: 3, big: 1, tally }); }
   const drop = (x, y) => { S.props.push({ k: 'keg', x, y, born: S.t, id: id++, x0: x, y0: y }); ev('supply', { x, y }); };
@@ -307,6 +294,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   const thick = (r, f = () => 1, far = FAR) => { let b = null, bq = 0; each((e) => { if (dist(e) > far && e.k !== 'nest' || !up(e)) return; const n = crowd(e.x, e.y, r, f) * (1.3 - 0.6 * dist(e) / LEN); if (n > bq) { bq = n; b = e; } }); return b; };
   const pace = (e) => (e.stun > 0 || e.ice > 0 || e.fly > 0 || dist(e) < (round ? (S.guard > 0 ? DOME + 4 : 32) : 16) ? 0 : (KIND[e.k]?.v || 0) * (e.mv || 0));
   function shoot(x, b, o) {
+    if (o.fade) o.d0 = o.d;   // far off less is left of it (land)
     const y = o.y ?? OY, w = pace(b) * hyp(b.x - x, b.y - y) / o.v, [ux, uy] = to(b), a = Math.atan2(b.y + uy * w - y, b.x + ux * w - x) + (o.turn || 0);
     if (!o.turn) { b.due += o.d; o.to = b; }
     S.shots.push({ x, y, a, vx: Math.cos(a) * o.v, vy: Math.sin(a) * o.v, t: 1.8, hit: new Set(), pierce: 0, ...o }); return a;
@@ -324,12 +312,42 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   // one beam runs across from one side of that direction to the other and sets on fire all it passes; those on fire already flare up on III
   const sweep = (h, a, w, t, d, o = {}) => { const q = h.x < MID ? 1 : -1; S.zones.push({ k: 'sweep', x: h.x, y: OY, a: a - w * q, to: 2 * w * q / t, w: lv('pylon.burn') ? 15 : 11, t, d, o, hit: new Set(), left: lv('pylon.burn') > 1 ? 7 : 0 }); };
 
-  // ---- the gun: every card is seen in the stream of bullets
-  const short = (e) => (mod('near') && dist(e) > 190 && e.k !== 'nest' && !KIND[e.k].boss && !KIND[e.k].lead ? 1e10 : 0);
+  // ---- the guns: they fire by themselves. The machine gun picks the nearest, the shotgun is for those who have come close, the mortar for a heap, plasma for the sturdiest
   function bullet(x, b, k = 1, turn = 0) {
-    const h = S.hero, p = lv('gun.pierce'), n = lv('gun.boom'), hop = lv('gun.bounce'), spin = lv('gun.spin'), eye = lv('gun.crit'), hard = eye && h.n % [0, 7, 5, 4][eye] === 0;
-    return shoot(x, b, { k: 'slug', v: 720, d: Q.gun * Q.auto * Q.steadyfire * pw() * k * (mod('near') && dist(b.far ? S.eye : b) <= 190 ? Q.near : 1) * (mod('sway') ? Q.sway : 1) * (mod('flak') && KIND[b.k].air ? 1.8 : 1) * [1, 1.1, 1.3, 1.8][p] * (spin > 2 ? 1.4 : 1) * (hard ? [0, 3, 4, 6][eye] : 1), src: 'gun', turn, pierce: (hard && eye > 2 ? 9 : [0, 1, 3, 9][p]) + (mod('sway') ? 2 : 0), ap: p > 0 || hard, hard, bounce: [0, 1, 3, 8][hop], keep: [0, 0.7, 0.8, 0.9][hop], boom: n && h.n % [0, 5, 3, 2][n] === 0 ? n : 0, lance: p > 2, el: deck.way });
+    const n = lv('gun.boom'), sway = lv('gun.sway');
+    return shoot(x, b, { k: 'slug', v: 720, d: unit() * k * (b.far ? Q.sway : 1) * (dist(b.far ? S.eye : b) <= 190 ? Q.near[lv('gun.near')] : 1) * (n && KIND[b.k].air ? 1.8 : 1), src: 'base', turn, pierce: [0, 1, 2, 9][sway], ap: sway > 0, lance: sway > 2, boom: n && S.hero.n % [0, 5, 3, 2][n] === 0 ? n : 0 });
   }
+  const unit = () => Q.gun * Q.auto * Q.steadyfire * pw(), load = (k) => Q.load[k][lv('gun.spin') ? 1 : 0] * (has('gold.gun') ? 0.6 : 1);
+  const FIRE = {
+    auto(h) { // short bursts; a shield stops them
+      const gold = has('gold.gun'), twin = lv('gun.twin'), sway = lv('gun.sway'), b = aim(h.x, (e) => (e.ice > 0 ? -70 : 0) + (e.k === 'shield' && !sway ? 40 : 0) - (S.core?.t > S.t && hyp(e.x - S.core.x, e.y - S.core.y) < 60 ? 220 : 0) - (lv('gun.boom') && KIND[e.k].air ? 160 : 0)); if (!b) return 0.12; h.n++; S.eye = b; const rest = gold ? 0.066 : h.n % 9 ? 0.12 : 0.55;
+      if (sway) {   // it takes no aim: from edge to edge and back, or round and round, through everybody on the way
+        const a = round ? S.t * 1.6 : Math.PI / 2 + Math.sin(S.t * 1.7) * 0.95, far = (q) => ({ far: 1, k: 'cart', x: h.x + Math.cos(q) * 300, y: OY + Math.sin(q) * 300, due: 0, mv: 0 }); h.a = bullet(h.x, far(a));
+        if (twin) bullet(h.x, far(a + 0.12), 0.7); if (gold) for (const q of [-0.3, 0.3]) bullet(h.x, far(a + q), 0.8); return rest;
+      }
+      h.a = bullet(h.x + (h.n % 2 ? 5 : -5), b); if (twin) { const c = aim(h.x, (e) => (e === b ? 300 : 0) + R() * 120); if (c) bullet(h.x + 10, c, 0.6); }
+      if (gold) for (const q of [-0.13, 0.13]) bullet(h.x, b, 0.8, q); return rest;
+    },
+    scatter(h) { // a whole charge at once, and it throws them back; far off little is left of it
+      const b = aim(h.x, (e) => (e.k === 'shield' ? 30 : 0)); if (!b) return 0.12; h.n++; S.eye = b; const w = lv('gun.wall'), kick = lv('gun.kick'), hop = lv('gun.bounce'), n = [9, 13, 15, 19][w], half = [0.3, 0.42, 0.5, 0.6][w];
+      for (let i = 0; i < n; i++) { const q = (i - (n - 1) / 2) / ((n - 1) / 2) * half, a = shoot(h.x, b, { k: 'pellet', v: 620 + R() * 90, d: unit() * Q.base.scatter, src: 'base', turn: q, pierce: w > 2 ? 1 : 0, fade: 1, push: [9, 17, 23, 30][kick], daze: [0, 0.3, 0.5, 0.8][kick], bounce: [0, 1, 2, 3][hop], keep: [0, 0.7, 0.8, 0.9][hop] }); if (!q) h.a = a; } return load('scatter');
+    },
+    mortar(h) { // over their heads into the thickest of them; a mark shows where it comes down
+      const n = [1, 2, 3, 4][lv('gun.volley')], cut = [0, 3, 5, 7][lv('gun.split')], q = lv('gun.quake'), r = [58, 78, 88, 100][q], d = unit() * Q.base.mortar * [1, 1.5, 1.8, 2.3][q] * (n > 1 ? 0.75 : 1), been = [];
+      for (let i = 0; i < n; i++) {
+        const b = thick(r, (e) => (been.some(([u, v]) => hyp(e.x - u, e.y - v) < r) ? 0.2 : 1)); if (!b) break; if (!i) { h.n++; S.eye = b; h.a = point(h.x, b.x, b.y); } been.push([b.x, b.y]);
+        at(i * 0.16, () => { const [ux, uy] = to(b), v = pace(b) * 0.75, x = clamp(b.x + ux * v, LX + 12, RX - 12), y = clamp(b.y + uy * v, BT + 20, TP - 10); ev('shell', { x0: h.x, x, y, r, t: 0.75, big: q > 0 }); at(0.75, () => {
+          blast(x, y, r, d, 'base', { push: q ? 14 : 4, small: !q, shell: 1 }); around(x, y, r, (e) => stun(e, [0.3, 0.6, 0.9, 1.3][q]));
+          for (let j = 0; j < cut; j++) { const a = j * TAU / cut + 0.4, X = clamp(x + Math.cos(a) * 56, LX + 12, RX - 12), Y = clamp(y + Math.sin(a) * 48, BT + 18, TP - 10); ev('bomblet', { x0: x, y0: y, x: X, y: Y }); at(0.36, () => blast(X, Y, 36, d * 0.4, 'base', { push: 4, small: 1 })); }
+        }); });
+      }
+      return been.length ? load('mortar') * (q ? 1.2 : 1) : 0.2;
+    },
+    plasma(h) { // a slow clot for the sturdiest one: no shield stops it, and it splashes over
+      let b = null; each((e) => { if (up(e) && reach(e) && e.due < e.hp && (!b || fat(e) > fat(b))) b = e; }); if (!b) return 0.15; h.n++; S.eye = b; const huge = lv('gun.huge');
+      h.a = shoot(h.x, b, { k: 'plasma', v: huge ? 330 : 400, t: 2.4, home: 1, d: unit() * Q.base.plasma * [1, 2.1, 2.5, 3][huge], src: 'base', ap: true, cold: 1, wide: [40, 70, 85, 100][huge], huge, over: lv('gun.over'), cut: [0, 3, 5, 8][lv('gun.splinter')], push: huge ? 14 : 5 }); return load('plasma') * (huge ? 1.6 : 1);
+    },
+  };
   // the beam that melts: it holds the sturdiest one and grows hotter all the while; on III the heat goes over to the next, else it begins anew
   const TICK = 0.2, fat = (e) => e.hp * (KIND[e.k].boss || KIND[e.k].lead || KIND[e.k].big ? 1.6 : KIND[e.k].still ? 0.5 : 1) * (1.3 - 0.6 * dist(e) / LEN);
   function melt(h) {
@@ -339,21 +357,9 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     R.heat = Math.min(1, R.heat + TICK / Q.heatup); h.atk = Math.max(h.atk, 0.35 + 0.5 * R.heat); hurt(R.e, Q.melt * TICK * (1 + (Q.hot[n] - 1) * R.heat) * mine('pylon') * (R.e.burn > 0 ? 1.4 : 1) * (has('gold.orbit') ? 1.4 : 1), 'pylon', { soft: 1, burn: 1 }); return TICK;
   }
   const SELF = {
-    gun(h) { // short bursts; a shield stops them
-      if (S.hold?.t > S.t) return 0.034;
-      const gold = has('gold.gun'), twin = lv('gun.twin'), spin = lv('gun.spin'), b = aim(h.x, (e) => (e.ice > 0 ? -70 : 0) + (e.k === 'shield' && !has('gun.pierce') ? 40 : 0) + short(e) - (S.core?.t > S.t && hyp(e.x - S.core.x, e.y - S.core.y) < 60 ? 220 : 0) - (mod('flak') && KIND[e.k].air ? 160 : 0)); if (!b) return 0.12; h.n++;
-      S.eye = b; const rate = () => (gold || spin > 2 ? 0.066 : spin > 1 ? 0.09 : spin ? (h.n % 22 ? 0.1 : 0.4) : h.n % 9 ? 0.12 : 0.55);
-      if (mod('sway')) {   // it takes no aim: from edge to edge and back, or round and round, through everybody on the way
-        const a = round ? S.t * 1.6 : Math.PI / 2 + Math.sin(S.t * 1.7) * 0.95, far = (q) => ({ far: 1, k: 'cart', x: h.x + Math.cos(q) * 300, y: OY + Math.sin(q) * 300, due: 0, mv: 0 }); h.a = bullet(h.x, far(a));
-        for (let i = 0; i < twin; i++) bullet(h.x, far(a + (i % 2 ? -1 : 1) * 0.12 * (1 + (i >> 1))), [0, 0.7, 0.8, 1][twin]); if (gold) for (const q of [-0.3, 0.3]) bullet(h.x, far(a + q), 0.8); return rate();
-      }
-      h.a = bullet(h.x + (h.n % 2 ? 5 : -5), b);
-      const got = [b]; for (let i = 0; i < twin; i++) { const c = aim(h.x, (e) => (got.includes(e) ? 300 : 0) + R() * 120 + short(e)); if (c) { got.push(c); bullet(h.x + (i % 2 ? -10 : 10), c, [0, 0.6, 0.7, 0.9][twin]); } }
-      if (gold) for (const q of [-0.13, 0.13]) bullet(h.x, b, 0.8, q);
-      return rate();
-    },
+    gun(h) { return S.hold?.t > S.t ? 0.034 : FIRE[deck.gun || 'auto'](h); },
     pylon(h) {
-      if (lv('pylon.melt')) return melt(h);
+      if (lv('pylon.melt')) return melt(h); if (lv('pylon.orbit')) return pillar(mine('pylon') * Q.knack.pylon) === false ? 0.2 : 3;
       const w = 14; let b = null, bq = 0;
       each((e) => { if (!up(e) || !reach(e)) return; const a = Math.atan2(e.y - OY, e.x - h.x); let q = 0; along(h.x, a, w, (p) => { if (up(p) && p.y < TP) q += weight(p) * (p.burn > 0 ? 1.9 : 1) * (1.2 - 0.5 * dist(p) / LEN); }); if (q > bq) { bq = q; b = a; } }); if (b === null) return 0.2;
       const n = lv('pylon.burn'); if (n) { sweep(h, b, 0.6, 1.1, Q.burn[n] * mine('pylon') * (has('gold.orbit') ? 1.4 : 1)); return Q.every[n]; }
@@ -366,16 +372,16 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
       return hot || lock ? 0.07 : h.n % 16 ? 0.1 : 1.3;
     },
     frost(h) { const b = thick(44, (e) => (e.ice > 0 ? 0.2 : e.wet > 0 ? 1.8 : 1)); if (!b) return 0.2; h.n++; const n = sl('frost') > 1 ? 3 : 1; for (let i = 0; i < n; i++) shoot(h.x, b, { k: 'ice', v: 440, d: (n > 1 ? 14 : 20) * lone('frost'), splash: n > 1 ? 32 : 46, cold: 1.05 * Q.chill, src: 'frost', turn: i ? (i === 1 ? -0.17 : 0.17) : 0 }); return 1.2; },
-    coil(h) { const b = aim(h.x, (e) => (e.wet > 0 || e.ice > 0 ? -120 : 0) - (e.k === 'shield' ? 50 : 0)); if (!b) return 0.2; chain(h.x, OY + 20, b, sl('coil') > 1 ? 8 : 4, 24 * lone('coil'), 'coil'); return 1.2; },
+    coil(h) { const b = aim(h.x, (e) => (e.wet > 0 || e.ice > 0 ? -120 : 0) - (e.k === 'shield' ? 50 : 0)); if (!b) return 0.2; chain(h.x, OY + 20, b, ([0, 12, 14, 16][lv('coil.net')] || (sl('coil') > 1 ? 8 : 4)) + (has('gold.volt') ? 5 : 0), 24 * lone('coil'), 'coil'); return 1.2; },
     oil(h) {
       const b = thick(46, (e) => (e.oil > 0 ? 0.4 : KIND[e.k].air ? 0.3 : 1)); if (!b) return 0.2;
-      for (let i = 0; i < (sl('oil') > 1 ? 2 : 1); i++) { const x = clamp(b.x + (i ? (R() < 0.5 ? -66 : 66) : 0), LX + 16, RX - 16), y = clamp(b.y + to(b)[1] * pace(b) * 0.7, BT + 22, TP - 20); ev('lob', { x0: h.x, x, y, lit: has('gold.fire') }); at(0.6, () => { spill(x, y); if (has('gold.fire')) blast(x, y, 58, 34 * lone('oil'), 'oil', { heat: 1, push: 22, react: 1 }); }); }
+      for (let i = 0; i < (sl('oil') > 1 ? 2 : 1); i++) { const x = clamp(b.x + (i ? (R() < 0.5 ? -66 : 66) : 0), LX + 16, RX - 16), y = clamp(b.y + to(b)[1] * pace(b) * 0.7, BT + 22, TP - 20); ev('lob', { x0: h.x, x, y, lit: 1 }); at(0.6, () => { spill(x, y); if (has('gold.fire')) blast(x, y, 58, 34 * lone('oil'), 'oil', { heat: 1, push: 22, react: 1 }); }); }
       h.n++; if (sl('oil') > 2 && h.n % 4 === 0 && S.props.length < 6) at(0.3, () => { const e = thick(70); if (e) drop(clamp(e.x + (R() - 0.5) * 60, LX + 20, RX - 20), clamp(e.y - 70, BT + 60, round ? TP - 60 : 420)); }); return 1.9;
     },
     void(h) { const n = sl('void') > 1 ? 2 : 1, b = thick(60, (e) => (KIND[e.k].big ? 0.3 : 1)); if (!b) return 0.2; mire(b.x, b.y - 14, n > 1 ? 66 : 54, 3); around(b.x, b.y, 54, (e) => hurt(e, 16 * lone('void'), 'void')); return 2.7; },
   };
-  function spill(x, y) { ev('splash', { x, y }); around(x, y, 42, (e) => { hurt(e, 13 * lone('oil'), 'oil'); oily(e); }); S.zones.push({ k: 'oil', x, y, r: 40, t: 8, src: 'oil' }); feed({ x, y }, 'oil', 0.2); }
-  const oily = (e) => { if (lv('oil.acid') > 1 && !(e.burn > 0)) hurt(e, 3 * might(), 'oil', { soft: 1 }); if (KIND[e.k].air || !up(e)) return; if (e.burn > 0) { e.burn = 0.4; e.oil = 1; heat(e, 10 * might(), 2, 'oil'); return; } e.oil = 7; if (lv('oil.acid')) e.sour = 5; if (!steady(e)) e.slow = Math.max(e.slow, 0.8); };
+  function spill(x, y) { ev('splash', { x, y }); around(x, y, 42, (e) => { hurt(e, 13 * lone('oil'), 'oil'); oily(e); }); S.zones.push({ k: 'oil', x, y, r: 40, t: 8, fuse: Q.fuse, src: 'oil' }); feed({ x, y }, 'oil', 0.2); }
+  const oily = (e) => { if (KIND[e.k].air || !up(e)) return; if (e.burn > 0) { e.burn = 0.4; e.oil = 1; heat(e, 10 * might(), 2, 'oil'); return; } e.oil = 7; if (!steady(e)) e.slow = Math.max(e.slow, 0.8); };
 
   const pit = (x, y, r, t, o = {}) => { S.zones.push({ k: 'hole', x, y, r, t, m: might() * 0.5, soft: 1, fed: {}, tick: 0, src: 'grav', ...o }); ev('hole', { x, y }); };
   const beside = (e, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, q = clamp(((e.x - a.x) * dx + (e.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return hyp(e.x - a.x - dx * q, e.y - a.y - dy * q); };
@@ -391,7 +397,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     else if (k === 'rocket') around(x, y, reach2(), put);
     else if (k === 'laser') { const n = cross, q = 13 * w; each((e) => { const dx = Math.abs(e.x - x), dy = Math.abs(e.y - y), r = q + e.r * 0.6; if (dy < r || n && dx < r && (n > 1 || dy < 150) || n > 2 && Math.abs(dx - dy) < r * 1.4) put(e); }); }
     else if (k === 'wave') { const f = front(x, y); each((e) => { const d = hyp(e.x - MID, e.y - OY), a = Math.abs(((Math.atan2(e.y - OY, e.x - MID) - f.a) % TAU + TAU * 1.5) % TAU - TAU / 2); if (d < f.r + e.r * 0.6 && (a < f.half || d < 60)) put(e); }); }
-    else if (k === 'saw') { const e = under(x, y); if (e) l.push(e, ...hops(e, 6 + Math.round((w - 1) * 4) + (S.arm === 'saw' && lv('blow.back') > 1 ? 3 : 0), 88 * (1 + (w - 1) * 0.5), new Set([e]))); }
+    else if (k === 'saw') { const e = grab(x, y); if (e) l.push(e, ...hops(e, 6 + Math.round((w - 1) * 4) + (S.arm === 'saw' && lv('blow.back') > 1 ? 3 : 0), 88 * (1 + (w - 1) * 0.5), new Set([e]))); }
     else if (k === 'rail') { const e = under(x, y); if (e) l.push(e); }
     else if (k === 'swarm') { around(x, y, 135 * (1 + (w - 1) * 0.5), put); const q = (e) => hyp(e.x - x, e.y - y) - e.r; l.sort((a, b) => q(a) - q(b)); l.splice(flock()); }
     else { around(x, y, 100 * (1 + (w - 1) * 0.6), put); const near = []; each((e) => { if (up(e) && small(e) && dist(e) < 180 && !l.includes(e)) near.push(e); }); near.sort((a, b) => dist(a) - dist(b)); l.push(...near.slice(0, 6)); }
@@ -399,7 +405,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   }
   // the front of a wave: at the ship it goes to both sides at once and hits and throws hardest; the farther the finger, the narrower a lane it is
   const front = (x, y) => { const F = Q.gale, far = hyp(x - MID, y - OY) + 24, u = clamp((far - F.at[0]) / (F.at[1] - F.at[0]), 0, 1) ** 0.6, by = ([n, f]) => n + (f - n) * u; return { a: point(MID, x, y), r: Math.max(F.at[0] + 20, far), half: Math.min(Math.PI, (round && !u ? Math.PI : by(F.half)) * (1 + (wide() - 1) * 0.5)), hard: by(F.hard), push: by(F.push), near: !u }; };
-  const under = (x, y, l = S.e) => { let b = null, bq = 34; for (const e of l) { if (e.dead || !up(e)) continue; const q = hyp(e.x - x, e.y - y) - e.r; if (q < bq) { bq = q; b = e; } } return b; };
+  const grab = (x, y) => under(x, y, S.e, 110);   // a disc finds the nearest one by itself
+  const under = (x, y, l = S.e, most = 34) => { let b = null, bq = most; for (const e of l) { if (e.dead || !up(e)) continue; const q = hyp(e.x - x, e.y - y) - e.r; if (q < bq) { bq = q; b = e; } } return b; };
   // from one to the nearest who has not been yet; a gap wider than that stops it
   function hops(e, n, gap, got) { const l = []; for (; l.length < n;) { let b = null, bq = gap; each((p) => { const q = hyp(p.x - e.x, p.y - e.y) - (p.r + (e.r || 0)) * 0.5; if (up(p) && !got.has(p) && q < bq) { bq = q; b = p; } }); if (!b) break; got.add(b); l.push(b); e = b; } return l; }
   const flock = () => 12 + Math.round((wide() - 1) * 5) + [0, 4, 6, 8][lv('blow.flock')];
@@ -417,7 +424,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     const more = lv('blow.again'), been = [[x, y]]; if (first) for (let i = 0; i < more; i++) at(0.55 + i * 0.3, () => { const b = thick(70, (e) => (been.some(([u, v]) => hyp(e.x - u, e.y - v) < 80) ? 0.15 : 1), 480); if (b) { been.push([b.x, b.y]); strike(b.x, b.y, o, 0.6, 0); } });
   }
   function blow(x, y, o, q, first) {
-    const k = S.arm, m = might() * (S.mix === 'pure' ? Q.sole * POWER[lv('second')] : S.mix ? Q.mixed : Q.pure) * q * (S.t < S.huge ? (k === 'rail' ? 2 : 1.25) : 1), d = Q.arm[k] * m, B = brand(), go = { ...o, hit: 1, hard: 1 }, r = reach2(), oil = !(S.t < S.mute) && side('oil') && called('oil'); let hits = [], gale = null;
+    const k = S.arm, m = might() * (S.mix === 'pure' ? Q.sole * POWER[lv('second')] : S.mix ? Q.mixed : Q.pure) * q * (S.t < S.huge ? (k === 'rail' ? 2 : 1.25) : 1), d = Q.arm[k] * m, go = { ...o, hit: 1, hard: 1 }, r = reach2(), oil = !(S.t < S.mute) && side('oil') && called('oil'); let hits = [], gale = null;
     const fast = ['saw', 'rail', 'swarm'].includes(k), last = (l) => (k === 'saw' ? l.length * 0.045 : k === 'swarm' ? l.length * 0.025 : k === 'wave' ? 0.24 : k === 'gun' ? 0.4 : 0);   // whom these go for is settled at once
     if (fast || k === 'wave') { hits = struck(k, x, y); fling(k, x, y, hits); }
     else if (k === 'grav') { hits = struck(k, x, y); ev('pull', { x, y, from: hits.map((e) => [e.x, e.y]) }); hits.forEach((e, i) => tow(e, x, y, i)); S.core = { x, y, t: S.t + 2.2 }; }
@@ -429,25 +436,25 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
       if (k === 'rocket') {
         if (oil) for (const z of S.zones) if (z.k === 'oil' && hyp(z.x - x, z.y - y) < r + z.r) { ev('blast', { x: z.x, y: z.y, r: 58 }); around(z.x, z.y, 58, (e) => hurt(e, Q.soak * oil, 'oil', { react: 1, hit: 1, re: 'oil' })); }
         let wet = 0; for (const e of hits) { crack(e); if (!(e.oil > 0)) continue; if (oil && wet++ < 5) { const { x: u, y: v } = e; ev('blast', { x: u, y: v, r: 44 }); around(u, v, 44, (p) => hurt(p, Q.soak * 0.4 * oil, 'oil', { react: 1, hit: 1, re: 'oil' })); } heat(e, 10 * m, 2, 'rocket', { ...o, re: 'oil' }); }
-        blast(x, y, r, d, 'rocket', { ...o, ...B, blow: 1, push: mod('pull') ? 0 : 58, heavy: 3, big: 1 }); if (B.heat) feed({ x, y }, 'fire', 0.5); kindle(x, y, r, o); split(x, y, r, m, o, B); if (first && has('gold.rain')) rain(x, y, m, o, B);
-      } else if (k === 'grav') { hits.forEach(crack); clash(hits.filter((e) => !(e.ice > 0)), x, y, d, go); for (const e of hits.slice(0, 5)) imbue(e, 1, o); const n = lv('blow.hole'); if (n) { pit(x, y, 100 + n * 14, [0, 1.2, 2, 2.6][n]); if (n > 2) at(2.6, () => blast(x, y, 120, 150 * m, 'grav', { ...o, ...B, blow: 1, push: 50, big: 1 })); } }
+        blast(x, y, r, d, 'rocket', { ...o, ...LIT, blow: 1, push: mod('pull') ? 0 : 58, heavy: 3, big: 1 }); split(x, y, r, m, o); if (first && has('gold.rain')) rain(x, y, m, o);
+      } else if (k === 'grav') { hits.forEach(crack); clash(hits.filter((e) => !(e.ice > 0)), x, y, d, go); const n = lv('blow.hole'); if (n) { pit(x, y, 100 + n * 14, [0, 1.2, 2, 2.6][n]); if (n > 2) at(2.6, () => blast(x, y, 120, 150 * m, 'grav', { ...o, ...LIT, blow: 1, push: 50, big: 1 })); } }
       else if (fast || k === 'wave') SENT[k](x, y, hits, d, m, o, go, oil, crack);
       else if (k === 'gun') {   // not one stroke but a squall of bullets: it mows for the better part of a second, and whoever steps into it is hit as well
         // the first stroke goes where the finger was, the rest is led by the gun itself: it stays on one till he falls and then turns to the next, and nobody it passes over is missed
         const met = new Set(), mow = (part, anew = 0) => {
           if (gale.t <= S.t) return;
           const l = new Set(), was = gale.was ?? gale.a, n = Math.ceil(Math.abs(bend(was, gale.a)) / 0.1); for (let i = 0; i <= n; i++) { const a = n ? was + bend(was, gale.a) * i / n : gale.a; for (const e of struck(k, MID + Math.cos(a) * 400, OY + Math.sin(a) * 400)) l.add(e); } gale.was = gale.a;
-          ev('mow', { to: [...l].map((e) => [e.x, e.y]) }); for (const e of l) { const had = met.has(e); if (!had) { met.add(e); crack(e); imbue(e, 2, o); } hurt(e, d * (had ? part : Math.max(part, FRESH)), k, { ...go, tick: !anew && had, dx: e.x - MID, dy: 20 }); if (e.dead) continue; push(e, 3, e.x - MID, e.y - OY); }   // a shield loses one plate to it, not one a bullet
+          ev('mow', { to: [...l].map((e) => [e.x, e.y]) }); for (const e of l) { const had = met.has(e); if (!had) { met.add(e); crack(e); } hurt(e, d * (had ? part : Math.max(part, FRESH)), k, { ...go, tick: !anew && had, dx: e.x - MID, dy: 20 }); if (e.dead) continue; push(e, 3, e.x - MID, e.y - OY); }   // a shield loses one plate to it, not one a bullet
         };
         mow(0.28); gale.led = 1; for (let i = 1; i < 10; i++) at(i * 0.08, () => mow(0.08)); const more = [0, 1, 2, 4][lv('blow.burst')];
         for (let j = 0; j < more; j++) at(SQUALL - 0.2 + j * 0.28, () => { if (!mark(gale, soon)) return; hail(gale, 0.32); for (let i = 0; i < 3; i++) at(i * 0.09, () => mow(0.4 / 3, !i && !j)); });
       } else {
         for (const e of hits) {
-          const slippery = k === 'laser' && oil && e.oil > 0; crack(e); hurt(e, d, k, { ...go, dx: e.x - MID, dy: 20 }); imbue(e, 2, o);
+          const slippery = k === 'laser' && oil && e.oil > 0; crack(e); hurt(e, d, k, { ...go, dx: e.x - MID, dy: 20 });
           if (slippery) { ev('blast', { x: e.x, y: e.y, r: 34 }); hurt(e, Q.soak * 0.45 * oil, 'oil', { react: 1, hit: 1, re: 'oil' }); heat(e, 12 * m, 2.4, 'laser', { ...o, re: 'oil' }); kindle(e.x, e.y, 20, o); }
         }
       }
-      if (!first || !hits.length) return; const two = S.mix && S.mix !== 'pure'; const t = last(hits); if (two) at(0.16 + t, () => second(x, y, hits, spots, direct, o)); at((two ? 0.36 : 0.2) + t, () => reply(x, y, hits));
+      if (!first || !hits.length) return; const two = S.mix && S.mix !== 'pure'; const t = last(hits); if (two) at(0.16 + t, () => second(x, y, hits, spots, direct, o)); at((two ? 0.36 : 0.2) + t, () => reply(x, y, hits, spots, o));
     });
   }
   // the squall: the hero holds the gun on it till it is over; the tail of an earlier one does not take him away from a later one
@@ -479,16 +486,16 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   const shove = (l, n, firm = false) => { for (const e of l) if (!e.dead) push(e, n, e.x - MID, Math.max(round ? -1e9 : 12, e.y - OY), firm); };
   const SENT = {
     wave(x, y, hits, d, m, o, go, oil, crack) {
-      const f = front(x, y), n = lv('blow.ram'), sweep = (q) => { const l = q < 1 ? struck('wave', x, y) : hits; for (const e of l) { if (q === 1) crack(e); hurt(e, d * f.hard * q, 'wave', { ...go, dx: e.x - MID, dy: e.y - OY }); if (q === 1) imbue(e, 1, o); } shove(l, 105 * f.push * q, f.near); at(0.2, () => ram(l, d * 0.5 * [1, 1.6, 2, 2.5][n] * q, o, n > 1 ? 1 : 0)); };
+      const f = front(x, y), n = lv('blow.ram'), sweep = (q) => { const l = q < 1 ? struck('wave', x, y) : hits; for (const e of l) { if (q === 1) crack(e); hurt(e, d * f.hard * q, 'wave', { ...go, dx: e.x - MID, dy: e.y - OY }); } shove(l, 105 * f.push * q, f.near); at(0.2, () => ram(l, d * 0.5 * [1, 1.6, 2, 2.5][n] * q, o, n > 1 ? 1 : 0)); };
       sweep(1); if (n > 2) at(0.7, () => { fling('wave', x, y, []); sweep(0.7); });
     },
     saw(x, y, hits, d, m, o, go, oil, crack) {
-      const n = lv('blow.back'), cut = (e, q, first) => { if (e.dead) return; if (first) { crack(e); imbue(e, 2, o); } ev('cutby', { x: e.x, y: e.y }); hurt(e, d * q, 'saw', { ...go, dx: e.x - MID, dy: 14 }); }, run = (l, t, q, first) => l.forEach((e, i) => at(t + i * 0.045, () => cut(e, q, first)));
+      const n = lv('blow.back'), cut = (e, q, first) => { if (e.dead) return; if (first) crack(e); ev('cutby', { x: e.x, y: e.y }); hurt(e, d * q, 'saw', { ...go, dx: e.x - MID, dy: 14 }); if (!e.dead) { push(e, 18, e.x - MID, Math.max(round ? -1e9 : 12, e.y - OY)); stun(e, 0.25); } }, run = (l, t, q, first) => l.forEach((e, i) => at(t + i * 0.045, () => cut(e, q, first)));
       run(hits, 0, 1, 1); if (n && hits.length) { const t = hits.length * 0.045 + 0.1; at(t, () => { const l = hits.filter((e) => !e.dead).reverse(); if (l.length) ev('disc', { pts: [hits[hits.length - 1], ...l].map((e) => [e.x, e.y]), thin: 1 }); run(l, 0, 0.5); }); }
       if (n > 2 && hits.length) { const l = hops(hits[0], 7, 120, new Set(hits)); if (l.length) { ev('disc', { pts: [hits[0], ...l].map((e) => [e.x, e.y]), thin: 1 }); run(l, 0.06, 0.8, 1); } }
     },
     rail(x, y, hits, d, m, o, go, oil, crack) {
-      const e = hits[0]; if (!e) return; const n = lv('blow.shrap'), a = Math.atan2(e.y - OY, e.x - MID), hp = e.hp, half = 0.55 * wide(); crack(e); imbue(e, 4, o); hurt(e, d, 'rail', { ...go, boom: 1, dx: e.x - MID, dy: 30 }); push(e, 60, e.x - MID, e.y - OY);
+      const e = hits[0]; if (!e) return; const n = lv('blow.shrap'), a = Math.atan2(e.y - OY, e.x - MID), hp = e.hp, half = 0.55 * wide(); crack(e); hurt(e, d, 'rail', { ...go, boom: 1, dx: e.x - MID, dy: 30 }); push(e, 60, e.x - MID, e.y - OY);
       const behind = (w) => { const l = []; each((p) => { const q = hyp(p.x - e.x, p.y - e.y), c = Math.abs(((Math.atan2(p.y - e.y, p.x - e.x) - a) % TAU + TAU * 1.5) % TAU - TAU / 2); if (p !== e && up(p) && q < 240 && (c < w || q < 30)) l.push([q, p]); }); return l.sort((p, q) => p[0] - q[0]).map((q) => q[1]); };
       if (n > 1) { const p = behind(0.16)[0]; if (p) { ev('rail', { x0: e.x, y0: e.y, x: p.x, y: p.y, thin: 1 }); hurt(p, d * 0.6, 'rail', { ...go, boom: 1 }); } }
       if (!e.dead || d <= hp) return; const l = behind(half).slice(0, 9), rest = (d - hp) * [1, 1.4, 1.6, 1.8][n] / Math.max(3, l.length); ev('fan', { x: e.x, y: e.y, a, half, to: l.map((p) => [p.x, p.y]) });
@@ -496,30 +503,30 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     },
     swarm(x, y, hits, d, m, o, go, oil, crack) {
       const n = lv('blow.flock'), q = dose('swarm', hits, x, y), land1 = (e, k, first) => {
-        if (e.dead) return; if (first) { crack(e); imbue(e, 1.5, o); } const wet = oil && e.oil > 0; ev('pop1', { x: e.x, y: e.y, n: k }); hurt(e, d * k, 'swarm', { ...go, boom: 1, dx: e.x - x, dy: 24 }); if (n > 1) around(e.x, e.y, 40, (p) => { if (p !== e) hurt(p, d * 0.4, 'swarm', { ...o, hit: 1 }); });
+        if (e.dead) return; if (first) crack(e); const wet = oil && e.oil > 0; ev('pop1', { x: e.x, y: e.y, n: k }); hurt(e, d * k, 'swarm', { ...go, boom: 1, dx: e.x - x, dy: 24 }); if (n > 1) around(e.x, e.y, 40, (p) => { if (p !== e) hurt(p, d * 0.4, 'swarm', { ...o, hit: 1 }); });
         if (wet) { ev('blast', { x: e.x, y: e.y, r: 34 }); hurt(e, Q.soak * 0.45 * oil, 'oil', { react: 1, hit: 1, re: 'oil' }); heat(e, 12 * m, 2.4, 'swarm', { ...o, re: 'oil' }); kindle(e.x, e.y, 20, o); }
       };
       hits.forEach((e, i) => { const k = q(e); at(i * 0.025, () => land1(e, k, 1)); }); if (n > 2) at(0.6, () => { const l = struck('swarm', x, y); fling('swarm', x, y, l, 1); at(0.36, () => l.forEach((e) => land1(e, 0.7))); });
     },
   };
-  // the element of his way stays on the ground, in the shape of the blow
+  // where the blow went it goes off again a moment later: once, twice, three times
   function trail(x, y, m, o, hits = [], k = S.arm, n = lv('blow.trail')) {
-    if (!n) return; const t = [0, 3.5, 5.5, 7][n], d = [0, 20, 28, 40][n] * m, r = [0, 34, 44, 52][n], put = (u, v) => lay(clamp(u, LX + 16, RX - 16), clamp(v, BT + 16, TP - 10), r, t, d, k, o, n > 2);
+    if (!n) return; const d = Q.after * m, r = [0, 46, 54, 62][n], put = (u, v, w = 1) => { u = clamp(u, LX + 16, RX - 16); v = clamp(v, BT + 16, TP - 10); for (let i = 1; i <= n; i++) at(i * 0.65 + R() * 0.12, () => { if (!S.done) blast(u, v, r * (w > 1 ? 1.4 : 1), d * w, k, { ...o, ...LIT, blow: 1, push: 14, after: 1 }); }); };
     if (k === 'gun') { const a = point(MID, x, y); for (let i = 0; i < 4; i++) put(MID + Math.cos(a) * (110 + i * 95), OY + Math.sin(a) * (110 + i * 95)); }
     else if (k === 'laser') for (let i = 0; i < 4; i++) put(LX + (RX - LX) * (i + 0.5) / 4, y);
     else if (k === 'wave') { const f = front(x, y); for (const q of [-0.6, 0, 0.6]) put(MID + Math.cos(f.a + q * f.half) * f.r * 0.86, OY + Math.sin(f.a + q * f.half) * f.r * 0.86); }
     else if ((k === 'saw' || k === 'swarm') && hits.length) { const got = []; for (const e of hits) if (got.length < 4 && !got.some((p) => hyp(p.x - e.x, p.y - e.y) < 60)) { got.push(e); put(e.x, e.y); } }
-    else lay(x, y, r * 1.7, t, d * 1.4, k, o, n > 2);
+    else put(x, y, 1.6);
   }
   // the rocket comes apart; under the summit a dozen more fall into the heap
-  function split(x, y, r, m, o, B, cut = lv('blow.split')) {
+  function split(x, y, r, m, o, cut = lv('blow.split')) {
     const k = [0, 5, 8, 8][cut]; for (let i = 0; i < k; i++) {
       const a = i * TAU / k + 0.5, X = clamp(x + Math.cos(a) * r * 1.05, LX + 12, RX - 12), Y = clamp(y + Math.sin(a) * r * 0.9, BT + 18, TP - 10); ev('bomblet', { x0: x, y0: y, x: X, y: Y });
-      at(0.36 + i * 0.05, () => { blast(X, Y, 52, 62 * m, 'rocket', { ...o, ...B, blow: 1, push: 34 }); if (cut > 2) for (let j = 0; j < 3; j++) { const c = a + (j - 1) * 0.9, U = clamp(X + Math.cos(c) * 62, LX + 12, RX - 12), V = clamp(Y + Math.sin(c) * 54, BT + 18, TP - 10); ev('bomblet', { x0: X, y0: Y, x: U, y: V }); at(0.36, () => blast(U, V, 40, 40 * m, 'rocket', { ...o, ...B, blow: 1, push: 20 })); } });
+      at(0.36 + i * 0.05, () => { blast(X, Y, 52, 62 * m, 'rocket', { ...o, ...LIT, blow: 1, push: 34 }); if (cut > 2) for (let j = 0; j < 3; j++) { const c = a + (j - 1) * 0.9, U = clamp(X + Math.cos(c) * 62, LX + 12, RX - 12), V = clamp(Y + Math.sin(c) * 54, BT + 18, TP - 10); ev('bomblet', { x0: X, y0: Y, x: U, y: V }); at(0.36, () => blast(U, V, 40, 40 * m, 'rocket', { ...o, ...LIT, blow: 1, push: 20 })); } });
     }
   }
-  function rain(x, y, m, o, B) {
-    at(0.45, () => pit(x, y, 146, 3, { m, gold: 1, soft: 0, src: 'void' })); for (let i = 0; i < 12; i++) at(0.9 + i * 0.16, () => { const X = clamp(x + (R() - 0.5) * 150, LX + 12, RX - 12), Y = clamp(y + (R() - 0.5) * 130, BT + 18, TP - 10); ev('rain', { x: X, y: Y }); at(0.4, () => blast(X, Y, 60, 80 * m, 'rocket', { ...o, ...B, blow: 1 })); });
+  function rain(x, y, m, o) {
+    at(0.45, () => pit(x, y, 146, 3, { m, gold: 1, soft: 0, src: 'void' })); for (let i = 0; i < 12; i++) at(0.9 + i * 0.16, () => { const X = clamp(x + (R() - 0.5) * 150, LX + 12, RX - 12), Y = clamp(y + (R() - 0.5) * 130, BT + 18, TP - 10); ev('rain', { x: X, y: Y }); at(0.4, () => blast(X, Y, 60, 80 * m, 'rocket', { ...o, ...LIT, blow: 1 })); });
   }
   const sturdy = (l) => l.reduce((a, b) => (!a || b.hp > a.hp ? b : a), null);   // the sturdiest of those struck
   // the second one lives off those the first has struck
@@ -527,21 +534,22 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     const k = S.mix, d = Q.mix[k] * might() * POWER[lv('second')] * (again ? 0.6 : 1), left = hits.filter((e) => !e.dead), go = { ...o, hit: 1, hard: 1 }, br = (p) => lv(`also.${p}`), wd = [1, 1.3, 1.6, 2][br('wide')], q = Q.mixed * POWER[lv('second')] * might() * 0.7;
     if (!again) { for (let i = 1; i <= br('again'); i++) at(i * 0.3, () => second(x, y, hits, spots, direct, o, 1)); trail(x, y, q, o, hits, k, br('trail')); }
     if (k === 'gun') { const as = [], got = new Map(), most = 6 + [0, 2, 4, 8][br('burst')], thrice = 2 + (br('burst') > 1 ? 1 : 0); for (const [u, v] of spots) { const a = point(MID, u, v); if (as.length < most && !as.some((b) => Math.abs(b - a) < 0.08)) as.push(a); } for (const a of as) { ev('trace', { a }); along(MID, a, 9 * wd, (e) => { const n = got.get(e) || 0; if (n > thrice || !up(e)) return; got.set(e, n + 1); hurt(e, d, 'gun', go); }); } }
-    else if (k === 'rocket') { const n = Math.min(6, hits.length), r = (44 + n * 9) * wd; blast(x, y, r, d * (1 + n * 0.28), 'rocket', { ...o, ...brand(), blow: 1, push: 30, big: n > 3 || wd > 1.5 }); if (!again) split(x, y, r, q, o, brand(), br('split')); }
+    else if (k === 'rocket') { const n = Math.min(6, hits.length), r = (44 + n * 9) * wd; blast(x, y, r, d * (1 + n * 0.28), 'rocket', { ...o, ...LIT, blow: 1, push: 30, big: n > 3 || wd > 1.5 }); if (!again) split(x, y, r, q, o, br('split')); }
     else if (k === 'grav') { const more = wd > 1 ? S.e.filter((e) => up(e) && !e.dead && !left.includes(e) && hyp(e.x - x, e.y - y) < 86 * wd) : [], all = [...left, ...more], n = br('hole'); ev('pull', { x, y, from: all.map((e) => [e.x, e.y]) }); all.forEach((e, i) => tow(e, x, y, i)); at(0.34, () => { clash(all.filter((e) => !e.dead), x, y, d, go); if (n && !again) pit(x, y, 100 + n * 14, [0, 1.2, 2, 2.6][n]); }); }
     else if (k === 'wave') { const l = left.filter((e) => !e.dead); if (!l.length) return; const n = br('ram'); ev('gust', { x, y, r: hyp(x - MID, y - OY) + 40, a: point(MID, x, y), half: 0.5 * wd, hard: 1, thin: 1 }); shove(l, 62 * wd); at(0.2, () => ram(l, d * [1, 1.6, 2, 2.5][n], o, n > 1 ? 1 : 0)); }
     else if (k === 'rail') { const n = 1 + br('shrap'), l = left.filter((e) => !e.dead).sort((a, b) => b.hp - a.hp).slice(0, n); if (l.length) { fling(k, x, y, l, 1); l.forEach((e, i) => hurt(e, d * (i ? 0.6 : 1), 'rail', { ...go, boom: 1 })); } }
-    else if (k === 'saw') { if (!direct) return; const got = new Set(hits), n = 4 + [0, 3, 6, 9][br('back')], near = hops({ x, y, r: 0 }, n, 125 * wd, got), l = near.length ? near : hops(hits[hits.length - 1], n, 125 * wd, got); if (l.length) { fling(k, x, y, l, 1); l.forEach((e, i) => at(0.06 + i * 0.05, () => { ev('cutby', { x: e.x, y: e.y }); hurt(e, d, 'saw', go); })); } }
+    else if (k === 'saw') { if (!direct) return; const got = new Set(hits), n = 4 + [0, 3, 6, 9][br('back')], near = hops({ x, y, r: 0 }, n, 125 * wd, got), l = near.length ? near : hops(hits[hits.length - 1], n, 125 * wd, got); if (l.length) { fling(k, x, y, l, 1); l.forEach((e, i) => at(0.06 + i * 0.05, () => { ev('cutby', { x: e.x, y: e.y }); hurt(e, d, 'saw', go); stun(e, 0.25); })); } }
     else if (k === 'swarm') { const n = br('flock'), few = left.filter((e) => !e.dead).slice(0, 12), l = n ? [...few, ...few.slice(0, 4 * n)] : few; if (few.length) { fling(k, x, y, few, 1); at(0.36, () => { for (const e of l) if (!e.dead) { ev('pop1', { x: e.x, y: e.y }); hurt(e, d, 'swarm', { ...go, boom: 1 }); } }); } }
     else if (direct) { ev('cut', { x, y, thin: 1, w: 1, cross: br('cross') }); for (const e of struck('laser', x, y, br('cross'))) hurt(e, d, 'laser', go); }
   }
   // those at the sides answer the blow, each in one way and each on a condition of his own
-  function reply(x, y, hits) {
-    if (S.t < S.mute) return; 
+  function reply(x, y, hits, spots, o) {
+    if (S.t < S.mute) return;
     for (const h of S.sides) if (h) {
       const m = called(h.k); if (h.k === 'pylon') {
         const a = point(h.x, x, y); h.atk = 1; if (lv('pylon.burn')) sweep(h, a, 0.22, 0.4, Q.ray * m, { re: 'pylon' });
         else if (lv('pylon.melt')) { let b = null; const q = (e) => e.max - hyp(e.x - x, e.y - y) * 0.01; around(x, y, 46, (e) => { if (up(e) && (!b || q(e) > q(b))) b = e; }); if (b) { const R = (h.ray ||= { e: null, heat: 0, till: 0 }); if (b !== R.e && lv('pylon.melt') < 2) R.heat = 0; R.e = b; R.till = S.t + 5; R.heat = Math.min(1, R.heat + 0.4); if (b.dome > 0) crack(b); ev('locked', { x: b.x, y: b.y }); } }
+        else if (lv('pylon.orbit')) pillar(Q.ray / EL.orbD[1] * m * Q.knack.pylon, { x, y }, { act: 1, re: 'pylon' });
         else { ev('ray', { x: h.x, a, w: 12 }); along(h.x, a, 13, (e) => sear(e, Q.ray * m, { act: 1, re: 'pylon' })); }
       }
       else if (h.k === 'turret') { let b = null; around(x, y, 46, (e) => { if (up(e) && KIND[e.k].hp > 150 && (!b || e.max > b.max)) b = e; }); if (b) { h.lock = b; h.lockT = S.t + 4.5; h.cd = 0; ev('locked', { x: b.x, y: b.y }); } }
@@ -549,6 +557,8 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
         const got = new Set(hits), l = []; for (const e of hits) { let b = null, bq = 78; each((p) => { const d = hyp(p.x - e.x, p.y - e.y) - e.r; if (up(p) && !got.has(p) && d < bq) { bq = d; b = p; } }); if (b && l.length < 9) { got.add(b); l.push([e, b]); } }
         if (l.length) h.atk = 1; for (const [e, b] of l) { ev('bolt', { pts: [[e.x, e.y], [b.x, b.y]] }); zap(b, Q.jolt * m, 'coil', { act: 1, re: 'coil' }); }
       }
+      else if (h.k === 'oil') { let n = 0; if (['gun', 'saw', 'rail'].includes(S.arm)) for (const e of hits) { if (!(e.oil > 0) || n++ > 5) continue; const { x: u, y: v } = e; e.oil = 0; ev('blast', { x: u, y: v, r: 44 }); around(u, v, 44, (p) => hurt(p, Q.soak * 0.4 * m, 'oil', { react: 1, hit: 1, burn: 1, re: 'oil' })); }
+        kindle(x, y, 26, o); for (const [u, v] of spots.slice(0, 14)) kindle(u, v, 14, o); }   // and what is spilt where the blow went burns at once
       else if (h.k === 'void') { h.atk = 1; mire(x, y, [0, 58, 76, 96][sl('void')], [0, 3.6, 3.6, 5][sl('void')], S.arm); }
     }
   }
@@ -564,7 +574,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     if (b) { const T = { n: 0 }; b.shot = 1; S.hero.a = Math.atan2(b.y - OY, b.x - MID); ev('snipe', { x: b.x, y: b.y }); at(0.1, () => burst(b, T)); tell(T, 2); return 'keg'; }
     if (S.charge < 1) { ev('tired', { x, y }); return null; }
     x = clamp(x, LX + 10, RX - 10); y = clamp(y, BT + 24, TP - 16); const T = { n: 0, tap: 1, again: S.freed }, o = { act: 1, tally: T }, k = S.arm; S.freed = 0; S.charge -= 1; S.ripe = null; S.stat.blows++; if (mod('third') && S.stat.blows % 3 === 0) S.huge = S.t + 1.4; S.hero.atk = 1; ev('strike', { k, x, y });
-    const aim = k === 'saw' || k === 'rail' ? under(x, y) : null;   // these two go for one, so the echo goes after the same one
+    const aim = k === 'saw' ? grab(x, y) : k === 'rail' ? under(x, y) : null;   // these two go for one, so the echo goes after the same one
     strike(x, y, o); if (mod('echo')) at(1.2, () => (aim && !aim.dead ? strike(aim.x, aim.y, o, 1, 0) : strike(x, y, o, 1, 0))); tell(T, 3); return k;
   };
   // what comes by itself on a clock of its own: the second lines of the helpers and the mines
@@ -579,10 +589,10 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     if (S.t < S.mute) return;   // the rest belongs to the helpers
     if (ball) every('ball', [0, 7, 6, 5][ball], dt, () => { const b = thick(90); if (!b) return false; for (let i = 0; i < ball; i++) S.zones.push({ k: 'spark', x: clamp(b.x + (i ? (i === 1 ? -80 : 80) : 0), LX + 24, RX - 24), y: Math.max(BT + 50, b.y - 70), t: 5, d: [0, 13, 15, 22][ball] * mine('coil'), src: 'coil', tick: 0, wide: ball > 2 }); });
     if (ice) every('hail', [0, 6, 5, 4.5][ice], dt, () => { const b = thick(80); if (!b) return false; for (let i = 0; i < [0, 5, 8, 13][ice]; i++) at(i * 0.09, () => { const x = clamp(b.x + (R() - 0.5) * 150, LX + 14, RX - 14), y = clamp(b.y - 10 + (R() - 0.5) * 120, BT + 24, TP - 14); ev('rain', { x, y, how: 'ice' }); at(0.4, () => { ev('chill', { x, y, r: 34 }); around(x, y, 34, (e) => { hurt(e, 26 * mine('frost'), 'frost', { hit: 1 }); if (ice > 2 && !(e.burn > 0)) freeze(e, 1.6); else cool(e, 1.3); }); }); }); });
-    if (has('gold.orbit') && !S.done) every('fleet', 1.5, dt, () => pillar(0.75));
+    if (has('gold.orbit') && !S.done) every('fleet', 1.5, dt, () => pillar(0.75 * mine('pylon') * Q.knack.pylon));
     if (has('gold.toss') && !S.done) every('kick', 4, dt, () => {   // the ship itself hits: whoever is near flies, the weak for good
       const l = []; each((e) => { if (up(e) && dist(e) < 300) l.push(e); }); if (l.length < 3) return false; ev('gust', { x: MID, y: OY + 250, r: 300, a: Math.PI / 2, half: round ? 3.1 : 1.3, hard: 1, thin: 1 });
-      for (const e of l) { hurt(e, small(e) && e.hp < e.max * 0.5 ? e.hp + 1 : 60 * might(), 'way', { react: 1, hit: 1, dx: e.x - MID, dy: e.y - OY }); if (!e.dead) push(e, 70, -to(e)[0], -to(e)[1]); }
+      for (const e of l) { hurt(e, small(e) && e.hp < e.max * 0.5 ? e.hp + 1 : 60 * knack('turret'), 'turret', { react: 1, hit: 1, dx: e.x - MID, dy: e.y - OY }); if (!e.dead) push(e, 70, -to(e)[0], -to(e)[1]); }
     });
     if (star) every('star', [0, 7, 6, 6][star], dt, () => { const l = []; each((e) => { if (up(e) && (round || e.y < 460)) l.push(e); }); if (!l.length) return false; l.sort((a, b) => b.hp - a.hp); for (let i = 0; i < [0, 1, 2, 4][star]; i++) at(i * 0.3, () => { const e = l[i % l.length], x = e.x, y = Math.max(BT + 20, e.y + to(e)[1] * pace(e) * 0.4); ev('rain', { x, y, how: 'star' }); at(0.4, () => { blast(x, y, 58, 120 * mine('void'), 'void', { push: star > 2 ? 0 : 26, big: star > 2 }); if (star > 2) S.zones.push({ k: 'hole', x, y, r: 80, t: 1.6, m: might() * 0.6, fed: {}, tick: 0, src: 'void' }); }); }); });
   }
@@ -597,7 +607,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
       for (const e of S.e) if (e.dig > 0 && !(e.come > 0) && hyp(e.x - x, e.y - y) < r) { e.dig = 0; freeze(e, 2.9); ev('unearth', { x: e.x, y: e.y }); } if (sl('frost') > 2) S.zones.push({ k: 'rime', x, y, r: Math.min(130, r * 0.92), t: 6.5, src: 'frost' });
     },
     coil(x, y, m) { for (let i = 0; i < (sl('coil') > 2 ? 20 : 13); i++) at(i * 0.15, () => bolt(x, y, 108, 30 * m)); },
-    oil(x, y, m) { ev('wave', { y }); S.zones.push({ k: 'oil', band: 1, x: W / 2, y, h: 36, r: 60, t: 9, src: 'oil', act: 1 }); each((e) => { if (Math.abs(e.y - y) < 44 && !KIND[e.k].air) { hurt(e, 20 * m, 'oil', { act: 1 }); oily(e); } }); feed({ x, y }, 'oil', 0.6); },
+    oil(x, y, m) { ev('wave', { y }); S.zones.push({ k: 'oil', band: 1, x: W / 2, y, h: 36, r: 60, t: 9, fuse: Q.fuse, src: 'oil', act: 1 }); each((e) => { if (Math.abs(e.y - y) < 44 && !KIND[e.k].air) { hurt(e, 20 * m, 'oil', { act: 1 }); oily(e); } }); feed({ x, y }, 'oil', 0.6); },
     void(x, y, m) { mire(x, y, 120, 5); around(x, y, 120, (e) => hurt(e, 40 * m, 'void', { act: 1 })); },
   };
   // lightning out of the sky on somebody near (x, y)
@@ -617,13 +627,13 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   function zones(dt) {
     if (rush) for (const z of S.zones) if (['oil', 'blaze', 'rime', 'mine'].includes(z.k)) { z.y -= 26 * dt; if (z.y < 6) z.t = 0; }   // all that lies here is left behind
     for (const z of S.zones) {
-      if (z.crawl) { const b = thick(70, undefined, 480), d = b && hyp(b.x - z.x, b.y - z.y); if (d > 6) { z.x += (b.x - z.x) / d * 42 * dt; z.y += (b.y - z.y) / d * 42 * dt; } }
       z.t -= dt; z.tick = (z.tick || 0) - dt; const o = { act: 1, soft: 1, tally: z.tally };
       if (z.k === 'oil') {
+        if (z.fuse > 0 && (z.fuse -= dt) <= 0 && !z.lit) light(z);   // what the flamer has thrown catches fire by itself
         const inn = (e) => (z.band ? Math.abs(e.y - z.y) < z.h : hyp(e.x - z.x, e.y - z.y) < z.r + 4); if (z.tick > 0) continue; z.tick = 0.3;
-        each((e) => { if (KIND[e.k].air || !up(e) || !inn(e)) return; if (z.lit) { hurt(e, 11 * might(), z.src, { soft: 1, burn: 1, act: z.act, tally: z.tally }); heat(e, 12 * might(), 2.4, z.src, { tally: z.tally }); } else { oily(e); if (sl('oil') > 2 && !steady(e)) e.held2 = S.t + 0.4; } });
+        each((e) => { if (KIND[e.k].air || !up(e) || !inn(e)) return; if (z.lit) { const m = z.src === 'oil' ? mine('oil') * Q.flame / 11 : might(); hurt(e, 11 * m, z.src, { soft: 1, burn: 1, act: z.act, tally: z.tally }); heat(e, 12 * m, 2.4, z.src, { tally: z.tally }); } else { oily(e); if (sl('oil') > 2 && !steady(e)) e.held2 = S.t + 0.4; } });
         if (z.lit) { if (z.band) for (let x = LX + 40; x < RX; x += 77) feed({ x, y: z.y }, 'fire', 0.06); else feed(z, 'fire', 0.12); kindle(z.x, z.y, z.band ? 40 : z.r); for (const p of S.props) if (!p.gone && inn(p)) burst(p); }
-      } else if (z.k === 'mine') { if (S.e.some((e) => !e.dead && up(e) && !KIND[e.k].air && hyp(e.x - z.x, e.y - z.y) < z.r)) { z.t = 0; blast(z.x, z.y, z.big ? 74 : 56, (z.big ? 140 : 95) * might(), 'field', { push: 30, ...(z.big ? brand() : {}) }); } }
+      } else if (z.k === 'mine') { if (S.e.some((e) => !e.dead && up(e) && !KIND[e.k].air && hyp(e.x - z.x, e.y - z.y) < z.r)) { z.t = 0; blast(z.x, z.y, z.big ? 74 : 56, (z.big ? 140 : 95) * might(), 'field', { push: 30, ...(z.big ? LIT : {}) }); } }
       else if (z.k === 'blaze') { if (z.tick <= 0) { z.tick = 0.3; around(z.x, z.y, z.r, (e) => { hurt(e, z.d * 0.45, z.src, { ...o, burn: 1 }); heat(e, z.d * 0.5, 1.5, z.src, { tally: z.tally }); }); feed(z, 'fire', 0.1); for (const p of S.props) if (!p.gone && hyp(p.x - z.x, p.y - z.y) < z.r) burst(p); } }
       else if (z.k === 'mire') each((e) => { if (up(e) && mired(z, e)) e.mired = S.t + 0.1; });
       else if (z.k === 'rime') { if (z.tick <= 0) { z.tick = 0.4; around(z.x, z.y, z.r, (e) => { if (e.ice <= 0) cool(e, 0.28); e.wet = Math.max(e.wet, 0.8); }); } }
@@ -641,14 +651,14 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     S.zones = S.zones.filter((z) => z.t > 0);
   }
 
-  // ---- the drones: they shoot where the hero shoots; at the third level they carry the way, and now and then one dives, bursts and is replaced
+  // ---- the drones: they shoot where the hero shoots; at the third level now and then one dives, bursts and is replaced
   function drone(d, dt) {
     if (d.gone > 0) { if ((d.gone -= dt) <= 0) { d.cd = 0.8 + d.i * 0.25; d.since = S.t; } return; }
     d.atk = Math.max(0, d.atk - dt * 5); const m = pw() * 0.9, b = S.eye && !S.eye.dead && up(S.eye) ? S.eye : null;
-    if (d.dive) { d.dive.t += dt; const e = d.dive.e; if (!e.dead) { d.dive.x = e.x; d.dive.y = e.y; } if (d.dive.t >= 0.5) { const { x, y } = d.dive; d.dive = null; d.gone = 3; blast(x, y, 62, 62 * m, 'drone', { act: 1, push: 34, ...brand() }); } return; }
+    if (d.dive) { d.dive.t += dt; const e = d.dive.e; if (!e.dead) { d.dive.x = e.x; d.dive.y = e.y; } if (d.dive.t >= 0.5) { const { x, y } = d.dive; d.dive = null; d.gone = 3; blast(x, y, 62, 62 * m, 'drone', { act: 1, push: 34, ...LIT }); } return; }
     if ((d.cd -= dt) > 0 || !b) return; d.atk = 1;
-    if (S.way && (d.n = (d.n || 0) + 1) % 8 === 0) { d.dive = { t: 0, e: b, x: b.x, y: b.y }; ev('dive', { x: d.x }); return; }
-    d.cd = S.way ? 0.5 : 0.42; shoot(d.x, b, { k: { fire: 'spit', ice: 'chip' }[S.way] || 'slug', v: S.way ? 560 : 680, d: (S.way ? 13 : 8) * m * Q.drone, src: 'drone', el: S.way });
+    if (S.dives && (d.n = (d.n || 0) + 1) % 8 === 0) { d.dive = { t: 0, e: b, x: b.x, y: b.y }; ev('dive', { x: d.x }); return; }
+    d.cd = 0.42; shoot(d.x, b, { k: 'slug', v: 680, d: (S.dives ? 11 : 8) * m * Q.drone, src: 'drone' });
   }
 
   // ---- the king: calls his own, then shuts himself under a dome that only big blows and reactions crack; cracked, he is soft
@@ -690,7 +700,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   // ---- the pluses: a level gives one, the player puts it on any module there is; nothing is settled till the ship is closed
   const nest = (n) => { for (let i = S.drones.length; i < n; i++) { S.drones.push({ i, x: NEST[i], cd: 0.5 + i * 0.12, atk: 0, gone: 0, since: S.t }); ev('joined', { x: NEST[i], k: 'drone' }); } };
   const post = (p, i) => { const h = { k: p, i, x: round ? MID + (i ? 60 : -60) : SIDE_X[i], cd: 0.4, rest: 4, atk: 0, n: 0, since: S.t }; S.sides[i] = h; ev('joined', { x: h.x, k: p }); };
-  const flock4 = () => { const n = lv('drone.wing'); if (n) nest(n > 1 ? 4 : 2); if (n > 2) S.way = deck.way; };
+  const flock4 = () => { const n = lv('drone.wing'); if (n) nest(n > 1 ? 4 : 2); S.dives = n > 2; };
   const grown = (n) => {
     const m = ship[n], top = !!m.gold || m.lv >= topOf(m.k), i = n === 'side0' ? 0 : n === 'side1' ? 1 : -1; S.taken.push(`${m.k}:${m.gold ? 'gold' : m.to || m.lv}`); if (m.k === 'wing') { flock4(); if (top) for (const d of S.drones) ev('grown', { x: d.x }); return; }
     ev('grown', { x: S.sides[i]?.x ?? MID, k: m.k, gold: !!m.gold, top }); if (m.gold) { const h = side(GOLD[deck.top?.slice(5)]?.side); if (h) ev('grown', { x: h.x, k: m.k, gold: true }); }
@@ -715,7 +725,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   // is there a crowd that the blow would do most to right now: frozen, in oil, or pulled together? the picture lights it up
   function ripen() {
     S.ripe = null; if (S.charge < 1) return; let best = 3.4;
-    each((e) => { if (dist(e) > 470 || !up(e)) return; for (const [k, f] of [['ice', (p) => p.ice > 0.5], ['oil', (p) => p.oil > 0 && !['gun', 'saw', 'rail'].includes(S.arm)], ['held', (p) => p.held > S.t]]) { if (!f(e)) continue; const n = crowd(e.x, e.y, 80, (p) => (f(p) ? 1 : 0)); if (n > best) { best = n; S.ripe = { k, x: e.x, y: e.y, r: 80, n }; } } });
+    each((e) => { if (dist(e) > 470 || !up(e)) return; for (const [k, f] of [['ice', (p) => p.ice > 0.5], ['oil', (p) => p.oil > 0], ['held', (p) => p.held > S.t]]) { if (!f(e)) continue; const n = crowd(e.x, e.y, 80, (p) => (f(p) ? 1 : 0)); if (n > best) { best = n; S.ripe = { k, x: e.x, y: e.y, r: 80, n }; } } });
   }
 
   function charge(n) { const full = S.full(), was = S.charge; if (was >= full) return; S.charge = Math.min(full, was + n); if (Math.abs(S.charge - Math.round(S.charge)) < 1e-9) S.charge = Math.round(S.charge); if (Math.floor(S.charge) > Math.floor(was)) ev('ready', { k: S.arm }); }
@@ -760,7 +770,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     for (const e of S.e) walk(e, dt, flags); if (S.over) return;
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) apart(A[i], A[j]);
     for (const e of A) e.x = clamp(e.x, LX + e.r, RX - e.r);
-    for (const h of guard) if (!(h !== S.hero && S.t < S.mute) && (h.cd -= dt) <= 0) { const c = SELF[h.k](h); if (c > 0.3 || c < 0.12 || h === S.hero && S.eye) { h.atk = 1; ev('shot', { k: h.k, x: h.x }); } h.cd = c; }
+    for (const h of guard) if (!(h !== S.hero && S.t < S.mute) && (h.cd -= dt) <= 0) { const c = SELF[h.k](h); if (c > 0.3 || c < 0.12 || h === S.hero && S.eye) { h.atk = 1; ev('shot', { k: h.k, x: h.x, g: h === S.hero ? deck.gun : null }); } h.cd = c; }
     const quiet = S.t < S.mute; if (!quiet) for (const h of S.sides) if (h) { cast(h, dt); if (h.k === 'coil' && has('gold.volt') && (h.sky = (h.sky || 0) - dt) <= 0) { h.sky = 0.35; const b = thick(90); if (b) bolt(b.x, b.y, 130, 30 * mine('coil')); } if (h.k === 'pylon' && has('gold.ray') && (h.sky = (h.sky || 0) - dt) <= 0) { h.sky = 1.2; h.back = !h.back; const m = (round && (h.turns = (h.turns || 0) + 1) % 4 > 1 ? -1 : 1) * (Math.PI / 2 + (h.x < MID ? -0.3 : 0.3)); S.zones.push({ k: 'sweep', x: h.x, y: OY, a: m + (h.back ? 0.65 : -0.65), to: h.back ? -1.08 : 1.08, w: 15, t: 1.2, d: Q.sun * might() * Q.side, hit: new Set() }); } }
     if (!quiet) for (const d of S.drones) drone(d, dt); const born = S.shots; for (const s of born) fly(s, A, dt);
     for (const s of S.shots) if (s.t <= 0 && s.to) { s.to.due -= s.d; s.to = null; } S.shots = S.shots.filter((s) => s.t > 0); S.e = S.e.filter((e) => !(e.dead > 0.5));
@@ -768,7 +778,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
   function walk(e, dt, flags) {
     if (e.sumT > 0 && (e.sumT -= dt) <= 0 || e.dead && e.sum) { if (e.sum > (e.sumAct ? 60 : 150) * might()) ev('num', { x: e.x, y: e.y, n: Math.round(e.sum), act: e.sumAct }); e.sum = 0; e.sumAct = 0; e.sumT = 0; }
     if (e.dead) { e.dead += dt; return; } if (e.come > 0) { if ((e.come -= dt) <= 0) { e.come = 0; ev('came', { k: e.k, how: e.how, x: e.x, y: e.y }); } return; }
-    const K = KIND[e.k]; e.hit = Math.max(0, e.hit - dt * 6); e.age += dt; for (const s of ['slow', 'oil', 'wet', 'sour']) if (e[s] > 0) e[s] -= dt; e.chill = Math.max(0, e.chill - dt * 0.35); e.mv = 0;
+    const K = KIND[e.k]; e.hit = Math.max(0, e.hit - dt * 6); e.age += dt; for (const s of ['slow', 'oil', 'wet']) if (e[s] > 0) e[s] -= dt; e.chill = Math.max(0, e.chill - dt * 0.35); e.mv = 0;
     if (e.burn > 0) e.burn -= dt;
     if (e.kx || e.ky) { e.x += e.kx * dt; e.y = clamp(e.y + e.ky * dt, BT + 12, TP + 60); const q = Math.exp(-6 * dt); e.kx *= q; e.ky *= q; if (Math.abs(e.kx) + Math.abs(e.ky) < 1) e.kx = e.ky = 0; if (e.y > RIVER.y + RIVER.h) e.file = clamp(e.x, LX + e.r, RX - e.r); }
     if (e.fly > 0) { if ((e.fly -= dt) <= 0) { e.fly = 0; e.lie = 0.5; e.stun = Math.max(e.stun, 0.5); ev('land', { x: e.x, y: e.y }); } return; } if (e.lie > 0) e.lie -= dt;
@@ -803,6 +813,7 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     const d = hyp(dx, dy) || 0.1; if (d >= m) return; const q = (m - d) / d * 0.3, wa = b.r / (a.r + b.r), wb = 1 - wa; a.x -= dx * q * wa * 1.6; a.y -= dy * q * wa; b.x += dx * q * wb * 1.6; b.y += dy * q * wb;
   }
   function fly(s, A, dt) {
+    if (s.home && s.to && !s.to.dead && up(s.to)) { const v = hyp(s.vx, s.vy); s.a += clamp(bend(s.a, Math.atan2(s.to.y - s.y, s.to.x - s.x)), -3 * dt, 3 * dt); s.vx = Math.cos(s.a) * v; s.vy = Math.sin(s.a) * v; }
     s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt; if (s.x < LX - 10 || s.x > RX + 10 || s.y > TP + 20 || s.y < (round ? BT - 20 : 0)) { s.t = 0; return; }
     const L = hyp(s.vx, s.vy) * dt, ux = Math.cos(s.a), uy = Math.sin(s.a), touch = (e, r) => { const dx = e.x - s.x, dy = e.y - s.y, q = dx * ux + dy * uy; return q <= r && q >= -L - r && Math.abs(-dx * uy + dy * ux) <= r + 3; };
     for (const e of A) { if (e.dead || !up(e) || s.hit.has(e) || !touch(e, e.r)) continue; s.hit.add(e); land(s, e); if (s.pierce-- > 0 && !(e.k === 'shield' && !s.ap)) continue; s.t = 0; return; }
@@ -811,10 +822,15 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
     const o = { act: s.act, tally: s.tally, re: s.re, part: 0.75, hit: 1, dx: Math.cos(s.a), dy: Math.sin(s.a) }; if (s.to === e) { e.due -= s.d; s.to = null; }
     if (s.splash) { feed(e, 'ice', 0.12); ev('chill', { x: e.x, y: e.y, r: s.splash }); around(e.x, e.y, s.splash, (p) => { hurt(p, s.d * (p === e ? 1 : 0.6) * (p.k === 'shield' && p === e ? 0.5 : 1), s.src, o); cool(p, s.cold * (p === e ? 1.4 : 1)); }); return; }
     const stop = e.k === 'shield' && !s.ap && !(e.ice > 0 || e.stun > 0), cold = e.ice > 0; ev(stop ? 'clang' : 'hit', { x: e.x, y: e.y, k: e.k, act: s.act, dx: o.dx, dy: o.dy });
-    hurt(e, s.d * (stop ? 0.22 : 1) * (s.cold && cold ? 1.6 : 1), s.src, { ...o, hard: s.act || s.src === 'gun' && cold });
-    if (!stop) push(e, s.push || (s.src === 'gun' ? 6 : 2.5), o.dx, o.dy); if (s.el && !(stop && s.el === 'ice')) imbue(e, s.src === 'drone' ? 2 : s.hop ? 0.5 : 1, { tally: s.tally });
-    if (s.boom) blast(e.x, e.y, [0, 38, 46, 60][s.boom], s.d * [0, 1.1, 1.4, 2][s.boom], s.src, { push: 14, small: 1, ...(s.boom > 2 ? brand() : {}) });
-    if (s.bounce > 0) { let b = null, bq = 120; each((p) => { const q = hyp(p.x - e.x, p.y - e.y); if (p !== e && up(p) && !s.hit.has(p) && q < bq) { bq = q; b = p; } }); if (b) { const a = Math.atan2(b.y - e.y, b.x - e.x); S.shots.push({ ...s, x: e.x, y: e.y, a, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, d: s.d * s.keep, t: 0.4, hit: new Set([e]), bounce: s.bounce - 1, boom: 0, pierce: 0, to: null, hop: 1 }); } }
+    if (s.fade) s.d = s.d0 * clamp(1.3 - dist(e) / 290, 0.35, 1); if (s.src === 'turret' && lv('turret.toss')) e.tur = S.t + 1.5;
+    let q = 1; if (s.over) { e.warm = e.warmT > S.t ? (e.warm || 0) + 1 : 1; e.warmT = S.t + 6; q = 1 + (e.warm - 1) * [0, 0.35, 0.5, 0.7][s.over]; }   // the same one again and again: hotter each time, and the fourth tears him open
+    hurt(e, s.d * q * (stop ? 0.22 : 1) * (s.cold && cold ? 1.6 : 1), s.src, { ...o, hard: s.act || s.src === 'base' && cold });
+    if (!stop) push(e, s.push || (s.src === 'base' ? 6 : 2.5), o.dx, o.dy);
+    if (s.daze && !stop) stun(e, s.daze); if (s.wide) { ev('burst', { x: e.x, y: e.y, r: s.wide, big: s.huge > 0 }); around(e.x, e.y, s.wide, (p) => { if (p !== e) { hurt(p, s.d * 0.4, s.src, { ...o, hit: 1 }); if (s.huge) push(p, 16, p.x - e.x, p.y - e.y + 8); } }); }
+    if (s.over && e.warm > 3) { e.warm = 0; blast(e.x, e.y, [0, 70, 82, 96][s.over], s.d * [0, 1.2, 1.7, 2.4][s.over], s.src, { push: 26, big: s.over > 2 }); }
+    for (let i = 0; i < (s.cut || 0); i++) { const a = s.a + (i - (s.cut - 1) / 2) * TAU / s.cut; S.shots.push({ k: 'plasma', x: e.x, y: e.y, a, vx: Math.cos(a) * 360, vy: Math.sin(a) * 360, d: s.d * 0.4, src: s.src, t: 0.4, hit: new Set([e]), pierce: 0, ap: true, cold: 1, bit: 1 }); }
+    if (s.boom) blast(e.x, e.y, [0, 38, 46, 60][s.boom], s.d * [0, 1.1, 1.4, 2][s.boom], s.src, { push: 14, small: 1 });
+    if (s.bounce > 0) { let b = null, bq = 120; each((p) => { const q = hyp(p.x - e.x, p.y - e.y); if (p !== e && up(p) && !s.hit.has(p) && q < bq) { bq = q; b = p; } }); if (b) { const a = Math.atan2(b.y - e.y, b.x - e.x); S.shots.push({ ...s, x: e.x, y: e.y, a, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, d: s.d * s.keep, t: 0.4, hit: new Set([e]), bounce: s.bounce - 1, fade: 0, boom: 0, pierce: 0, to: null, hop: 1 }); } }
   }
   // the ship is not lost at one stroke: with a third of the hull gone, and again with two, all that is loaded goes off and throws them back
   function breach() {
@@ -835,9 +851,9 @@ export function makeBattle({ seed = 1, grade = 1, hull = 100, ship = null, point
 // ---- players for the checks. Pluses: anywhere, or with a plan. Taps: none, anywhere at once, into the thickest, or when the elements are there
 const fork = (S, n, q) => (q.fork ? q.fork[(S.seed * 7 + n.length + S.kills) % q.fork.length] : null);
 const anyPlus = (S) => { for (let i = 0; S.points > 0; i++) { const l = growing(S.ship); if (!l.length) break; const n = l[Math.floor(S.t * 31 + S.kills + S.seed + i * 7) % l.length]; S.plus(n, fork(S, n, next(S.ship, n))); } S.close(); };
-// the element and the arm first, then who answers them; a summit as soon as it opens
-const WORTH = { way: 9, arm: 8, side0: 6, side1: 5, gun: 5.5, arm2: 4.5, hull: 3, hold: 3 };
-export const bestPlus = (ship) => { let b = null, bv = 0; for (const n of growing(ship)) { const q = next(ship, n), v = q.gold ? 20 : WORTH[n] + (n === 'way' ? 0 : ship[n].lv * 0.4) + (q.fork ? 1.5 : 0); if (v > bv) { bv = v; b = n; } } return b; };
+// the arm first, then who answers it; a summit as soon as it opens
+const WORTH = { arm: 8, side0: 6, side1: 5, gun: 5.5, arm2: 4.5, hull: 3, hold: 3 };
+export const bestPlus = (ship) => { let b = null, bv = 0; for (const n of growing(ship)) { const q = next(ship, n), v = q.gold ? 20 : WORTH[n] + ship[n].lv * 0.4 + (q.fork ? 1.5 : 0); if (v > bv) { bv = v; b = n; } } return b; };
 const planPlus = (S) => { while (S.points > 0) { const n = bestPlus(S.ship); if (!n) break; S.plus(n, fork(S, n, next(S.ship, n))); } S.close(); };
 const spot = (S) => { let b = null, bv = 0; for (const e of S.e) { if (e.dead || e.dig > 0 || e.come > 0 || S.far(e) > 470) continue; let v = 0; for (const p of S.e) if (!p.dead && Math.hypot(p.x - e.x, p.y - e.y) < 82) v += p.k === 'nest' ? 7 : KIND[p.k].big ? 4 : p.k === 'goblin' ? 1 : 1.8; v *= 1.3 - 0.6 * S.far(e) / LEN; if (v > bv) { bv = v; b = e; } } return b && { x: b.x, y: b.y - 8, v: bv, far: S.far(b) }; };
 const foil = (S) => { const e = S.kind === 'duel' && S.boss; return e && !e.dead && !(e.come > 0) && e.aim > 0 && e.aim < 1.3 ? e : null; };
@@ -858,7 +874,7 @@ const reckon = (S, x, y) => {
   const by = (h) => S.sides.some((q) => q?.k === h);
   if (by('frost') && !heap) for (const e of l) if (e.ice > 0 || e.chill > 1) add(e, TUNE.chip * 0.5 * m); if (by('oil') && heap) for (const e of l) if (e.oil > 0) add(e, TUNE.arm.grav * 2 * m);
   if (by('oil') && S.arm === 'rocket') for (const z of S.zones) if (z.k === 'oil' && Math.hypot(z.x - x, z.y - y) < 86 + z.r) for (const e of S.e) if (Math.hypot(z.x - e.x, z.y - e.y) < 58) add(e, TUNE.soak * 0.7 * m);
-  if (by('oil') && (S.arm === 'laser' || S.arm === 'swarm')) for (const e of l) if (e.oil > 0) add(e, TUNE.soak * 0.5 * m);
+  if (by('oil') && ['laser', 'swarm', 'gun', 'saw', 'rail'].includes(S.arm)) for (const e of l) if (e.oil > 0) add(e, TUNE.soak * 0.5 * m);
   let v = 0; for (const [e, q] of got) if (!e.dead) v += worth(e, q * (e.mired > S.t && !heap ? TUNE.stuck : 1)); if (heap) for (const e of l) if (!KIND[e.k].big && S.far(e) < 180) v += Math.min(e.hp, 60 * m); return v / m;
 };
 export const bestTap = (S) => { const l = S.e.filter((e) => !e.dead && !(e.dig > 0) && !(e.come > 0) && S.far(e) < 480), c = l.map((e) => [e.x, e.y]); for (let i = 0; i < l.length; i++) { const p = l[(i * 7 + 3) % l.length]; c.push([(l[i].x + p.x) / 2, (l[i].y + p.y) / 2]); } let b = null, bv = 0; for (const [x, y] of c) { const v = reckon(S, x, y); if (v > bv) { bv = v; b = [x, y]; } } return b && { x: b[0], y: b[1], v: bv }; };

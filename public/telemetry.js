@@ -15,7 +15,7 @@ const KEY = 'horde.tq', DEV = 'horde.dev', MAX = 300, URL_ = 'api/telemetry', BY
 const COUNT = new Set(['aim', 'lance', 'foiled', 'eaten', 'mute', 'jump', 'open', 'wardon', 'roar']);
 const rid = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`), r1 = (v) => Math.round(v * 10) / 10;
 const round = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Math.round(v)])), brief = (s) => ({ kind: s.kind || (s.king ? 'king' : s.lead || 'front'), arena: s.arena, threat: s.threat, danger: s.danger, scrap: s.scrap, gift: s.gift ?? null, ...(s.sells ? { sells: s.sells } : {}) }), short = (m) => `${m.k}${m.lv > 1 ? `:${m.lv}` : ''}${m.to ? `.${m.to}` : ''}${m.trait ? `+${m.trait}` : ''}${m.gold ? '!' : ''}`;
-// a ship in a line of words: arm=rocket:3.wide+echo, way=fire:2, …
+// a ship in a line of words: arm=rocket:3.wide+echo, gun=plasma:2, …
 export const fitted = (ship) => (ship ? KEYS.filter((n) => ship[n]).map((n) => `${n}=${short(ship[n])}`) : []);
 
 export function createTelemetry({ storage = globalThis.localStorage, post = null, clock = () => performance.now(), driven = !!globalThis.navigator?.webdriver, off = false } = {}) {

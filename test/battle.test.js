@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, PLAYERS, COME, KIND, KINDS, HEART, MID, GRADES, HAUL, TUNE } from '../public/battle.js';
-import { SIDES, WAYS, ENDS, ARMS, TYPE, TYPES, KINDS_OF, NESTS, forkOf, BRANCH, GOLD, TRAITS, topOf, bare, mod as part, next, growing, plus, minus, makeDeck, shipOf, sound, wordsOf, nameOf, branchOf, goldOf } from '../public/ship.js';
+import { SIDES, GUNS, ARMS, TYPE, TYPES, KINDS_OF, NESTS, forkOf, BRANCH, GOLD, TRAITS, topOf, bare, mod as part, next, growing, plus, minus, makeDeck, shipOf, sound, wordsOf, nameOf, branchOf, goldOf } from '../public/ship.js';
 import en from '../public/lang/en.js';
 
 const run = (S, who, till = 30 * 600) => { const seen = []; let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); seen.push(...S.ev.splice(0)); } return seen; };
@@ -29,10 +29,10 @@ test('the blow is that of his arm, and only when it is ready', () => {
 });
 
 test('a level gives a plus: the battle waits, the plus goes wherever the player wants, and till the ship is closed it can be taken back', () => {
-  const S = makeBattle({ seed: 9, cards: ['arm.gun', 'way.fire', 'side.oil'] }); assert.equal(S.pause, null, 'nothing to choose before the first wave'); assert.equal(S.plus('arm'), false, 'no point yet');
+  const S = makeBattle({ seed: 9, cards: ['arm.gun', 'side.oil'] }); assert.equal(S.pause, null, 'nothing to choose before the first wave'); assert.equal(S.plus('arm'), false, 'no point yet');
   for (let i = 0; i < 30 * 200 && !S.pause; i++) { S.wall = 100; S.step(); } assert.equal(S.pause, 'ship'); assert.equal(S.points, 1); const t = S.t; S.step(); assert.equal(S.t, t, 'it waits');
-  assert.equal(S.plus('hull'), false, 'an empty nest does not grow'); assert.ok(S.plus('arm')); assert.equal(S.points, 0); assert.equal(S.plus('way'), false); assert.ok(S.minus('arm')); assert.equal(S.minus('arm'), false, 'only what was put just now'); assert.ok(S.plus('way')); assert.equal(S.deck.lv('way.fire'), 1, 'not settled yet');
-  assert.ok(S.close()); assert.equal(S.deck.lv('way.fire'), 2); assert.deepEqual(S.taken, ['fire:2']); assert.equal(S.pause, null); S.step(); assert.ok(S.t > t);
+  assert.equal(S.plus('hull'), false, 'an empty nest does not grow'); assert.ok(S.plus('arm')); assert.equal(S.points, 0); assert.equal(S.plus('gun'), false); assert.ok(S.minus('arm')); assert.equal(S.minus('arm'), false, 'only what was put just now'); assert.ok(S.plus('gun')); assert.equal(S.deck.lv('gun.twin'), 0, 'not settled yet');
+  assert.ok(S.close()); assert.equal(S.deck.lv('gun.twin'), 1); assert.deepEqual(S.taken, ['auto:2']); assert.equal(S.pause, null); S.step(); assert.ok(S.t > t);
   const L = makeBattle({ seed: 9, cards: ['arm.gun'], points: 2 }); assert.equal(L.close(), false, 'what is not spent stays'); assert.equal(L.points, 2); assert.ok(L.plus('arm') && !L.plus('arm') && !L.plus('arm', 'chain') && L.plus('arm', 'burst')); L.close(); assert.equal(L.deck.lv('blow.burst'), 1);
 });
 
@@ -44,14 +44,13 @@ test('modules grow to their end and no further, a fork is taken once, and there 
   }
 });
 
-test('the third level of an element is a fork: one end closes the other, a summit is dark while its helper is away', () => {
-  for (const w of WAYS) for (const e of ENDS[w]) {
-    const S = { ...bare(), arm: part('gun'), way: part(w, 2) }, d = makeDeck(S); assert.deepEqual(next(S, 'way').fork, ENDS[w]); plus(S, 'way', e); d.read(); assert.equal(d.end, e); assert.equal(d.lv(`way.${w}`), 3); assert.ok(d.has(`end.${e}`) && !d.has(`end.${ENDS[w].find((q) => q !== e)}`));
-    assert.equal(next(S, 'way').need, GOLD[w].side); assert.equal(plus(S, 'way'), false); S.side0 = part(GOLD[w].side, 2); assert.ok(plus(S, 'way')); d.read(); assert.equal(d.top, `gold.${w}`); assert.equal(next(S, 'way'), null); S.side0 = null; d.read(); assert.equal(d.top, null);
+test('the second level of a helper is a fork: one branch closes the others, a summit is dark while its helper is away', () => {
+  for (const w of SIDES) for (const e of BRANCH[w]) {
+    const S = { ...bare(), arm: part('gun'), side1: part(w) }, d = makeDeck(S), top = goldOf(S.side1), by = GOLD[top].side; assert.deepEqual(next(S, 'side1').fork, BRANCH[w]); plus(S, 'side1', e); d.read(); const one = d.lv(`${w}.${e}`); assert.equal(one, 1); assert.ok(!BRANCH[w].some((q) => q !== e && d.has(`${w}.${q}`))); plus(S, 'side1'); d.read(); assert.ok(d.lv(`${w}.${e}`) > one);
+    assert.notEqual(by, w); assert.equal(next(S, 'side1').need, by); assert.equal(plus(S, 'side1'), false); S.side0 = part(by, 2, { to: BRANCH[by][0] }); assert.ok(plus(S, 'side1')); d.read(); assert.equal(d.top, `gold.${top}`); assert.equal(next(S, 'side1'), null); S.side0 = null; d.read(); assert.equal(d.top, null);
   }
   // one summit on a ship, wherever it lies: put into the bag it does not free the place for another
-  const B = { ...bare(), arm: part('gun'), gun: part('auto', 5, { to: 'boom' }), side0: part('turret', 2), bag0: part('fire', 3, { to: 'nova', gold: true }) }; assert.equal(next(B, 'gun'), null); B.bag0 = null; assert.equal(next(B, 'gun').gold, 'gun');
-  for (const w of WAYS) { const S = makeBattle({ seed: 2, cards: ['arm.gun', `way.${w}`, `way.${w}`, `way.${w}`] }); assert.equal(S.deck.end, ENDS[w][0]); }
+  const B = { ...bare(), arm: part('gun'), gun: part('auto', 5, { to: 'boom' }), side0: part('turret', 2, { to: 'shell' }), bag0: part('oil', 3, { to: 'nova', gold: true }) }; assert.equal(next(B, 'gun'), null); B.bag0 = null; assert.equal(next(B, 'gun').gold, 'gun');
 });
 
 test('a tap on a barrel is free', () => {
@@ -72,45 +71,45 @@ test('every module and every level of it has its words', () => {
 });
 
 test('an old list of cards becomes a ship', () => {
-  const S = shipOf(['arm.saw', 'mix.pure', 'way.ice', 'way.ice', 'end.zero', 'blow.back', 'blow.back', 'hero.quick', 'gun.twin', 'gun.crit', 'side.oil', 'side.oil', 'side.coil', 'side.void', 'wall.armor'], ['echo', 'near', 'edge', 'greed']); assert.ok(sound(S));
-  assert.deepEqual(S.arm, { k: 'saw', lv: 4, to: 'back', trait: 'echo' }); assert.equal(S.arm2.k, 'saw'); assert.deepEqual(S.way, { k: 'ice', lv: 3, to: 'zero' }); assert.deepEqual(S.gun, { k: 'near', lv: 3, to: 'crit' }); assert.deepEqual([S.side0, S.side1], [{ k: 'oil', lv: 2 }, { k: 'coil', lv: 1 }]); assert.deepEqual(S.hull, { k: 'edge', lv: 2 }); assert.equal(S.hold.k, 'greed'); assert.ok(sound(shipOf([])));
+  const S = shipOf(['arm.saw', 'mix.pure', 'blow.back', 'blow.back', 'hero.quick', 'gun.twin', 'gun.crit', 'side.oil', 'side.oil', 'side.coil', 'side.void', 'wall.armor'], ['echo', 'scatter', 'edge', 'greed']); assert.ok(sound(S));
+  assert.deepEqual(S.arm, { k: 'saw', lv: 4, to: 'back', trait: 'echo' }); assert.equal(S.arm2.k, 'saw'); assert.deepEqual(S.gun, { k: 'scatter', lv: 2 }); assert.deepEqual([S.side0, S.side1], [{ k: 'oil', lv: 2, to: 'chain' }, { k: 'coil', lv: 1 }]); assert.deepEqual(S.hull, { k: 'edge', lv: 2 }); assert.equal(S.hold.k, 'greed'); assert.ok(sound(shipOf([])));
 });
 
 test('an arena, a module and a habit of the king change the rules', () => {
-  const at = (o) => makeBattle({ seed: 4, cards: ['way.fire', 'side.oil', 'gun.twin'], ...o }), all = (S, who = 'good') => run(S, who, 30 * 60);
+  const at = (o) => makeBattle({ seed: 4, cards: ['side.oil', 'gun.twin'], ...o }), all = (S, who = 'good') => run(S, who, 30 * 60);
   assert.ok(all(at({ stop: { hop: 1, arena: 'lava', threat: 'runner', danger: 1 } })).some((e) => e.type === 'vent')); assert.ok(!all(at({ stop: { hop: 1, threat: 'runner', danger: 1 } })).some((e) => e.type === 'vent'));
   const F = at({ mods: ['flood'], stop: { hop: 1, threat: 'runner', danger: 1 } }); all(F); assert.ok(F.bridges.every((b) => b.down > 0));
   assert.ok(all(at({ stop: { hop: 5, threat: 'boss', king: 'mute', danger: 1 } })).some((e) => e.type === 'mute')); assert.ok(all(at({ mods: ['pull'], stop: { hop: 1, threat: 'runner', danger: 1 } })).some((e) => e.type === 'hole'));
-  const B = at({ hull: 41, stop: { hop: 1, threat: 'runner', danger: 1 } }); assert.equal(B.wall, 41); assert.equal(B.deck.way, 'fire'); assert.equal(B.pause, null);
+  const B = at({ hull: 41, stop: { hop: 1, threat: 'runner', danger: 1 } }); assert.equal(B.wall, 41); assert.equal(B.deck.gun, 'auto'); assert.equal(B.pause, null);
 });
 
 test('the Glutton swallows most of the blow of any arm; a silent king stops the second lines too', () => {
-  const boss = (king, o = {}) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.fire'], ...o, stop: { hop: 5, threat: 'boss', king, danger: 1 } }); until(S, () => S.boss && !(S.boss.come > 0) && S.boss.y < 440); return S; };
+  const boss = (king, o = {}) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket'], ...o, stop: { hop: 5, threat: 'boss', king, danger: 1 } }); until(S, () => S.boss && !(S.boss.come > 0) && S.boss.y < 440); return S; };
   for (const k of ARMS) {
-    const pain = (king) => { const S = boss(king, { cards: [`arm.${k}`, 'way.ice'] }), b = S.boss; assert.ok(b); for (const e of S.e) if (e !== b) e.dead = 1; Object.assign(b, { plates: 0, dome: 0, hp: 1e6, max: 1e6 }); S.shots.length = 0; S.charge = 1; S.hero.cd = 1e9; S.stat.by = {}; S.tap(b.x, b.y); let ate = 0; for (let i = 0; i < 20; i++) { S.hero.cd = 1e9; S.step(); ate += S.ev.splice(0).filter((e) => e.type === 'eaten').length; } return [S.stat.by[k], ate]; };
+    const pain = (king) => { const S = boss(king, { cards: [`arm.${k}`] }), b = S.boss; assert.ok(b); for (const e of S.e) if (e !== b) e.dead = 1; Object.assign(b, { plates: 0, dome: 0, hp: 1e6, max: 1e6 }); S.shots.length = 0; S.charge = 1; S.hero.cd = 1e9; S.stat.by = {}; S.tap(b.x, b.y); let ate = 0; for (let i = 0; i < 20; i++) { S.hero.cd = 1e9; S.step(); ate += S.ev.splice(0).filter((e) => e.type === 'eaten').length; } return [S.stat.by[k], ate]; };
     const [a, n] = pain('maw'), [b, m] = pain('mute'); assert.ok(n >= 1 && m === 0, `${k}: eaten ${n}, ${m}`); assert.ok(a > 0 && a < b * 0.6, `${k}: ${a} of ${b}`);
   }
-  const M = boss('mute', { cards: ['way.volt', 'side.coil', 'coil.ball', 'coil.ball'] }); M.zones.length = 0; M.mute = M.t + 60; for (let i = 0; i < 30 * 12 && !M.over; i++) { if (M.pause) PLAYERS.plan(M); M.mute = M.t + 60; M.step(); assert.ok(!M.zones.some((z) => z.k === 'spark')); }
+  const M = boss('mute', { cards: ['side.coil', 'coil.ball', 'coil.ball'] }); M.zones.length = 0; M.mute = M.t + 60; for (let i = 0; i < 30 * 12 && !M.over; i++) { if (M.pause) PLAYERS.plan(M); M.mute = M.t + 60; M.step(); assert.ok(!M.zones.some((z) => z.k === 'spark')); }
 });
 
-const OWN = ['way.fire', 'gun.twin', 'gun.twin', 'side.oil', 'gun.boom', 'side.pylon'], odd = (kind, o = {}) => makeBattle({ seed: 4, cards: OWN, ...o, stop: { hop: 1, threat: 'runner', danger: 1, kind, arena: kind === 'rush' ? 'space' : 'valley' } });
+const OWN = ['gun.twin', 'gun.twin', 'side.oil', 'gun.boom', 'side.pylon'], odd = (kind, o = {}) => makeBattle({ seed: 4, cards: OWN, ...o, stop: { hop: 1, threat: 'runner', danger: 1, kind, arena: kind === 'rush' ? 'space' : 'valley' } });
 test('every kind of battle is won by a sensible player and lost by an idle one', () => {
   for (const kind of KINDS.filter((k) => k !== 'raid')) {
     const S = odd(kind); run(S, 'good'); assert.equal(S.over, 'won', kind); assert.ok(S.t > (kind === 'duel' ? 8 : 20) && S.t < 200, `${kind} ${S.t}`);
-    const L = odd(kind, { cards: ['way.fire'], hull: 20 }); for (let i = 0; i < 30 * 200 && !L.over; i++) { L.hero.cd = 1e9; if (L.pause) L.close(); L.step(); } assert.equal(L.over, 'lost', `${kind}: nobody shoots`);
+    const L = odd(kind, { cards: [], hull: 20 }); for (let i = 0; i < 30 * 200 && !L.over; i++) { L.hero.cd = 1e9; if (L.pause) L.close(); L.step(); } assert.equal(L.over, 'lost', `${kind}: nobody shoots`);
   }
 });
 
 test('those who shoot from afar cost hull till they are dead, and a big blow spoils their aim', () => {
-  const S = odd('ring', { cards: ['arm.rocket', 'way.fire'] }), seen = []; for (let i = 0; i < 30 * 40 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.step(); seen.push(...S.ev.splice(0)); }
+  const S = odd('ring', { cards: ['arm.rocket'] }), seen = []; for (let i = 0; i < 30 * 40 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.step(); seen.push(...S.ev.splice(0)); }
   assert.ok(seen.some((e) => e.type === 'spit' && e.k === 'saucer')); assert.ok(seen.filter((e) => e.type === 'hurt' || e.type === 'ward').length);
   const e = S.e.find((p) => p.k === 'saucer' && !p.dead && !(p.come > 0) && S.far(p) < 330) || S.e.find((p) => p.k === 'saucer' && !p.dead); assert.ok(e); e.hp = e.max = 1e6; e.come = 0; e.load = 0.5; S.charge = 1; S.tap(e.x, e.y); for (let i = 0; i < 40 && e.load < 1; i++) { S.step(); if (e.load < 0.05) break; } assert.ok(e.load > 1, `load ${e.load}`);
 });
 
 test('the ship is not lost at one stroke: twice it throws everybody back', () => {
-  const S = odd(undefined, { cards: ['way.fire'] }), seen = []; for (let i = 0; i < 30 * 300 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.step(); seen.push(...S.ev.splice(0).map((e) => ({ ...e, at: S.t }))); }
+  const S = odd(undefined, { cards: [] }), seen = []; for (let i = 0; i < 30 * 300 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.step(); seen.push(...S.ev.splice(0).map((e) => ({ ...e, at: S.t }))); }
   assert.equal(S.over, 'lost'); const b = seen.filter((e) => e.type === 'breach'); assert.equal(b.length, 2); assert.ok(S.t - seen.find((e) => e.type === 'hurt').at > 20, 'there is time to do something');
-  const count = (o, heal) => { const B = odd(undefined, { cards: ['way.fire'], ...o }); let n = 0; for (let i = 0; i < 30 * 300 && !B.over; i++) { B.hero.cd = 1e9; if (B.pause) B.close(); B.step(); n += B.ev.splice(0).filter((e) => e.type === 'breach').length; if (heal && n === 2 && B.t < 200 && B.wall < 25) B.wall = 65; } return n; };
+  const count = (o, heal) => { const B = odd(undefined, { cards: [], ...o }); let n = 0; for (let i = 0; i < 30 * 300 && !B.over; i++) { B.hero.cd = 1e9; if (B.pause) B.close(); B.step(); n += B.ev.splice(0).filter((e) => e.type === 'breach').length; if (heal && n === 2 && B.t < 200 && B.wall < 25) B.wall = 65; } return n; };
   assert.equal(count({}, true), 2, 'mending does not load it again'); assert.equal(count({ hull: 50 }), 1); assert.equal(count({ hull: 20 }), 0);
 });
 
@@ -128,7 +127,7 @@ test('a raid cannot be lost, but whoever only looks on gets nothing; every wagon
     const S = odd('raid', { seed }), seen = run(S, 'good'), sum = (t) => seen.filter((e) => e.type === t).reduce((n, e) => n + e.n, 0);
     assert.equal(S.over, 'won'); assert.ok(S.loot > 0); assert.equal(S.loot + S.lost, HAUL); assert.equal(sum('loot'), S.loot); assert.equal(sum('fled'), S.lost); assert.ok(!S.e.some((e) => !e.dead));
   }
-  const L = odd('raid', { cards: ['way.fire'], hull: 20 }); for (let i = 0; i < 30 * 200 && !L.over; i++) { L.hero.cd = 1e9; if (L.pause) L.close(); L.step(); } assert.equal(L.over, 'won'); assert.equal(L.loot, 0); assert.equal(L.lost, HAUL);
+  const L = odd('raid', { cards: [], hull: 20 }); for (let i = 0; i < 30 * 200 && !L.over; i++) { L.hero.cd = 1e9; if (L.pause) L.close(); L.step(); } assert.equal(L.over, 'won'); assert.equal(L.loot, 0); assert.equal(L.lost, HAUL);
 });
 
 test('the wagons keep to their roads, whatever pushes them and whoever comes the other way', () => {
@@ -149,17 +148,17 @@ test('the ace of a duel: a blow while he loads breaks the beam off, left alone h
 });
 
 test('the glacier cools and has no bridges, the swamp smears with oil', () => {
-  const at = (arena) => { const S = makeBattle({ seed: 4, cards: ['way.volt'], stop: { hop: 1, threat: 'runner', danger: 1, arena } }), seen = { chill: 0, oil: 0 }; for (let i = 0; i < 30 * 60 && !S.over; i++) { if (S.pause) S.close(); S.step(); S.ev.length = 0; for (const e of S.e) { if (e.cold > 0 || e.chill > 0) seen.chill++; if (e.oil > 0) seen.oil++; } } return seen; };
+  const at = (arena) => { const S = makeBattle({ seed: 4, cards: [], stop: { hop: 1, threat: 'runner', danger: 1, arena } }), seen = { chill: 0, oil: 0 }; for (let i = 0; i < 30 * 60 && !S.over; i++) { if (S.pause) S.close(); S.step(); S.ev.length = 0; for (const e of S.e) { if (e.cold > 0 || e.chill > 0) seen.chill++; if (e.oil > 0) seen.oil++; } } return seen; };
   const [v, i, s] = ['valley', 'ice', 'swamp'].map(at); assert.ok(i.chill > v.chill, `${i.chill} ${v.chill}`); assert.ok(s.oil > v.oil, `${s.oil} ${v.oil}`);
 });
 
-test('one held far off for ever, with a gun that strikes only up close, does not keep the battle from ending', () => {
-  const cards = 'arm.rocket,way.ice,way.ice,way.ice,gun.pierce,gun.pierce,gun.pierce,side.frost,side.frost,gold.ice,side.frost,mix.grav,side.oil,side.oil,side.oil,hero.quick,hero.quick,hero.quick'.split(',');
-  for (const seed of [1, 2]) { const S = makeBattle({ seed, cards, mods: ['echo', 'close', 'pull', 'blood', 'near'], stop: { hop: 6, arena: 'swamp', threat: 'troll', danger: 3 } }); run(S, 'good', 30 * 240); assert.ok(S.over, `goes on after four minutes: ${S.e.map((e) => e.k)}`); }
+test('one held far off for ever, with a gun that is strong only up close, does not keep the battle from ending', () => {
+  const cards = 'arm.rocket,gun.wall,gun.wall,gun.wall,side.frost,side.frost,gold.ice,side.frost,mix.grav,side.oil,side.oil,side.oil,hero.quick,hero.quick,hero.quick'.split(',');
+  for (const seed of [1, 2]) { const S = makeBattle({ seed, cards, mods: ['echo', 'close', 'pull', 'blood', 'scatter'], stop: { hop: 6, arena: 'swamp', threat: 'troll', danger: 3 } }); run(S, 'good', 30 * 240); assert.ok(S.over, `goes on after four minutes: ${S.e.map((e) => e.k)}`); }
 });
 
 test('without bridges: over the ice they come wet, as where there is no river', () => {
-  const wet = (mods) => { const S = makeBattle({ seed: 4, cards: ['way.volt'], mods, stop: { hop: 1, threat: 'runner', danger: 1, arena: 'ice' } }); let n = 0; for (let i = 0; i < 300; i++) { if (S.pause) S.close(); S.step(); S.ev.length = 0; n += S.e.filter((e) => e.wet > 0).length; } return n; };
+  const wet = (mods) => { const S = makeBattle({ seed: 4, cards: [], mods, stop: { hop: 1, threat: 'runner', danger: 1, arena: 'ice' } }); let n = 0; for (let i = 0; i < 300; i++) { if (S.pause) S.close(); S.step(); S.ev.length = 0; n += S.e.filter((e) => e.wet > 0).length; } return n; };
   assert.ok(wet(['flood']) > 0); assert.equal(wet([]), 0);
 });
 
@@ -183,11 +182,11 @@ test('up close only: nests are shot from afar all the same, without the extra fo
 });
 
 test('the ray that never stops sweeps both ways at the beacon', () => {
-  const S = odd('ring', { cards: ['way.ice', 'side.pylon', 'side.pylon', 'side.pylon', 'gun.pierce', 'gun.pierce', 'gun.pierce', 'gold.ray'] }), a = new Set(); for (let i = 0; i < 30 * 12 && !S.over; i++) { if (S.pause) S.close(); S.wall = 100; S.step(); for (const z of S.zones) if (z.k === 'sweep') a.add(Math.sin(z.a) > 0); } assert.equal(a.size, 2);
+  const S = odd('ring', { cards: ['side.pylon', 'side.pylon', 'side.pylon', 'gun.over', 'gun.over', 'gun.over', 'gold.ray'], mods: ['plasma'] }), a = new Set(); for (let i = 0; i < 30 * 12 && !S.over; i++) { if (S.pause) S.close(); S.wall = 100; S.step(); for (const z of S.zones) if (z.k === 'sweep') a.add(Math.sin(z.a) > 0); } assert.equal(a.size, 2);
 });
 
 test('the dome over the beacon takes the first blows, breaks, and comes back; the ship has none', () => {
-  assert.equal(odd('nest').guard, 0); const S = odd('ring', { cards: ['way.fire'] }), seen = []; let broke = 0, back = 0;
+  assert.equal(odd('nest').guard, 0); const S = odd('ring', { cards: [] }), seen = []; let broke = 0, back = 0;
   for (let i = 0; i < 30 * 120 && !back && !S.over; i++) { if (S.pause) S.close(); S.hero.cd = 1e9; if (broke) { S.wall = 100; for (const e of S.e) if (S.far(e) < 200) e.hp = 0.001; } S.step(); for (const e of S.ev.splice(0)) { seen.push(e.type); if (e.type === 'wardoff') broke = S.t; if (e.type === 'wardon') back = S.t; } if (!broke) assert.equal(S.wall, 100); }
   assert.ok(seen.includes('ward') && broke, 'broken'); assert.ok(back - broke >= 12, `${broke} ${back}`); assert.ok(S.guard > 0);
 });
@@ -197,7 +196,7 @@ test('shots that miss leave the field on every side', () => {
 });
 
 // the modules of 0.24, each with the hero silent and only those put there
-const mod = (mods, foes, cards = ['arm.rocket', 'way.ice'], stop = {}) => {
+const mod = (mods, foes, cards = ['arm.rocket'], stop = {}) => {
   const S = makeBattle({ seed: 4, cards: [...cards, 'side.turret'], mods, stop: { hop: 1, threat: 'runner', danger: 1, ...stop } }); for (let i = 0; i < 900 && S.e.filter((e) => !(e.come > 0)).length < foes.length; i++) { hush(S); S.wall = 100; S.step(); }
   const l = S.e.filter((e) => !(e.come > 0)).slice(0, foes.length); for (const e of S.e) if (!l.includes(e)) e.dead = 1; l.forEach((e, i) => { const [x, y, hp = 1e6, k = 'goblin'] = foes[i]; Object.assign(e, { k, x, y, hp, max: hp, r: 14, ice: 0, chill: 0, plates: 0, dig: 0 }); }); S.props.length = S.zones.length = S.shots.length = S.ev.length = 0; S.charge = 1; return [S, l];
 }, hush = (S) => { S.hero.cd = 1e9; for (const h of S.sides) if (h) h.cd = 1e9; }, wait = (S, t) => { const l = []; for (let i = 0; i < 30 * t && !S.over; i++) { if (S.pause) S.close(); hush(S); S.step(); l.push(...S.ev.splice(0)); } return l; };
@@ -212,27 +211,27 @@ test('a blow that kills six is ready again at once, but not twice in a row', () 
   assert.equal(go(['kill'], TUNE.kill)[0], true); assert.equal(go(['kill'], TUNE.kill - 1)[0], false); assert.equal(go([], 7)[0], false); const S = go(['kill'], 7)[1]; assert.ok(S.charge >= 1); assert.equal(S.freed, 1); S.tap(195, 250); assert.equal(S.freed, 0);
 });
 
-test('the pendulum swings by itself from side to side and goes through several', () => {
-  const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.ice', 'side.turret'], mods: ['sway'], stop: { hop: 1, threat: 'runner', danger: 1 } }), a = []; let deep = 0; for (let i = 0; i < 30 * 20 && !S.over; i++) { if (S.pause) S.close(); S.step(); S.ev.length = 0; for (const s of S.shots) if (s.src === 'gun' && !s.met) { s.met = 1; a.push(s.vx); deep = Math.max(deep, s.pierce); } }
-  assert.ok(a.some((v) => v > 150) && a.some((v) => v < -150), 'both edges'); assert.ok(S.stat.by.gun > 0 && deep === 2);
+test('the fan swings by itself from side to side and goes through several', () => {
+  const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'side.turret', 'gun.sway', 'gun.sway'], stop: { hop: 1, threat: 'runner', danger: 1 } }), a = []; let deep = 0; for (let i = 0; i < 30 * 20 && !S.over; i++) { if (S.pause) S.close(); S.step(); S.ev.length = 0; for (const s of S.shots) if (s.src === 'base' && !s.met) { s.met = 1; a.push(s.vx); deep = Math.max(deep, s.pierce); } }
+  assert.ok(a.some((v) => v > 150) && a.some((v) => v < -150), 'both edges'); assert.ok(S.stat.by.base > 0 && deep === 2);
 });
 
 test('a flier shot down falls into the crowd and blows up there', () => {
-  const pain = (mods) => { const [S, l] = mod(mods, [[60, 420, 1, 'saucer'], [250, 200], [262, 205]]); S.tap(60, 420); wait(S, 1); return 1e6 - l[1].hp; }; assert.equal(pain([]), 0); assert.ok(pain(['flak']) > 0);
+  const pain = (own) => { const [S, l] = mod([], [[60, 420, 1, 'saucer'], [250, 200], [262, 205]], ['arm.rocket', ...own]); S.tap(60, 420); wait(S, 1); return 1e6 - l[1].hp; }; assert.equal(pain([]), 0); assert.ok(pain(['gun.boom']) > 0);
 });
 
 test('hull lost sets the angry plating off; a mirror sends the first shots back', () => {
-  const far = { hop: 1, threat: 'runner', danger: 1, kind: 'ring' }, all = (mods) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.ice', 'side.turret'], mods, stop: far }), seen = []; for (let i = 0; i < 30 * 150 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.guard = 0; if (S.wall < 60) S.wall = 100; S.step(); seen.push(...S.ev.splice(0).map((e) => e.type)); } return (t) => seen.filter((v) => v === t).length; };
+  const far = { hop: 1, threat: 'runner', danger: 1, kind: 'ring' }, all = (mods) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'side.turret'], mods, stop: far }), seen = []; for (let i = 0; i < 30 * 150 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.guard = 0; if (S.wall < 60) S.wall = 100; S.step(); seen.push(...S.ev.splice(0).map((e) => e.type)); } return (t) => seen.filter((v) => v === t).length; };
   const plain = all([]), plate = all(['plate']), mirror = all(['mirror']); assert.equal(plain('plating') + plain('back'), 0); assert.ok(plate('plating') >= 1); assert.equal(mirror('back'), TUNE.mirror);
 });
 
 test('kegs come from the sky by themselves and go off in the crowd', () => {
-  const n = (mods) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.ice', 'side.turret'], mods, stop: { hop: 1, threat: 'runner', danger: 1 } }); let k = 0; for (let i = 0; i < 30 * 40 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.wall = 100; S.step(); k += S.ev.splice(0).filter((e) => e.type === 'keg').length; } return k; }; assert.ok(n(['keg']) >= n([]) + 2);
+  const n = (mods) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'side.turret'], mods, stop: { hop: 1, threat: 'runner', danger: 1 } }); let k = 0; for (let i = 0; i < 30 * 40 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.wall = 100; S.step(); k += S.ev.splice(0).filter((e) => e.type === 'keg').length; } return k; }; assert.ok(n(['keg']) >= n([]) + 2);
 });
 
-test('a duel does not drag on: the ace weakens with time, and a short barrel is not silent before it', () => {
-  const S = makeBattle({ seed: 5, cards: ['arm.rocket', 'way.ice', 'side.turret'], mods: ['near'], stop: { hop: 1, kind: 'duel', threat: 'runner', danger: 1 } }); for (let i = 0; i < 30 * 25; i++) { if (S.pause) S.close(); S.wall = 100; S.step(); S.ev.length = 0; }
-  assert.ok(S.e.some((e) => e.k === 'ace') && S.stat.by.gun > 0); S.t = 200; S.wall = 100; S.step(); assert.ok(S.tired > 1.7);
+test('a duel does not drag on: the ace weakens with time, and a shotgun is not silent before it', () => {
+  const S = makeBattle({ seed: 5, cards: ['arm.rocket', 'side.turret'], mods: ['scatter'], stop: { hop: 1, kind: 'duel', threat: 'runner', danger: 1 } }); for (let i = 0; i < 30 * 25; i++) { if (S.pause) S.close(); S.wall = 100; S.step(); S.ev.length = 0; }
+  assert.ok(S.e.some((e) => e.k === 'ace') && S.stat.by.base > 0); S.t = 200; S.wall = 100; S.step(); assert.ok(S.tired > 1.7);
 });
 
 test('a pylon has two branches: one beam runs through the crowd and lights everybody, the other holds the sturdiest and grows hotter', () => {

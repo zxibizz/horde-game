@@ -10,8 +10,8 @@ export function fight(run, who, grow = null, till = 30 * 400) {
   for (; i < till && !S.over; i++) { if (S.pause && grow) { while (S.points > 0) { const n = LEAN[grow](S.ship); if (!n || !S.plus(n, branch(S.ship, n, run.seed + S.kills))) break; } S.close(); } else if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); S.ev.length = 0; } return S;
 }
 // how much a ship is worth to one who thinks: what stands where, how far it has gone, who goes well with whom
-const W = { arm: 10, arm2: 6, way: 9, gun: 6, side0: 6, side1: 6, hull: 4, hold: 3 };
-export const worthOf = (ship) => NESTS.reduce((a, n) => { const m = ship[n]; if (!m) return a; const dull = n === 'arm2' && EMPTY[ship.arm.k]?.includes(m.k); return a + (dull ? 1 : W[n] * (1 + (topOf(m.k) > 3 ? 0.3 : 0.45) * (m.lv - 1)) + (m.trait ? 3 : 0) + (m.gold ? 6 : 0) + (['side', 'way'].includes(TYPE[m.k]) ? suits(ship, m.k).length : 0)); }, 0);
+const W = { arm: 10, arm2: 6, gun: 7, side0: 6, side1: 6, hull: 4, hold: 3 };
+export const worthOf = (ship) => NESTS.reduce((a, n) => { const m = ship[n]; if (!m) return a; const dull = n === 'arm2' && EMPTY[ship.arm.k]?.includes(m.k); return a + (dull ? 1 : W[n] * (1 + (topOf(m.k) > 3 ? 0.3 : 0.45) * (m.lv - 1)) + (m.trait ? 3 : 0) + (m.gold ? 6 : 0) + (TYPE[m.k] === 'side' ? suits(ship, m.k).length : 0)); }, 0);
 // both mend alike; who is not wise buys whatever he can pay for, into whatever place, if only it has gone no less far than what stands there
 export function shop(run, wise, R, grow = null) {
   while (run.hull < 60 && mendable(run) && fix(run));

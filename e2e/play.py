@@ -110,7 +110,7 @@ def main():
             page.screenshot(path=OUT / 'map.png')
             page.tap('#mapGot')
             page.wait_for_timeout(600)
-            c.ok(ev("__horde.mode === 'ship'") and page.locator('#shipRows .mod').count() == 3 and page.locator('#shipRows .bare').count() == 5 and page.locator('#shipRows .up:visible').count() == 0, 'the ship: eight nests, three taken, no pluses on the map')
+            c.ok(ev("__horde.mode === 'ship'") and page.locator('#shipRows .mod').count() == 3 and page.locator('#shipRows .bare').count() == 4 and page.locator('#shipRows .up:visible').count() == 0, 'the ship: seven nests, three taken, no pluses on the map')
             page.tap('#btnShip')
             page.wait_for_function("__horde.mode === 'map'")
             page.wait_for_timeout(500)
@@ -166,27 +166,27 @@ def main():
             page.tap('#btnFix')
             c.ok(ev('__horde.run.hull') == 61, 'the dock mends the hull')
             c.ok(page.locator('.ware').count() == 5, 'five things for sale')
-            ev("Object.assign(__horde.run.ship, { arm: { k: 'gun', lv: 1 }, way: { k: 'fire', lv: 2 }, side0: null }); __horde.run.scrap = 100; __horde.run.shop.goods = [{ k: 'ice', lv: 2 }, { k: 'laser', lv: 3, to: 'cross', trait: 'echo' }, { k: 'coil', lv: 1 }]; __horde.dock(true)")
+            ev("Object.assign(__horde.run.ship, { arm: { k: 'gun', lv: 1 }, gun: { k: 'auto', lv: 2 }, side0: null }); __horde.run.scrap = 100; __horde.run.shop.goods = [{ k: 'plasma', lv: 2 }, { k: 'laser', lv: 3, to: 'cross', trait: 'echo' }, { k: 'coil', lv: 1 }]; __horde.dock(true)")
             page.wait_for_timeout(500)
             page.locator('.ware .body').nth(0).tap()
             c.ok(page.locator('.puts button').count() == 2, 'a ware: instead of the old one, or into the bag')
             page.screenshot(path=OUT / 'ware.png')
             page.locator('.puts button').nth(0).tap()
-            c.ok(ev("__horde.run.ship.way.k") == 'ice' and ev('__horde.run.scrap') == 100 - 20 + 13 and ev("__horde.progress.run.ship.way.k") == 'ice', 'the old one is taken in part exchange, and it is saved')
+            c.ok(ev("__horde.run.ship.gun.k") == 'plasma' and ev('__horde.run.scrap') == 100 - 18 + 12 and ev("__horde.progress.run.ship.gun.k") == 'plasma', 'the old one is taken in part exchange, and it is saved')
             page.locator('.ware .body').nth(1).tap()
             page.locator('.puts button').nth(1).tap()
-            c.ok(ev("__horde.run.ship.bag0.k") == 'coil' and ev('__horde.run.scrap') == 81, 'one goes into the bag')
+            c.ok(ev("__horde.run.ship.bag0.k") == 'coil' and ev('__horde.run.scrap') == 82, 'one goes into the bag')
             page.tap('#dockShip')
             page.wait_for_timeout(600)
             page.locator('#shipRows .up:visible').nth(0).tap()
-            c.ok(ev("__horde.run.ship.arm.lv") == 2 and ev('__horde.run.scrap') == 73, 'a plus for scrap')
+            c.ok(ev("__horde.run.ship.arm.lv") == 2 and ev('__horde.run.scrap') == 74, 'a plus for scrap')
             page.locator('#shipRows .bag .body').tap()
             page.screenshot(path=OUT / 'bag.png')
             page.locator('.acts2 button').nth(0).tap()
             c.ok(ev("__horde.run.ship.side0.k") == 'coil' and ev("__horde.run.ship.bag0") is None, 'out of the bag into the nest')
             page.locator('#shipRows .t-side .body').tap()
             page.locator('.acts2 button').last.tap()
-            c.ok(ev("__horde.run.ship.side0") is None and ev('__horde.run.scrap') == 79, 'and sold')
+            c.ok(ev("__horde.run.ship.side0") is None and ev('__horde.run.scrap') == 80, 'and sold')
             page.tap('#btnShip')
             page.wait_for_function("__horde.mode === 'dock'")
             page.wait_for_timeout(500)
@@ -253,16 +253,20 @@ def main():
             page.context.close()
 
         def kinds():
-            for kind, own in (('rush', 'way.volt,side.coil,side.void'), ('ring', 'way.ice,side.frost,side.pylon,drone.wing'), ('nest', 'way.fire,side.oil,side.turret'),
-                              ('ring', 'arm.grav,way.volt,mix.rocket,blow.hole,blow.wide,side.coil'), ('nest', 'arm.gun,way.fire,mix.pure,blow.burst,blow.trail,side.turret'), ('front', 'arm.laser,way.ice,mix.gun,blow.cross,blow.cross,side.void'), ('rush', 'arm.laser,way.fire,mix.grav,blow.again,side.oil'),
-                              ('ring', 'arm.wave,way.ice,mix.saw,blow.ram,side.pylon'), ('nest', 'arm.saw,way.volt,mix.rail,blow.back,side.frost'), ('rush', 'arm.rail,way.fire,mix.swarm,blow.shrap,side.void'), ('front', 'arm.swarm,way.volt,mix.wave,blow.flock,side.oil'), ('raid&arena=ice', 'arm.gun,way.fire,side.coil,side.oil'), ('raid&arena=lava', 'arm.rail,way.volt,mix.wave,side.turret'), ('duel&arena=swamp', 'arm.rocket,way.fire,side.pylon'), ('duel&arena=ice', 'arm.laser,way.ice,mix.swarm,side.coil'), ('', 'arm.gun,way.ice,mix.saw,side.frost,side.coil'), ('&hop=5', 'arm.rocket,way.fire,mix.rail,side.pylon,side.oil')):
-                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop={5 if kind == "&hop=5" else 2}{"&kind=" + kind if kind[:1].isalpha() else ""}&at={12 if kind[:1].isalpha() else 40}&cards={own},gun.twin,blow.wide')
+            # every gun and every branch of it at least once
+            for kind, own, gun in (('rush', 'side.coil,side.void', 'auto.sway'), ('ring', 'side.frost,side.pylon,drone.wing', 'scatter.wall'), ('nest', 'side.oil,side.turret', 'mortar.split'),
+                                   ('ring', 'arm.grav,mix.rocket,blow.hole,blow.wide,side.coil', 'plasma.over'), ('nest', 'arm.gun,mix.pure,blow.burst,blow.trail,side.turret', 'scatter.kick'), ('front', 'arm.laser,mix.gun,blow.cross,blow.cross,side.void', 'mortar.quake'),
+                                   ('rush', 'arm.laser,mix.grav,blow.again,side.oil', 'plasma.splinter'), ('ring', 'arm.wave,mix.saw,blow.ram,side.pylon', 'auto.near'), ('nest', 'arm.saw,mix.rail,blow.back,side.frost', 'plasma.huge'),
+                                   ('rush', 'arm.rail,mix.swarm,blow.shrap,side.void', 'scatter.bounce'), ('front', 'arm.swarm,mix.wave,blow.flock,side.oil', 'scatter.wall'), ('raid&arena=ice', 'arm.gun,side.coil,side.oil', 'plasma.over'),
+                                   ('raid&arena=lava', 'arm.rail,mix.wave,side.turret', 'mortar.volley'), ('duel&arena=swamp', 'arm.rocket,side.pylon', 'plasma.splinter'), ('duel&arena=ice', 'arm.laser,mix.swarm,side.coil', 'scatter.kick'),
+                                   ('', 'arm.gun,mix.saw,side.frost,side.coil', 'mortar.split'), ('&hop=5', 'arm.rocket,mix.rail,side.pylon,side.oil', 'auto.boom')):
+                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop={5 if kind == "&hop=5" else 2}{"&kind=" + kind if kind[:1].isalpha() else ""}&at={12 if kind[:1].isalpha() else 40}&cards={own},gun.{gun.split(".")[1]},gun.{gun.split(".")[1]},blow.wide&mods={gun.split(".")[0]}')
                 page.wait_for_function('__horde.mode === "play"')
                 page.wait_for_timeout(600)
-                page.screenshot(path=OUT / f'kind-{(kind or "lead2").replace("&arena=", "-")}-{own[:7]}.png')
+                page.screenshot(path=OUT / f'kind-{(kind or "lead2").replace("&arena=", "-")}-{gun}.png')
                 page.evaluate('__horde.step(12000)')
                 page.wait_for_function("['dock', 'end'].includes(__horde.mode)", timeout=15000)
-                c.ok(not page.errors, f'{kind} {own[:7]}: played to its end {page.errors[:2] or ""}')
+                c.ok(not page.errors, f'{kind} {gun}: played to its end {page.errors[:2] or ""}')
                 page.context.close()
 
         k, n = (int(v) for v in part.split(':')[1].split('/')) if ':' in part else (1, 1)   # a share of the sizes, to run side by side
@@ -270,7 +274,7 @@ def main():
             if part in (name, 'all'):
                 run()
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part == 'all' or part.startswith('sizes') else ():
-            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&kind=plain&threat=runner&arena=swamp&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,blow.trail,drone.wing&mods=close,third,near,mirror')
+            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&kind=plain&threat=runner&arena=swamp&at=20&hop=3&king=mute&cards=side.frost,side.frost,gun.splinter,gun.splinter,side.turret,blow.trail,drone.wing&mods=plasma,close,third,mirror')
             bad = page.evaluate(FIT)
             page.evaluate('__horde.step(9000, (s) => (s.wall = 100, s.pause)); __horde.ship("battle")')
             page.wait_for_timeout(650)

@@ -2,14 +2,14 @@
 // more for those who will not go home. A chain of short battles with a fork before each, one currency, a ship built out of
 // modules (ship.js) and a king known from the start. Plain data (saved as it is) and rules only.
 import { rng, KINDS, HAUL, fits } from './battle.js';
-import { TYPES, TYPE, KEYS, BAG, KINDS_OF, BRANCH, forkOf, SIDES, WAYS, traitsOf, topOf, bare, copy, mod, plus, minus, fitsIn, nestsOf, shipOf, sound } from './ship.js';
+import { TYPES, TYPE, KEYS, BAG, KINDS_OF, BRANCH, forkOf, SIDES, GUNS, GONE, modern, traitsOf, topOf, bare, copy, mod, plus, minus, fitsIn, nestsOf, shipOf, sound } from './ship.js';
 export const HOPS = 9, MORE = 3, SHELF = 5, KITS = 3, ARENAS = ['valley', 'lava', 'ice', 'swamp'];
 // what a stop pays: in a raid all of it is on the wagons
 export const paid = (s) => [s.scrap, s.kind === 'raid' ? s.scrap + HAUL : s.scrap];
 // a flight knows only a part of all there is: so many of each type, drawn before it begins
-const POOL = { arm: 5, way: 4, gun: 3, side: 5, hull: 3, hold: 3 };
+const POOL = { arm: 5, gun: 3, side: 5, hull: 3, hold: 3 };
 // what a module is worth: by its type, so much more for every plus already on it and for what only a find has
-export const COST = { arm: 14, way: 14, gun: 12, side: 12, hull: 12, hold: 10 }, STEP = 6, FIND = 8, GROW = 8, GROWS = 4;   // GROW: a plus bought in the dock, GROWS: each further one in the same dock costs so much more
+export const COST = { arm: 14, gun: 12, side: 12, hull: 12, hold: 10 }, STEP = 6, FIND = 8, GROW = 8, GROWS = 4;   // GROW: a plus bought in the dock, GROWS: each further one in the same dock costs so much more
 // what the shelf brings by the number of the battle behind: pluses already on a ware (for certain, and one more by chance), the chance that an arm has something of its own
 const MADE = [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2], LUCK = [0, 0.35, 0.35, 0.5, 0.5, 0.5, 0.7, 0.7, 0.7, 0.8, 0.8, 0.8];
 // what the king does to one's habits: ash does not burn, maw swallows rockets, mute silences the helpers
@@ -29,10 +29,10 @@ const dice = (run, n) => rng(run.seed * 131 + run.hop * 977 + n * 7);
 const pool = (R) => TYPES.flatMap((t) => mix(R, KINDS_OF[t]).slice(0, POOL[t]));
 // what of this flight's part can still be met: a second arm of a kind makes the first stronger, of the rest one is enough
 const owned = (run, k) => KEYS.some((n) => run.ship?.[n]?.k === k), rest = (run) => run.pool.filter((k) => TYPE[k] === 'arm' || !owned(run, k));
-// what a flight begins with: an arm, a plain gun and either an element or a helper; one of three
+// what a flight begins with: an arm, a gun and a helper; one of three, and one of them has the plain machine gun
 function kits(R) {
-  const arms = mix(R, KINDS_OF.arm), ways = mix(R, WAYS), sides = mix(R, SIDES), odd = R() < 0.5;
-  return mix(R, Array.from({ length: KITS }, (_, i) => ({ arm: mod(arms[i]), gun: mod('auto'), ...(i === 0 || i === 1 && odd ? { way: mod(ways[i]) } : { side0: mod(sides[i]) }) })));
+  const arms = mix(R, KINDS_OF.arm), sides = mix(R, SIDES), guns = ['auto', ...mix(R, GUNS.filter((k) => k !== 'auto'))];
+  return mix(R, Array.from({ length: KITS }, (_, i) => ({ arm: mod(arms[i]), gun: mod(guns[i]), side0: mod(sides[i]) })));
 }
 export function newRun(seed, grade = 1, hop = 0) {
   const R = rng(seed * 57 + 11), run = { v: 3, len: HOPS, seed, grade, hop, at: 'kit', hull: 100, scrap: 0, ship: null, points: 0, been: [], fix: REPAIR, king: KINGS[Math.floor(R() * 3)], pool: pool(R), kits: kits(R), stops: [], stop: null, shop: null, path: [], by: {}, kills: 0 };
@@ -73,10 +73,10 @@ function ware(run, R, k) {
   const m = mod(k, Math.min(topOf(k), 1 + MADE[run.hop] + (run.hop > 2 && R() < 0.5 ? 1 : 0))), pick = (l) => l[Math.floor(R() * l.length)];
   if (m.lv >= forkOf(k) && BRANCH[k]) m.to = pick(BRANCH[k]); if (TYPE[k] === 'arm' && R() < LUCK[run.hop]) m.trait = pick(traitsOf(k)); return m;
 }
-// the shelf: one of the type promised on the map, always an arm or an element, then other types first and never three of one
+// the shelf: one of the type promised on the map, always an arm or a gun, then other types first and never three of one
 function stock(run) {
   const R = dice(run, 10 + run.shop.n), l = mix(R, rest(run)), out = [], n = (t) => out.filter((q) => TYPE[q] === t).length, put = (k) => { if (k && out.length < SHELF && !out.includes(k)) out.push(k); }, want = run.path[run.path.length - 1]?.sells;
-  put(l.find((k) => TYPE[k] === want)); if (!n('arm') && !n('way')) put(l.find((k) => TYPE[k] === 'arm' || TYPE[k] === 'way'));
+  put(l.find((k) => TYPE[k] === want)); if (!n('arm') && !n('gun')) put(l.find((k) => TYPE[k] === 'arm' || TYPE[k] === 'gun'));
   for (const most of [1, 2, 9]) for (const k of l) if (n(TYPE[k]) < most) put(k); run.shop.goods = out.map((k) => ware(run, R, k));
 }
 const base = (m) => (topOf(m.k) < 2 ? 10 : COST[TYPE[m.k]]) + (m.trait ? FIND : 0), grown = (m) => (m.lv - 1 + (m.gold ? 1 : 0)) * STEP;
@@ -119,19 +119,26 @@ const WAS = { 'rocket.split': 'blow.split', 'rocket.nuke': 'blow.wide', 'rocket.
 // before 0.25 there were cards in battle and modules between battles: such a flight goes on with the ship they make. What has found no place comes back as scrap
 function renew(r) {
   let cards = (r.cards || []).map((c) => WAS[c] || `${c}`), mods = (r.mods || []).map((k) => (k === 'refill' ? 'keg' : k)); if (!cards.some((c) => c.startsWith('arm.'))) cards = ['arm.rocket', ...cards];
-  cards = [...(r.bays || []).filter(Boolean).map((k) => `side.${k}`), ...cards]; r.ship = shipOf(cards, mods); r.scrap += 5 * mods.filter((k) => !owned(r, k) && !KEYS.some((n) => r.ship[n]?.trait === k)).length + (r.spare ? 20 : 0);
+  cards = [...(r.bays || []).filter(Boolean).map((k) => `side.${k}`), ...cards]; r.ship = shipOf(cards, mods); r.scrap += 5 * mods.filter((k) => !owned(r, k) && !KEYS.some((n) => r.ship[n]?.trait === k)).length + (r.spare ? 20 : 0) + (n => (n ? 8 + 6 * n : 0))(cards.filter((c) => c.startsWith('way.')).length);
   r.v = 3; r.points = 0; r.kits = []; r.been = (r.been || []).filter((k) => SIDES.includes(k)); r.fix = Number.isFinite(r.fix) ? r.fix : REPAIR; r.pool = pool(rng(r.seed * 57 + 11)); for (const k of ['cards', 'mods', 'bays', 'spare', 'slots']) delete r[k];
   for (const s of [...r.stops, ...(r.stop ? [r.stop] : []), ...r.path]) { if (s.gift !== 'fix') s.gift = null; if (s.sells === 'blow') s.sells = 'arm'; } if (r.at === 'dock' && r.shop) open(r);
 }
-// a pylon grown before 0.25.1 went straight on and has taken no branch: on the ship its pluses come back to be placed anew, a ware takes one by itself
+// a helper grown before 0.26 (a pylon before 0.25.1) went straight on and has taken no branch: on the ship its pluses come back to be placed anew, a ware takes one by itself
 function unforked(r) {
   const old = (m) => m && BRANCH[m.k] && m.lv >= forkOf(m.k) && !m.to && TYPE[m.k] === 'side';
   for (const n of KEYS) { const m = r.ship?.[n]; if (old(m)) { r.points += m.lv - 1; m.lv = 1; if (r.shop?.added) r.shop.added = r.shop.added.filter((k) => k !== n); } } for (const m of r.shop?.goods || []) if (old(m)) m.to = BRANCH[m.k][0];
 }
+// a flight of 0.25: its element comes back as scrap, its gun is the machine gun with the branch nearest to what it was, and what lay ahead knows of no elements
+function unwayed(r) {
+  const old = (m) => m && modern(m) !== m; if (![...(r.pool || [])].some((k) => GONE.includes(k)) && !(r.ship && 'way' in r.ship)) return;
+  if (r.ship) { for (const n of ['way', ...BAG]) { const m = r.ship[n]; if (m && GONE.includes(m.k)) { r.scrap += 14 + 6 * (m.lv - 1 + (m.gold ? 1 : 0)); r.ship[n] = null; } } delete r.ship.way; for (const n of ['gun', ...BAG]) if (old(r.ship[n])) r.ship[n] = modern(r.ship[n]); }
+  const R = rng(r.seed * 57 + 11); r.pool = pool(R); if (r.at === 'kit') r.kits = kits(R); for (const s of [...(r.stops || []), ...(r.stop ? [r.stop] : []), ...(r.path || [])]) if (s.sells === 'way') s.sells = 'side';
+  if (r.shop) { r.shop.goods = r.shop.goods.map(modern).filter((m, i, l) => m && l.findIndex((q) => q?.k === m.k) === i); r.shop.added = r.shop.added.filter((n) => n !== 'way'); }
+}
 // a saved flight that can be flown on; anything else is as good as none
 export function whole(r) {
   const num = (v) => Number.isFinite(v), ware = (m) => !!m && sound({ ...bare(), arm: mod('rocket'), [TYPE[m.k] === 'arm' ? 'arm' : nestsOf(TYPE[m.k])[0]]: m }); try {
-    if (r?.v === 1 || r?.v === 2) renew(r); if (r?.v === 3) unforked(r);
+    if (r?.v === 1 || r?.v === 2) renew(r); if (r?.v === 3) { unwayed(r); unforked(r); }
     if (!r || r.v !== 3 || !['kit', 'map', 'fight', 'dock'].includes(r.at) || ![r.seed, r.grade, r.hop, r.hull, r.scrap, r.kills, r.fix, r.points].every(num) || r.hop < 0 || r.points < 0 || ![undefined, HOPS, HOPS + MORE].includes(r.len) || r.hop >= lenOf(r) || r.hull <= 0 || !KINGS.includes(r.king)) return null;
     if (r.at === 'kit' ? !(r.kits.length === KITS && r.kits.every((k) => sound({ ...bare(), ...k }))) : !sound(r.ship)) return null;
     if (!Array.isArray(r.been) || !Array.isArray(r.pool) || !r.pool.every((m) => TYPE[m]) || !Array.isArray(r.path) || !r.by || typeof r.by !== 'object' || !r.stops.length || ![...r.stops, ...(r.stop ? [r.stop] : [])].every((s) => (s.kind === 'rush' ? s.arena === 'space' : ARENAS.includes(s.arena)) && (s.sells === undefined || TYPES.includes(s.sells)) && (s.kind === undefined || KINDS.includes(s.kind)) && (s.lead === undefined || Object.values(LEADS).includes(s.lead) && !s.kind) && (s.threat === 'boss' || THREATS.flat().includes(s.threat)))) return null;
