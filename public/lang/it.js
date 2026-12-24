@@ -207,7 +207,7 @@ export default {
   "mod.pull": "Testata calamita",
   "mod.pull.d": "Il tuo colpo prima attira il gruppo",
   "mod.edge": "Sul filo",
-  "mod.edge.d": "Scafo sotto 30: tutti i danni ×2",
+  "mod.edge.d": "Scafo sotto 20: tutti i danni ×2",
   "mod.flood": "Niente ponti",
   "mod.flood.d": "Senza ponti: tutti guadano il fiume. Dove non c’è, arrivano bagnati",
   "mod.greed": "Avidità",

@@ -207,7 +207,7 @@ export default {
   "mod.pull": "Głowica ssąca",
   "mod.pull.d": "Twój cios najpierw ściąga tłum",
   "mod.edge": "Na krawędzi",
-  "mod.edge.d": "Kadłub poniżej 30: obrażenia ×2",
+  "mod.edge.d": "Kadłub poniżej 20: obrażenia ×2",
   "mod.flood": "Bez mostów",
   "mod.flood.d": "Mostów brak: wszyscy brną przez rzekę. Gdzie rzeki nie ma, przychodzą mokrzy",
   "mod.greed": "Chciwość",

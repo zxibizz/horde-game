@@ -207,7 +207,7 @@ export default {
   "mod.pull": "Zuigkop",
   "mod.pull.d": "Je klap trekt eerst iedereen bijeen",
   "mod.edge": "Op het randje",
-  "mod.edge.d": "Romp onder 30: alle schade ×2",
+  "mod.edge.d": "Romp onder 20: alle schade ×2",
   "mod.flood": "Geen bruggen",
   "mod.flood.d": "De bruggen zijn weg: iedereen moet door de rivier. Zonder rivier komen ze nat aan",
   "mod.greed": "Hebzucht",

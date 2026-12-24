@@ -213,7 +213,7 @@ test('a flier shot down falls into the crowd and blows up there', () => {
 });
 
 test('hull lost sets the angry plating off; a mirror sends the first shots back', () => {
-  const far = { hop: 1, threat: 'runner', danger: 1, kind: 'ring' }, all = (mods) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.ice', 'side.turret'], mods, stop: far }), seen = []; for (let i = 0; i < 30 * 60 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.guard = 0; if (S.wall < 60) S.wall = 100; S.step(); seen.push(...S.ev.splice(0).map((e) => e.type)); } return (t) => seen.filter((v) => v === t).length; };
+  const far = { hop: 1, threat: 'runner', danger: 1, kind: 'ring' }, all = (mods) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.ice', 'side.turret'], mods, stop: far }), seen = []; for (let i = 0; i < 30 * 150 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.close(); S.guard = 0; if (S.wall < 60) S.wall = 100; S.step(); seen.push(...S.ev.splice(0).map((e) => e.type)); } return (t) => seen.filter((v) => v === t).length; };
   const plain = all([]), plate = all(['plate']), mirror = all(['mirror']); assert.equal(plain('plating') + plain('back'), 0); assert.ok(plate('plating') >= 1); assert.equal(mirror('back'), TUNE.mirror);
 });
 
