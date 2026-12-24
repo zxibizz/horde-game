@@ -151,7 +151,6 @@ export const ART = {
   'field.keg'(g, n) { if (n > 2) flash(g, 0, -4, 46); for (const [x, y] of n > 1 ? [[-26, 36], [26, 36], [0, 22]] : [[0, 34]]) at(g, x, y, keg, n > 1 ? 1.3 : 1.9); },
   'field.mine'(g, n) { flat(g, E(0, 28, 46, 13), 'rgba(80,60,40,.3)'); for (const [x, y] of [[-27, 4], [27, 6], [0, 24]]) at(g, x, y, (q) => mine(q, n > 2), 1.15); },
   'wall.armor'(g) { at(g, 0, 0, shield, 2.2); for (const [x, y] of [[-20, -20], [20, -20], [0, 28]]) both(g, E(x, y, 3.6), G2, K, 1.8); },
-  'pylon.fan'(g) { for (const a of [-0.75, 0, 0.75]) turn(g, 0, 26, a, () => { line(g, 'M0 0 V-64', '#0f9fb2', 13); line(g, 'M0 0 V-64', '#9ff3ff', 8); line(g, 'M0 0 V-64', '#fff', 3); }); own('pylon', 0)(g); },
   'turret.shell'(g) { flash(g, -30, -26, 17); flash(g, 32, -14, 14); own('turret', 0)(g); }, 'coil.ball'(g) { for (const a of [0, 1.25, 2.5, 3.8, 5]) line(g, `M${cos(a) * 24} ${sin(a) * 24} l${cos(a + 0.5) * 11} ${sin(a + 0.5) * 11} l${cos(a - 0.4) * 11} ${sin(a - 0.4) * 11}`, V, 4); both(g, E(0, 0, 25), '#fff08a', K, 3); at(g, 0, 0, (q) => bolt(q), 0.95); },
   'oil.acid'(g) { both(g, wob(0, 24, 40, 11, 0.12, 2, 0.42), GR, K, 2.6); at(g, 8, -4, shield, 1.5, 0.16); both(g, wob(-14, 4, 15, 8, 0.14, 1), GR, K, 2.4); for (const [x, y] of [[-32, -4], [-26, -22], [30, 26]]) both(g, E(x, y, 4.6), '#d8ff9a', K, 1.8, 0); },
   'frost.hail'(g, n) { for (const [x, y] of [[-32, -16], [0, -24], [32, -14], [-17, 12], [17, 14], [0, 34]].slice(0, 3 + n)) { line(g, `M${x + 9} ${y - 24} L${x + 3} ${y - 8}`, '#a9defb', 4); at(g, x, y, ice, 1, PI + 0.35); } },

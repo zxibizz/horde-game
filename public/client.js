@@ -16,7 +16,7 @@ import { addIcons } from './kit/icons.js';
 import { $, on, langSheet, settingsSheet, anySheetOpen, closeTopSheet, versionLabel } from './kit/ui.js';
 import { perfStrip } from './kit/perf.js';
 import { makeBattle, PLAYERS, DT, W, GRADES, KIND, KINDS, HAUL, fits } from './battle.js';
-import { SIDES, ARMS, shipOf, goldOf } from './ship.js';
+import { SIDES, ARMS, shipOf, goldOf, forkOf } from './ship.js';
 import { newRun, choose, depart, battleOf, finish, whole, lenOf, further, beaten, onward, HOPS, ARENAS, KINGS } from './run.js';
 import { el, svg, titleOf, strip, kit, map, dock, yard, yardOf, unfold, track } from './flight.js';
 import { V0, fit, field, screenAt, scene, tell, draw, mini, face, modArt, kingArt, kindArt, nutArt } from './view.js';
@@ -126,7 +126,7 @@ function ship(where) {
 }
 function shut() {
   if (mode !== 'ship' || performance.now() - openedAt < 380) return; tick(); if (from === 'dock') { toDock(true); return; } if (from === 'map') { toMap(); return; }
-  if (from === 'pause') tele.pause(false); mode = 'play'; const l = S.added.map((n) => S.ship[n]); S.close(); for (const e of S.ev.splice(0)) { tell(e); hear(e); } const m = l.find((q) => q.gold) || l.find((q) => q.to && q.lv === 3); if (m) S.cry = { s: `${m.gold ? t(`c.gold.${goldOf(m)}`) : titleOf(m)}!`, gold: !!m.gold, t: 0 }; show(null); lastT = undefined;
+  if (from === 'pause') tele.pause(false); mode = 'play'; const l = S.added.map((n) => S.ship[n]); S.close(); for (const e of S.ev.splice(0)) { tell(e); hear(e); } const m = l.find((q) => q.gold) || l.find((q) => q.to && q.lv === forkOf(q.k)); if (m) S.cry = { s: `${m.gold ? t(`c.gold.${goldOf(m)}`) : titleOf(m)}!`, gold: !!m.gold, t: 0 }; show(null); lastT = undefined;
 }
 on('btnShip', shut);
 

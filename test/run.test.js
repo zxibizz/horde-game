@@ -136,3 +136,8 @@ test('whole flights with bots come to an end, and sense goes further than chance
 test('everything on the way has its words', () => {
   for (const k of TYPES) assert.ok(en[`type.${k}`] && en[`type.${k}.d`], k); for (const k of KINGS) assert.ok(en[`king.${k}`] && en[`king.${k}.d`], k); for (const k of ARENAS) assert.ok(en[`arena.${k}`] && en[`arena.${k}.d`], k); assert.ok(en['arena.space']); for (const k of KINDS) assert.ok(en[`kind.${k}`] && en[`kind.${k}.d`] && en[`hint.${k}`], k); for (const k of Object.values(LEADS)) assert.ok(en[`foe.${k}`] && en[`foe.${k}.d`] && en[`hint.${k}`], k); for (const k of [...threats(9), 'boss']) assert.ok(en[`foe.${k}`], k);
 });
+
+test('a pylon saved before it had branches gives its pluses back', () => {
+  const r = newRun(5); choose(r, 0); r.ship.side0 = mod('pylon', 3); r.ship.bag0 = mod('pylon', 2); const n = r.points, w = whole(JSON.parse(JSON.stringify(r))); assert.ok(w); assert.deepEqual([w.ship.side0, w.ship.bag0, w.points], [mod('pylon'), mod('pylon'), n + 3]); assert.deepEqual(whole(JSON.parse(JSON.stringify(w))), w);
+  r.at = 'dock'; r.shop = { ...w.shop, goods: [], roll: 2, n: 0, plus: 0, added: ['side0'] }; const d = whole(JSON.parse(JSON.stringify(r))); assert.ok(d); assert.deepEqual(d.shop.added, [], 'nothing left there to take back');
+});

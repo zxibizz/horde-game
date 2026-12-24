@@ -2,7 +2,7 @@
 // too. They read the flight (run.js) and call back; the battle, saving and what follows are the page's (client.js).
 import { t } from './kit/i18n.js';
 import { $ } from './kit/ui.js';
-import { TYPE, NESTS, BAG, KEYS, EMPTY, FORK, BRANCH, typeOf, topOf, next, goldOf, GOLD, suits, wordsOf, nameOf, branchOf } from './ship.js';
+import { TYPE, NESTS, BAG, KEYS, EMPTY, forkOf, BRANCH, typeOf, topOf, next, goldOf, GOLD, suits, wordsOf, nameOf, branchOf } from './ship.js';
 import { paid, FIX, lenOf, markOf, MEND, choose, price, worth, places, buy, sell, sellable, movable, move, plusAt, minusAt, plusCost, canPlus, greedy, mendable, fix, restock, leave, depart } from './run.js';
 import { mini, face, modArt, nestArt, kingArt, nutArt, skullArt, planetArt, arenaArt, kindArt } from './view.js';
 import { tick, deal } from './sounds.js';
@@ -13,7 +13,7 @@ export const ROME = ['', 'I', 'II', 'III', 'IV', 'V'];
 // a module in words: its name with the branch taken, and what its level gives (two of a kind: the second only makes the first stronger)
 export const titleOf = (m) => t(nameOf(m.k)) + (m.gold ? ` · ${t(`c.gold.${goldOf(m)}`)}` : m.to ? ` · ${t(branchOf(m.k, m.to))}` : '');
 const told = (m, nest, ship, lv = m.lv, to = m.to) => (nest === 'arm2' && lv < 2 && ship?.arm?.k === m.k ? ['c.mix.pure.1'] : wordsOf(m, nest, lv, to)).map((w) => t(w)).join('. ');
-const typeWord = (nest) => t(nest === 'arm2' ? 'who.mix' : `type.${typeOf(nest)}`), pips = (m) => el('span', 'lvs', ...Array.from({ length: topOf(m.k) }, (_, j) => el('i', `${j < m.lv ? 'on' : ''}${j + 1 === FORK && topOf(m.k) > 3 || TYPE[m.k] === 'way' && j + 1 === FORK ? ' y' : ''}`)), m.gold ? svg('crown') : null);
+const typeWord = (nest) => t(nest === 'arm2' ? 'who.mix' : `type.${typeOf(nest)}`), pips = (m) => el('span', 'lvs', ...Array.from({ length: topOf(m.k) }, (_, j) => el('i', `${j < m.lv ? 'on' : ''}${BRANCH[m.k] && j + 1 === forkOf(m.k) ? ' y' : ''}`)), m.gold ? svg('crown') : null);
 // all that stands on a ship, in small: for the map, the pause and the end
 export const strip = (ship, s = 36) => NESTS.filter((n) => ship[n]).map((n) => { const m = ship[n], e = el('span', `got ${m.k}${m.gold ? ' gold' : ''}`, modArt(m.k, s), topOf(m.k) > 1 ? el('i', '', ROME[m.lv]) : null); e.title = titleOf(m); return e; });
 const coins = (n, s = 20) => el('span', 'coins num', nutArt(s), String(n));
@@ -61,9 +61,9 @@ export function yard(o) {
     const plus = el('button', `pm up${cost ? ' paid' : ''}`, '+', cost ? coins(cost, 14) : null); plus.setAttribute('aria-label', `+ ${titleOf(m)}`); plus.disabled = !ready; plus.hidden = !q || !!q.need || bag || run?.at === 'map' && !n; plus.onclick = () => { if (q.fork) { wide = nest; tick(); yard(o); } else put(nest); };
     const row = el('li', `mod t-${TYPE[m.k]}${open ? ' open' : ''}${bag ? ' bag' : ''}`, body, minus, plus); if (!open) return row;
     // unfolded: every level it has, what is behind and what is ahead; at a fork the branches are buttons
-    const ahead = !m.to && BRANCH[m.k], more = el('div', 'more', ...Array.from({ length: topOf(m.k) }, (_, j) => j + 1).filter((lv) => !(ahead && lv > FORK)).map((lv) => (q?.fork && lv === FORK
-      ? el('div', 'fork', el('b', '', `III · ${t('ship.fork')}`), ...q.fork.map((to) => { const b = el('button', '', el('b', '', t(branchOf(m.k, to))), el('small', '', told(m, nest, ship, FORK, to))); b.disabled = !ready; b.onclick = () => put(nest, to); return b; }))
-      : el('p', lv < m.lv ? 'was' : lv === m.lv ? 'now' : '', topOf(m.k) > 1 ? el('i', '', ROME[lv]) : null, el('span', '', ahead && lv === FORK ? `${t('ship.fork')}: ${ahead.map((to) => t(branchOf(m.k, to))).join(' / ')}` : told(m, nest, ship, lv))))));
+    const ahead = !m.to && BRANCH[m.k], more = el('div', 'more', ...Array.from({ length: topOf(m.k) }, (_, j) => j + 1).filter((lv) => !(ahead && lv > forkOf(m.k))).map((lv) => (q?.fork && lv === forkOf(m.k)
+      ? el('div', 'fork', el('b', '', `${ROME[forkOf(m.k)]} · ${t('ship.fork')}`), ...q.fork.map((to) => { const b = el('button', '', el('b', '', t(branchOf(m.k, to))), el('small', '', told(m, nest, ship, forkOf(m.k), to))); b.disabled = !ready; b.onclick = () => put(nest, to); return b; }))
+      : el('p', lv < m.lv ? 'was' : lv === m.lv ? 'now' : '', topOf(m.k) > 1 ? el('i', '', ROME[lv]) : null, el('span', '', ahead && lv === forkOf(m.k) ? `${t('ship.fork')}: ${ahead.map((to) => t(branchOf(m.k, to))).join(' / ')}` : told(m, nest, ship, lv))))));
     if (m.trait) more.prepend(el('p', 'trait', svg('star'), el('span', '', el('b', '', `${t(`mod.${m.trait}`)}. `), t(`mod.${m.trait}.d`)))); if (dull) more.prepend(el('p', 'dull', el('span', '', t('ship.dull'))));
     const g = goldOf(m); if (g && nest !== 'arm2' && !bag) more.append(el('p', m.gold ? 'gold now' : 'gold', svg('crown'), el('span', '', el('b', '', `${t(`c.gold.${g}`)}. `), t(`c.gold.${g}.d`), m.gold ? null : el('span', 'with', '+', face(GOLD[g].side, 20, 23), ' II'))));
     if (run) {

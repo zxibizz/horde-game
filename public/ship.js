@@ -22,15 +22,15 @@ export const bare = () => Object.fromEntries(KEYS.map((n) => [n, null])), mod = 
 export const copy = (ship) => Object.fromEntries(KEYS.map((n) => [n, ship[n] ? { ...ship[n] } : null]));
 // How far each goes. An arm and a gun have five steps with a fork at the third, an element forks at its last, the rest go straight on; greed and flood are what they are
 const TOPS = { arm: 5, way: 3, gun: 5, side: 3, hull: 3, hold: 3 };
-export const FORK = 3, topOf = (k) => (k === 'greed' || k === 'flood' ? 1 : TOPS[TYPE[k]]);
+export const FORK = 3, topOf = (k) => (k === 'greed' || k === 'flood' ? 1 : TOPS[TYPE[k]]), forkOf = (k) => (TYPE[k] === 'side' ? 2 : FORK);   // a helper has but three steps, so he forks at the second
 // three branches for each arm and each gun; the second step of a gun is one more barrel or a quicker spin
 export const BRANCH = {
   gun: ['burst', 'wide', 'trail'], rocket: ['wide', 'split', 'again'], grav: ['hole', 'wide', 'again'], laser: ['cross', 'again', 'trail'], wave: ['ram', 'wide', 'trail'], saw: ['back', 'wide', 'again'], rail: ['shrap', 'again', 'trail'], swarm: ['flock', 'again', 'trail'],
-  auto: ['bounce', 'pierce', 'boom'], prism: ['bounce', 'spin', 'crit'], near: ['crit', 'pierce', 'spin'], sway: ['boom', 'twin', 'bounce'], flak: ['boom', 'twin', 'crit'], ...ENDS,
+  auto: ['bounce', 'pierce', 'boom'], prism: ['bounce', 'spin', 'crit'], near: ['crit', 'pierce', 'spin'], sway: ['boom', 'twin', 'bounce'], flak: ['boom', 'twin', 'crit'], pylon: ['burn', 'melt'], ...ENDS,
 };
 const second = (k) => (k === 'sway' || k === 'flak' ? 'spin' : 'twin');
 // what everybody at the sides can do besides: it comes with his level, KNACK says how much of it
-export const OWN = { pylon: 'fan', turret: 'shell', coil: 'ball', oil: 'acid', frost: 'hail', void: 'star' }, KNACK = [0, 0, 1, 3];
+export const OWN = { turret: 'shell', coil: 'ball', oil: 'acid', frost: 'hail', void: 'star' }, KNACK = [0, 0, 1, 3];
 // a summit: one more plus on a module that has gone all its way, with its own helper at II beside it; one on a ship, the bag counts too, and dark while that helper is away
 export const GOLD = { fire: { side: 'oil' }, ice: { side: 'frost' }, volt: { side: 'coil' }, orbit: { side: 'pylon' }, toss: { side: 'turret' }, anti: { side: 'void' }, gun: { side: 'turret' }, ray: { side: 'pylon' }, rain: { side: 'void' } };
 export const goldOf = (m) => (!m ? null : TYPE[m.k] === 'way' ? m.k : m.k === 'rocket' ? 'rain' : TYPE[m.k] === 'gun' && m.to ? (['pierce', 'crit'].includes(m.to) ? 'ray' : 'gun') : null);
@@ -42,7 +42,7 @@ export const PAIRS = [['fire', 'oil'], ['fire', 'pylon'], ['fire', 'void'], ['ic
 const kinds = (ship, type) => nestsOf(type).map((n) => ship[n]?.k).filter(Boolean), stage = (ship, p) => Math.max(0, ...nestsOf('side').map((n) => (ship[n]?.k === p ? ship[n].lv : 0)));
 // what the next plus on a module would be: { lv, fork: the branches to choose from } or { gold }; need: a summit within sight waits for its helper; null: nothing more to give
 export function next(ship, nest) {
-  const m = ship[nest]; if (!m || BAG.includes(nest)) return null; if (m.lv < topOf(m.k)) return { lv: m.lv + 1, fork: m.lv + 1 === FORK && BRANCH[m.k] || null };
+  const m = ship[nest]; if (!m || BAG.includes(nest)) return null; if (m.lv < topOf(m.k)) return { lv: m.lv + 1, fork: m.lv + 1 === forkOf(m.k) && BRANCH[m.k] || null };
   const id = goldOf(m); if (!id || m.gold || nest === 'arm2' || KEYS.some((n) => ship[n]?.gold)) return null; return { gold: id, need: stage(ship, GOLD[id].side) < 2 ? GOLD[id].side : null };
 }
 export const growing = (ship) => NESTS.filter((n) => { const q = next(ship, n); return q && !q.need; });
@@ -50,7 +50,7 @@ export function plus(ship, nest, to = null) {
   const q = next(ship, nest), m = ship[nest]; if (!q || q.need || q.fork && !q.fork.includes(to)) return false;
   if (q.gold) m.gold = true; else { m.lv++; if (q.fork) m.to = to; } return true;
 }
-export function minus(ship, nest) { const m = ship[nest]; if (!m || !m.gold && m.lv < 2) return false; if (m.gold) delete m.gold; else if (--m.lv < FORK) delete m.to; return true; }
+export function minus(ship, nest) { const m = ship[nest]; if (!m || !m.gold && m.lv < 2) return false; if (m.gold) delete m.gold; else if (--m.lv < forkOf(m.k)) delete m.to; return true; }
 export const fitsIn = (ship, k, nest) => BAG.includes(nest) || typeOf(nest) === TYPE[k];
 // what somebody would go well with among those on the ship; out: whose place he takes
 export function suits(ship, k, out = null) {
@@ -68,7 +68,7 @@ export function makeDeck(ship) {
     if (arm2) { T.second = arm2.lv; put(`${O.mix === 'pure' ? 'blow' : 'also'}.${arm2.to}`, arm2.lv - 2); if (O.mix === 'pure') T['hero.quick'] = 1; }
     if (way) { put(`way.${way.k}`, way.lv); if (way.to) T[`end.${way.to}`] = 1; }
     if (gun) { if (gun.lv > 1) put(`gun.${second(gun.k)}`, 1); put(`gun.${gun.to}`, gun.lv - 2); mods.add(gun.k); }
-    for (const m of [side0, side1]) if (m) { put(`side.${m.k}`, m.lv); put(`${m.k}.${OWN[m.k]}`, KNACK[m.lv]); }
+    for (const m of [side0, side1]) if (m) { put(`side.${m.k}`, m.lv); if (m.to) put(`${m.k}.${m.to}`, m.lv - 1); else if (OWN[m.k]) put(`${m.k}.${OWN[m.k]}`, KNACK[m.lv]); }
     if (hull) { put('wall.armor', hull.lv - 1); mods.add(hull.k); }
     if (hold) { if (hold.k === 'wing') put('drone.wing', hold.lv); else if (hold.k === 'mine') put('field.mine', hold.lv); else { mods.add(hold.k); if (hold.k === 'keg') put('field.keg', hold.lv - 1); } }
     for (const m of [arm, arm2]) if (m?.trait) mods.add(m.trait);
@@ -78,12 +78,12 @@ export function makeDeck(ship) {
 }
 // what a step of a module gives, as the names of its words (lang/): one line, or two for a helper who has learnt something besides
 export function wordsOf(m, nest = null, lv = m.lv, to = m.to) {
-  const { k } = m, t = TYPE[k]; if (t === 'side') return lv < 2 ? [`c.side.${k}.1`] : [`c.side.${k}.${lv}`, `c.${k}.${OWN[k]}.${lv < 3 ? 1 : 3}`];
+  const { k } = m, t = TYPE[k]; if (t === 'side') return lv < 2 ? [`c.side.${k}.1`] : BRANCH[k] ? [`c.${k}.${to}.${lv - 1}`] : [`c.side.${k}.${lv}`, `c.${k}.${OWN[k]}.${lv < 3 ? 1 : 3}`];
   if (t === 'way') return [lv > 2 ? `c.end.${to}.d` : `c.way.${k}.${lv}`]; if (t === 'arm') return [lv < 2 ? `c.${nest === 'arm2' ? 'mix' : 'arm'}.${k}.1` : lv < 3 ? (nest === 'arm2' ? 'ship.power' : 'c.hero.quick.1') : `c.blow.${to}.${lv - 2}`];
   if (t === 'gun') return [lv < 2 ? `mod.${k}.d` : lv < 3 ? `c.gun.${second(k)}.1` : `c.gun.${to}.${lv - 2}`]; if (t === 'hull') return [lv < 2 ? `mod.${k}.d` : `c.wall.armor.${lv - 1}`];
   return [k === 'wing' ? `c.drone.wing.${lv}` : k === 'mine' ? `c.field.mine.${lv}` : lv < 2 ? `mod.${k}.d` : `c.field.keg.${lv - 1}`];
 }
-export const nameOf = (k) => (['arm', 'way', 'side'].includes(TYPE[k]) ? `c.${TYPE[k]}.${k}` : k === 'wing' ? 'c.drone.wing' : k === 'mine' ? 'c.field.mine' : `mod.${k}`), branchOf = (k, to) => (TYPE[k] === 'way' ? `c.end.${to}` : `c.${TYPE[k] === 'arm' ? 'blow' : 'gun'}.${to}`);
+export const nameOf = (k) => (['arm', 'way', 'side'].includes(TYPE[k]) ? `c.${TYPE[k]}.${k}` : k === 'wing' ? 'c.drone.wing' : k === 'mine' ? 'c.field.mine' : `mod.${k}`), branchOf = (k, to) => (TYPE[k] === 'side' ? `c.${k}.${to}` : TYPE[k] === 'way' ? `c.end.${to}` : `c.${TYPE[k] === 'arm' ? 'blow' : 'gun'}.${to}`);
 // a ship out of a list of cards: flights saved before 0.25, the checks and the picture behind the title
 export function shipOf(cards, mods = []) {
   const n = (id) => cards.filter((c) => c === id).length, one = (of) => cards.find((c) => c.startsWith(`${of}.`))?.slice(of.length + 1) || null, S = bare();
@@ -92,9 +92,9 @@ export function shipOf(cards, mods = []) {
   if (mix && (mix === 'pure' || ARMS.includes(mix))) { S.arm2 = mod(mix === 'pure' ? arm : mix); if (trait[1]) S.arm2.trait = trait[1]; }
   if (WAYS.includes(way)) { const lv = Math.min(3, n(`way.${way}`) + (one('end') ? 1 : 0)), e = one('end'); S.way = mod(way, e ? 3 : lv, e || lv > 2 ? { to: ENDS[way].includes(e) ? e : ENDS[way][0] } : {}); }
   S.gun = grown(mods.find((k) => GUNS.includes(k)) || 'auto', 'gun', cards.some((c) => c.startsWith('gun.')));
-  [...new Set(cards.filter((c) => c.startsWith('side.')).map((c) => c.slice(5)).filter((k) => SIDES.includes(k)))].slice(0, 2).forEach((k, i) => { S[`side${i}`] = mod(k, Math.min(3, n(`side.${k}`) + n(`bay.${i}`))); });
+  [...new Set(cards.filter((c) => c.startsWith('side.')).map((c) => c.slice(5)).filter((k) => SIDES.includes(k)))].slice(0, 2).forEach((k, i) => { const lv = Math.min(3, n(`side.${k}`) + n(`bay.${i}`)); S[`side${i}`] = mod(k, lv, BRANCH[k] && lv >= forkOf(k) ? { to: BRANCH[k].find((p) => n(`${k}.${p}`)) || BRANCH[k][0] } : {}); });
   const hull = mods.find((k) => HULLS.includes(k)); if (hull) S.hull = mod(hull, 1 + Math.min(2, n('wall.armor'))); const hold = mods.find((k) => HOLDS.includes(k)); if (hold) S.hold = mod(hold, hold === 'keg' ? 1 + Math.min(2, n('field.keg')) : 1); else if (n('drone.wing')) S.hold = mod('wing', Math.min(3, n('drone.wing'))); else if (n('field.mine')) S.hold = mod('mine', Math.min(3, n('field.mine')));
   const gold = one('gold'); if (gold) for (const q of ['way', 'gun', 'arm']) if (goldOf(S[q]) === gold && S[q].lv === topOf(S[q].k)) S[q].gold = true; return S;
 }
 // a ship read from a save: is it one?
-export const sound = (ship) => !!ship && !!ship.arm && KEYS.every((n) => { const m = ship[n]; return m === null || !!m && TYPE[m.k] && fitsIn(ship, m.k, n) && Number.isInteger(m.lv) && m.lv > 0 && m.lv <= topOf(m.k) && (m.lv >= FORK && BRANCH[m.k] ? BRANCH[m.k].includes(m.to) : !m.to) && (!m.trait || TRAITS.includes(m.trait) && TYPE[m.k] === 'arm') && (!m.gold || !!goldOf(m) && m.lv === topOf(m.k)); });
+export const sound = (ship) => !!ship && !!ship.arm && KEYS.every((n) => { const m = ship[n]; return m === null || !!m && TYPE[m.k] && fitsIn(ship, m.k, n) && Number.isInteger(m.lv) && m.lv > 0 && m.lv <= topOf(m.k) && (m.lv >= forkOf(m.k) && BRANCH[m.k] ? BRANCH[m.k].includes(m.to) : !m.to) && (!m.trait || TRAITS.includes(m.trait) && TYPE[m.k] === 'arm') && (!m.gold || !!goldOf(m) && m.lv === topOf(m.k)); });

@@ -245,7 +245,7 @@ def main():
             """Every module there is, at every level and branch, is drawn in the ship and on the shelf; with any arm the battle goes on."""
             page = opened(390, 844, '/?lang=en&go=1&seed=5&hop=4&to=dock&scrap=900')
             page.wait_for_function("__horde.mode === 'dock'")
-            n = page.evaluate("""async () => { const m = await import('./ship.js'), r = __horde.run, bad = []; let n = 0; for (const [k, type] of Object.entries(m.TYPE)) for (let lv = 1; lv <= m.topOf(k); lv++) for (const to of lv >= m.FORK && m.BRANCH[k] || [null]) {
+            n = page.evaluate("""async () => { const m = await import('./ship.js'), r = __horde.run, bad = []; let n = 0; for (const [k, type] of Object.entries(m.TYPE)) for (let lv = 1; lv <= m.topOf(k); lv++) for (const to of lv >= m.forkOf(k) && m.BRANCH[k] || [null]) {
                 const w = { k, lv, ...(to ? { to } : {}), ...(type === 'arm' && lv > 2 ? { trait: m.traitsOf(k)[lv - 3] } : {}) }, nest = m.nestsOf(type)[lv % m.nestsOf(type).length]; n++;
                 r.at = 'dock'; r.ship[nest] = w; r.shop.goods = [w]; __horde.dock(true); document.querySelector('.ware .body').click(); if (!document.querySelector('.puts button')) bad.push(k + ' shelf'); __horde.ship('dock'); document.querySelectorAll('#shipRows .mod .body')[m.KEYS.filter((q) => r.ship[q]).indexOf(nest)].click();
                 for (const id of ['dockMods', 'shipRows']) if (/undefined|[a-z]\\.[a-z]/.test(document.getElementById(id).textContent)) bad.push(k + lv + ' words'); } return [n, bad]; }""")

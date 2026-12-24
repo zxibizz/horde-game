@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, PLAYERS, COME, KIND, KINDS, HEART, MID, GRADES, HAUL, TUNE } from '../public/battle.js';
-import { SIDES, WAYS, ENDS, ARMS, TYPE, TYPES, KINDS_OF, NESTS, FORK, BRANCH, GOLD, TRAITS, topOf, bare, mod as part, next, growing, plus, minus, makeDeck, shipOf, sound, wordsOf, nameOf, branchOf, goldOf } from '../public/ship.js';
+import { SIDES, WAYS, ENDS, ARMS, TYPE, TYPES, KINDS_OF, NESTS, forkOf, BRANCH, GOLD, TRAITS, topOf, bare, mod as part, next, growing, plus, minus, makeDeck, shipOf, sound, wordsOf, nameOf, branchOf, goldOf } from '../public/ship.js';
 import en from '../public/lang/en.js';
 
 const run = (S, who, till = 30 * 600) => { const seen = []; let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); seen.push(...S.ev.splice(0)); } return seen; };
@@ -39,7 +39,7 @@ test('a level gives a plus: the battle waits, the plus goes wherever the player 
 test('modules grow to their end and no further, a fork is taken once, and there is one summit on a ship', () => {
   for (let seed = 1; seed <= 60; seed++) {
     let r = seed; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, one = (l) => l[Math.floor(R() * l.length)], S = bare(); for (const n of NESTS) S[n] = part(one(KINDS_OF[n.replace(/\d$/, '')])); if (S.side1.k === S.side0.k) S.side1 = null; assert.ok(sound(S)); let i = 0;
-    for (; i < 60; i++) { const l = growing(S); if (!l.length) break; const n = one(l), q = next(S, n); if (q.fork) { assert.equal(q.lv, FORK); assert.equal(plus(S, n), false, 'which branch?'); assert.equal(plus(S, n, 'no.such'), false); } const was = JSON.stringify(S); assert.ok(plus(S, n, q.fork ? one(q.fork) : null)); assert.ok(minus(S, n)); assert.equal(JSON.stringify(S), was); plus(S, n, q.fork ? one(q.fork) : null); assert.ok(sound(S)); }
+    for (; i < 60; i++) { const l = growing(S); if (!l.length) break; const n = one(l), q = next(S, n); if (q.fork) { assert.equal(q.lv, forkOf(S[n].k)); assert.equal(plus(S, n), false, 'which branch?'); assert.equal(plus(S, n, 'no.such'), false); } const was = JSON.stringify(S); assert.ok(plus(S, n, q.fork ? one(q.fork) : null)); assert.ok(minus(S, n)); assert.equal(JSON.stringify(S), was); plus(S, n, q.fork ? one(q.fork) : null); assert.ok(sound(S)); }
     assert.ok(i < 60); for (const n of NESTS) if (S[n]) { assert.equal(S[n].lv, topOf(S[n].k)); assert.equal(!!S[n].to, !!BRANCH[S[n].k]); } const gold = NESTS.filter((n) => S[n]?.gold); assert.ok(gold.length <= 1); if (gold[0]) assert.ok([S.side0, S.side1].some((m) => m?.k === GOLD[goldOf(S[gold[0]])].side && m.lv >= 2));
   }
 });
@@ -67,7 +67,7 @@ test('every kind arrives in its own way, and nobody is hit before he is there', 
 
 test('every module and every level of it has its words', () => {
   const need = (k) => assert.ok(en[k], k), all = Object.keys(TYPE);
-  for (const k of all) { need(nameOf(k)); const tos = BRANCH[k] || [null]; for (const nest of TYPE[k] === 'arm' ? ['arm', 'arm2'] : [null]) for (let lv = 1; lv <= topOf(k); lv++) for (const to of lv >= FORK ? tos : [null]) wordsOf(part(k, lv, to ? { to } : {}), nest).forEach(need); for (const to of BRANCH[k] || []) need(branchOf(k, to)); }
+  for (const k of all) { need(nameOf(k)); const tos = BRANCH[k] || [null]; for (const nest of TYPE[k] === 'arm' ? ['arm', 'arm2'] : [null]) for (let lv = 1; lv <= topOf(k); lv++) for (const to of lv >= forkOf(k) ? tos : [null]) wordsOf(part(k, lv, to ? { to } : {}), nest).forEach(need); for (const to of BRANCH[k] || []) need(branchOf(k, to)); }
   for (const k of TRAITS) { need(`mod.${k}`); need(`mod.${k}.d`); } for (const k of Object.keys(GOLD)) { need(`c.gold.${k}`); need(`c.gold.${k}.d`); } for (const k of SIDES) need(`who.${k}`); need('c.mix.pure.1');
 });
 
@@ -224,4 +224,15 @@ test('kegs come from the sky by themselves and go off in the crowd', () => {
 test('a duel does not drag on: the ace weakens with time, and a short barrel is not silent before it', () => {
   const S = makeBattle({ seed: 5, cards: ['arm.rocket', 'way.ice', 'side.turret'], mods: ['near'], stop: { hop: 1, kind: 'duel', threat: 'runner', danger: 1 } }); for (let i = 0; i < 30 * 25; i++) { if (S.pause) S.close(); S.wall = 100; S.step(); S.ev.length = 0; }
   assert.ok(S.e.some((e) => e.k === 'ace') && S.stat.by.gun > 0); S.t = 200; S.wall = 100; S.step(); assert.ok(S.tired > 1.7);
+});
+
+test('a pylon has two branches: one beam runs through the crowd and lights everybody, the other holds the sturdiest and grows hotter', () => {
+  const make = (to, n = 2) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', ...Array(n).fill('side.pylon'), `pylon.${to}`], stop: { hop: 1, threat: 'runner', danger: 1 } }); for (let i = 0; i < 900 && S.e.filter((e) => !e.dead && !(e.come > 0)).length < 3; i++) { if (S.pause) S.close(); S.hero.cd = S.sides[0].cd = 1e9; S.wall = 100; S.step(); }
+    const l = S.e.filter((e) => !e.dead && !(e.come > 0)).slice(0, 3); for (const e of S.e) if (!l.includes(e)) e.dead = 1; l.forEach((e, i) => Object.assign(e, { k: 'goblin', x: 120 + i * 75, y: 270, hp: 1e6 * (i === 2 ? 2 : 1), max: 2e6, r: 14, burn: 0, ice: 0, oil: 0, wet: 0, chill: 0, dig: 0 })); S.props.length = S.zones.length = S.shots.length = 0; S.sides[0].cd = 0; return [S, l]; };
+  const go = (S, t) => { for (let i = 0; i < 30 * t && !S.over; i++) { if (S.pause) S.close(); S.hero.cd = 1e9; S.charge = 0; S.wall = 100; S.step(); } };
+  const [B, b] = make('burn'), was = b.map((e) => e.hp); const lit = new Set(); for (let i = 0; i < 14; i++) { go(B, 0.1); b.forEach((e) => e.burn > 0 && lit.add(e)); } assert.ok(b.every((e, i) => e.hp < was[i]), 'it has passed over all'); assert.equal(lit.size, 3, 'all have burnt'); assert.equal(B.zones.filter((z) => z.k === 'sweep').length, 0, 'and then it rests');
+  const [F] = make('burn', 3); let flare = 0; for (let i = 0; i < 30 * 8; i++) { if (F.pause) F.close(); F.hero.cd = 1e9; F.charge = 0; F.wall = 100; F.step(); flare += F.ev.splice(0).filter((e) => e.type === 'blast').length; } assert.ok(flare >= 2, 'on III its second pass finds them burning still: they flare up');
+  const [M, m] = make('melt'), top = m[2].hp, one = m[0].hp; go(M, 1); const first = top - m[2].hp; go(M, 3); const h2 = m[2].hp; go(M, 1); assert.ok(h2 - m[2].hp > first * 2, 'the longer, the hotter'); assert.equal(m[0].hp, one, 'nobody else is touched');
+  m[2].hp = 0; m[2].dead = 1; go(M, 0.3); assert.ok(M.sides[0].ray.heat < 0.2, 'a new one: from the beginning'); const [K, k] = make('melt', 3); go(K, 4); k[2].dead = 1; go(K, 0.3); assert.ok(K.sides[0].ray.heat > 0.9, 'on III the heat stays');
+  K.charge = 1; const next = k.find((e) => !e.dead && e !== K.sides[0].ray.e); K.tap(next.x, next.y); go(K, 0.8); assert.equal(K.sides[0].ray.e, next, 'a tap turns it');
 });

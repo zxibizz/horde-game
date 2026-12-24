@@ -16,8 +16,8 @@ const go = (S, t = 1) => { const l = []; for (let i = 0; i < 30 * t && !S.over; 
 const hit = (l) => l.map((e) => e.hp < e.max), has = (l, t) => l.some((e) => e.type === t);
 
 test('each arm reaches other enemies with the same tap', () => {
-  // one under the finger, one behind it in the same line from the ship, one beside it at the same height, one far from all
-  const foes = [[195, 250], [195, 420], [330, 250], [60, 480]], want = { gun: [true, true, false, false], laser: [true, false, true, false], rocket: [true, false, false, false], rail: [true, false, false, false], wave: [true, false, false, false], swarm: [true, false, true, false] };
+  // one under the finger, one behind it in the same line from the ship (the wave throws the first onto him), one beside it at the same height, one far from all
+  const foes = [[195, 250], [195, 420], [330, 250], [60, 480]], want = { gun: [true, true, false, false], laser: [true, false, true, false], rocket: [true, false, false, false], rail: [true, false, false, false], wave: [true, true, false, false], swarm: [true, false, true, false] };
   for (const k of Object.keys(want)) { const [S, l] = at([`arm.${k}`, 'way.ice'], foes); S.tap(195, 250); go(S, 0.7); assert.deepEqual(hit(l), want[k], k); assert.ok(S.charge < 1); }
   const [S, l] = at(['arm.grav', 'way.ice'], [[140, 250], [250, 250], [195, 300]]); S.tap(195, 250); const ev = go(S, 0.6); assert.ok(has(ev, 'pull') && has(ev, 'clash')); assert.ok(hit(l).every(Boolean)); assert.ok(l.every((e) => Math.hypot(e.x - 195, e.y - 250) < 45), 'in one heap');
 });
@@ -71,9 +71,11 @@ test('a flight saved in the times of the classes goes on with the rocket', () =>
   const r = { ...newRun(5), v: 1, at: 'map' }; for (const k of ['ship', 'kits', 'pool', 'points']) delete r[k]; assert.equal(armOf(r), null); r.cards = ['be.tech', 'way.fire', 'gun.twin', 'post.more', 'rocket.split']; const w = whole(JSON.parse(JSON.stringify(r))); assert.equal(armOf(w), 'rocket'); assert.deepEqual(w.ship.arm, { k: 'rocket', lv: 3, to: 'split' }); assert.equal(w.ship.way.k, 'fire'); assert.equal(w.ship.gun.k, 'auto'); depart(w, 0); assert.equal(makeBattle(battleOf(w)).arm, 'rocket');
 });
 
-test('a wave throws the harder, the nearer it ends, and those thrown strike the ones behind', () => {
+test('a wave by the ship strikes both sides hard, a far one is a narrow lane, and those thrown strike the ones behind', () => {
+  const foes = [[60, 90], [195, 170], [330, 90], [195, 520]], near = at(['arm.wave', 'way.ice'], foes), far = at(['arm.wave', 'way.ice'], foes); near[0].tap(195, 120); go(near[0], 0.5); assert.deepEqual(hit(near[1]), [true, true, true, false]);
+  far[0].tap(195, 540); go(far[0], 0.5); assert.deepEqual(hit(far[1]), [false, true, false, true]); const cut = (l) => l[1].max - l[1].hp; assert.ok(cut(near[1]) > cut(far[1]) * 2.5);
   const back = (y) => { const [S, l] = at(['arm.wave', 'way.ice'], [[195, 150]]); S.tap(195, y); assert.ok(has(go(S, 0.5), 'gust')); return l[0].y - 150; }; assert.ok(back(160) > back(480) * 1.3);
-  const [S, l] = at(['arm.wave', 'way.ice'], [[195, 150], [195, 220]]); S.tap(195, 160); assert.ok(has(go(S, 0.6), 'bump')); assert.ok(l[1].hp < l[1].max, 'the one behind was out of its reach');
+  const [S, l] = at(['arm.wave', 'way.ice'], [[195, 150], [195, 325]]); S.tap(195, 160); assert.ok(has(go(S, 0.6), 'bump')); assert.ok(l[1].hp < l[1].max, 'the one behind was out of its reach');
 });
 
 test('the saw goes from one to the next and stops where nobody is near; the ram, the shards and the swarm grow by their own lines', () => {
