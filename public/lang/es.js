@@ -207,7 +207,7 @@ export default {
   "mod.pull": "Ojiva imán",
   "mod.pull.d": "Tu golpe primero atrae al grupo",
   "mod.edge": "Al límite",
-  "mod.edge.d": "Casco por debajo de 30: todo el daño ×3",
+  "mod.edge.d": "Casco por debajo de 30: todo el daño ×2",
   "mod.flood": "Sin puentes",
   "mod.flood.d": "No hay puentes: todos cruzan por el río. Si no hay río, llegan mojados",
   "mod.greed": "Codicia",

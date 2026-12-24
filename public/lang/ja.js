@@ -207,7 +207,7 @@ export default {
   "mod.pull": "吸引弾頭",
   "mod.pull.d": "一撃がまず敵を集める",
   "mod.edge": "崖っぷち",
-  "mod.edge.d": "船体30未満で全ダメージ×3",
+  "mod.edge.d": "船体30未満で全ダメージ×2",
   "mod.flood": "橋なし",
   "mod.flood.d": "橋が消え、敵は皆川を渡る。川がなければ濡れて来る",
   "mod.greed": "強欲",

@@ -208,7 +208,7 @@ export default {
   "mod.pull": "Pulling warhead",
   "mod.pull.d": "Your strike first pulls the crowd in",
   "mod.edge": "On the edge",
-  "mod.edge.d": "Hull below 30: all damage ×3",
+  "mod.edge.d": "Hull below 30: all damage ×2",
   "mod.flood": "No bridges",
   "mod.flood.d": "No bridges: all wade the river. Where there is none, they come wet",
   "mod.greed": "Greed",

@@ -207,7 +207,7 @@ export default {
   "mod.pull": "Ogiva ímã",
   "mod.pull.d": "Seu golpe primeiro puxa o bando",
   "mod.edge": "No limite",
-  "mod.edge.d": "Casco abaixo de 30: todo dano ×3",
+  "mod.edge.d": "Casco abaixo de 30: todo dano ×2",
   "mod.flood": "Sem pontes",
   "mod.flood.d": "Sem pontes: todos passam pelo rio. Onde não há rio, chegam molhados",
   "mod.greed": "Ganância",

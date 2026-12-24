@@ -207,7 +207,7 @@ export default {
   "mod.pull": "Ogive aimantée",
   "mod.pull.d": "Ta frappe attire d'abord la foule",
   "mod.edge": "Au bord du gouffre",
-  "mod.edge.d": "Coque sous 30 : tous les dégâts ×3",
+  "mod.edge.d": "Coque sous 30 : tous les dégâts ×2",
   "mod.flood": "Sans ponts",
   "mod.flood.d": "Plus de ponts : tous passent par la rivière. Sans rivière, ils arrivent mouillés",
   "mod.greed": "Avidité",

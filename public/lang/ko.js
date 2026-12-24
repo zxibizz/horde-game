@@ -207,7 +207,7 @@ export default {
   "mod.pull": "끌어당기는 탄두",
   "mod.pull.d": "일격이 먼저 적을 끌어모은다",
   "mod.edge": "벼랑 끝",
-  "mod.edge.d": "선체 30 미만: 모든 피해 ×3",
+  "mod.edge.d": "선체 30 미만: 모든 피해 ×2",
   "mod.flood": "다리 없음",
   "mod.flood.d": "다리가 없어 모두 강을 건넌다. 강이 없으면 젖은 채로 온다",
   "mod.greed": "탐욕",

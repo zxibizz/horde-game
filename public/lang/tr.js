@@ -207,7 +207,7 @@ export default {
   "mod.pull": "Çeken başlık",
   "mod.pull.d": "Vuruşun önce kalabalığı çeker",
   "mod.edge": "Uçurumun kenarı",
-  "mod.edge.d": "Gövde 30'un altında: tüm hasar ×3",
+  "mod.edge.d": "Gövde 30'un altında: tüm hasar ×2",
   "mod.flood": "Köprü yok",
   "mod.flood.d": "Köprüler yok: herkes nehirden geçer. Nehir yoksa ıslak gelirler",
   "mod.greed": "Açgözlülük",

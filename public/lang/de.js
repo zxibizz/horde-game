@@ -207,7 +207,7 @@ export default {
   "mod.pull": "Sogkopf",
   "mod.pull.d": "Dein Schlag zieht erst alle zusammen",
   "mod.edge": "Am Abgrund",
-  "mod.edge.d": "Rumpf unter 30: aller Schaden ×3",
+  "mod.edge.d": "Rumpf unter 30: aller Schaden ×2",
   "mod.flood": "Keine Brücken",
   "mod.flood.d": "Keine Brücken: alle müssen durch den Fluss. Ohne Fluss kommen sie nass",
   "mod.greed": "Gier",

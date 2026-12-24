@@ -207,7 +207,7 @@ export default {
   "mod.pull": "引力弹头",
   "mod.pull.d": "你的一击先吸拢敌群",
   "mod.edge": "绝境",
-  "mod.edge.d": "船体低于30：伤害×3",
+  "mod.edge.d": "船体低于30：伤害×2",
   "mod.flood": "无桥",
   "mod.flood.d": "桥没了：敌人都得涉河。没有河时，来的敌人是湿的",
   "mod.greed": "贪婪",
