@@ -87,6 +87,9 @@ test('the saw goes from one to the next and stops where nobody is near; the ram,
   const [A, a] = at(['arm.saw', 'way.ice', 'blow.back'], [[195, 250]]); A.tap(195, 250); const discs = go(A, 1).filter((e) => e.type === 'disc'); assert.equal(discs.length, 2); assert.ok(discs.every((e) => e.pts.length > 1), 'a way back even with one left'); assert.ok(a[0].hp < a[0].max);
   const [B, b] = at(['arm.rail', 'way.ice'], [[195, 250]], { mods: ['echo'] }); B.tap(195, 250); go(B, 0.6); const one = b[0].hp; Object.assign(b[0], { x: 90, y: 330 }); go(B, 1); assert.ok(b[0].hp < one, 'the echo finds the one it was aimed at');
   const all = (own) => { const [Q, q] = at(['arm.swarm', 'way.ice', ...own], line); Q.tap(195, 300); go(Q, 1.2); return q.reduce((a, e) => a + e.max - e.hp, 0); }; assert.ok(all(full('swarm')) > all([]), 'flock');
+  // the rockets nobody else needs are never lost: under the finger, and with nobody there into the strongest of those reached
+  const each = (x, y) => { const [Q, q] = at(['arm.swarm', 'way.ice'], [[150, 250], [240, 250]]); q[1].hp = 2e6; q[1].max = 2e6; Q.tap(x, y); go(Q, 1.2); return q.map((e) => e.max - e.hp); };
+  const [on, by] = each(150, 250), [l1, l2] = each(195, 250); assert.ok(on > by * 5, 'under the finger'); assert.ok(l2 > l1 * 5, 'nobody under it');
 });
 
 test('the gun strikes not once but with a squall: the hero holds the lane, and whoever steps into it is hit too', () => {
