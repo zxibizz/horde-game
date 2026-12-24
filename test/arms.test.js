@@ -37,13 +37,13 @@ test('the same arm alone hits harder than with a second one', () => {
   const pain = (m) => { const [S, l] = at(['arm.gun', 'way.ice', `mix.${m}`], [[195, 250]]); S.tap(195, 250); go(S, 0.15); return l[0].max - l[0].hp; }; assert.ok(pain('pure') > pain('rocket') * 1.6);
 });
 
-test('a deck: the arm first, the second one with the third battle, both for nothing; only its own cards after that', () => {
+test('a deck: the arm, the way and the first helper come for nothing, the second arm with the third battle; only its own cards after that', () => {
   for (const c of ARMS) for (let seed = 1; seed < 20; seed++) {
-    let r = seed; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, d = makeDeck(R, SECOND); assert.deepEqual(d.deal().map((o) => o.id), ARMS.map((p) => `arm.${p}`)); assert.ok(d.take(`arm.${c}`)); assert.ok(d.due()); const l = d.deal().map((o) => o.p); assert.equal(l.length, 4); assert.ok(!l.includes(c) && l.includes('pure') && !l.some((m) => EMPTY[c]?.includes(m))); assert.equal(d.take(`mix.${c}`), false); assert.ok(d.take(`mix.${l[seed % 4]}`)); assert.equal(d.due(), false);
-    for (let i = 0; i < 40 && d.left(); i++) { const o = d.deal(); if (!o.length) break; for (const q of o) assert.ok(!q.who || q.who.includes(c), `${c}: ${q.id}`); d.take(o[Math.floor(R() * o.length)].id); }
+    let r = seed; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, d = makeDeck(R, SECOND); assert.deepEqual(d.deal().map((o) => o.id), ARMS.map((p) => `arm.${p}`)); assert.ok(d.take(`arm.${c}`)); assert.equal(d.due(), 'way'); assert.ok(d.take(d.deal()[seed % 3].id)); assert.equal(d.due(), 'mix'); const l = d.deal().map((o) => o.p); assert.equal(l.length, 4); assert.ok(!l.includes(c) && l.includes('pure') && !l.some((m) => EMPTY[c]?.includes(m))); assert.equal(d.take(`mix.${c}`), false); assert.ok(d.take(`mix.${l[seed % 4]}`)); assert.equal(d.due(), 'side'); const h = d.deal(); assert.equal(h.length, 3); assert.ok(h.every((o) => o.of === 'side') && h.some((o) => o.fits.includes(d.way)), 'one of them goes with the way'); assert.ok(d.take(h[seed % 3].id)); assert.equal(d.due(), null);
+    for (let i = 0; i < 40 && d.left(); i++) { const o = d.deal(); if (!o.length) break; for (const q of o) assert.ok(!CARDS[q.id].who || CARDS[q.id].who.includes(c), `${c}: ${q.id}`); d.take(o[Math.floor(R() * o.length)].id); }
     for (const k of ARMS) if (k !== c) assert.ok(!d.has(`blow.${ONLY[k]}`));
   }
-  const early = makeDeck(() => 0.5, SECOND - 1); early.take('arm.gun'); assert.equal(early.due(), false); assert.ok(!early.deal().some((o) => o.of === 'mix'));
+  const early = makeDeck(() => 0.5, SECOND - 1); for (const id of ['arm.gun', 'way.fire', 'side.oil']) early.take(id); assert.equal(early.due(), null); assert.ok(!early.deal().some((o) => o.of === 'mix'));
 });
 
 test('the blow grows: wider, once more, with a trail, and by the line of its own arm', () => {
@@ -70,7 +70,7 @@ test('the Silent King silences the answers too, and gravity shatters the ice', (
 });
 
 test('a flight saved in the times of the classes goes on with the rocket', () => {
-  const r = newRun(5); assert.equal(armOf(r), null); r.cards = ['be.tech', 'way.fire', 'gun.twin', 'post.more', 'rocket.split']; const w = whole(JSON.parse(JSON.stringify(r))); assert.equal(armOf(w), 'rocket'); assert.deepEqual(w.cards, ['arm.rocket', 'way.fire', 'gun.twin', 'blow.split']); depart(w, 0); assert.equal(makeBattle(battleOf(w)).arm, 'rocket'); for (const c of w.cards) assert.ok(CARDS[c]);
+  const r = { ...newRun(5), v: 1, slots: 3 }; delete r.bays; delete r.pool; assert.equal(armOf(r), null); r.cards = ['be.tech', 'way.fire', 'gun.twin', 'post.more', 'rocket.split']; const w = whole(JSON.parse(JSON.stringify(r))); assert.equal(armOf(w), 'rocket'); assert.deepEqual(w.cards, ['arm.rocket', 'way.fire', 'gun.twin', 'blow.split']); depart(w, 0); assert.equal(makeBattle(battleOf(w)).arm, 'rocket'); for (const c of w.cards) assert.ok(CARDS[c]);
 });
 
 test('a wave throws the harder, the nearer it ends, and those thrown strike the ones behind', () => {

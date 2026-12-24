@@ -13,7 +13,7 @@ import { VERSION } from './version.js';
 const KEY = 'horde.tq', DEV = 'horde.dev', MAX = 300, URL_ = 'api/telemetry', BYTES = 200 * 1024, BEACON = 60 * 1024;
 const COUNT = new Set(['aim', 'lance', 'foiled', 'eaten', 'mute', 'jump', 'open', 'wardon', 'roar']);
 const rid = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`), r1 = (v) => Math.round(v * 10) / 10;
-const round = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Math.round(v)])), brief = (s) => ({ kind: s.kind || (s.king ? 'king' : s.lead || 'front'), arena: s.arena, threat: s.threat, danger: s.danger, scrap: s.scrap, gift: s.gift ?? null });
+const round = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Math.round(v)])), brief = (s) => ({ kind: s.kind || (s.king ? 'king' : s.lead || 'front'), arena: s.arena, threat: s.threat, danger: s.danger, scrap: s.scrap, gift: s.gift ?? null, ...(s.sells ? { sells: s.sells } : {}) }), fitted = (run) => [...run.mods, ...run.bays.filter(Boolean)];
 
 export function createTelemetry({ storage = globalThis.localStorage, post = null, clock = () => performance.now(), driven = !!globalThis.navigator?.webdriver, off = false } = {}) {
   const get = (k) => { try { return storage.getItem(k); } catch { return null; } }, put = (k, v) => { try { storage.setItem(k, v); } catch { /* full or forbidden: this is lost, the game goes on */ } };
@@ -35,10 +35,10 @@ export function createTelemetry({ storage = globalThis.localStorage, post = null
   function closeFight(run, cut) {
     const f = fight; if (!f) return; const S = f.S; if (!cut) fight = null;
     push('battle', f.run, { hop: f.hop, b: f.b, ...(cut ? { cut: true } : {}), stop: brief(f.stop), fork: f.fork, took: f.took, thought: f.thought, over: S.over, t: r1(S.t), real: r1((clock() - f.t0) / 1000), paused: r1((f.paused + (f.since ? clock() - f.since : 0)) / 1000),
-      hull: [f.hull, Math.ceil(S.wall)], line: f.line, waves: f.waves, offers: f.offers, blows: f.blows, kegs: f.kegs, early: f.early, idle: r1(f.idle), cards: [...S.taken], mods: [...f.run.mods], by: round(S.stat.by), lost: round(S.stat.lost), dead: f.dead, saw: f.saw, ...(S.kind === 'raid' ? { loot: S.loot, fled: S.lost } : {}), frames: f.frames });
+      hull: [f.hull, Math.ceil(S.wall)], line: f.line, waves: f.waves, offers: f.offers, blows: f.blows, kegs: f.kegs, early: f.early, idle: r1(f.idle), cards: [...S.taken], mods: fitted(f.run), by: round(S.stat.by), lost: round(S.stat.lost), dead: f.dead, saw: f.saw, ...(S.kind === 'raid' ? { loot: S.loot, fled: S.lost } : {}), frames: f.frames, ...(S.spared ? { spared: S.spared } : {}) });
   }
-  function closeShop(cut) { const s = shop; if (!s) return; if (!cut) shop = null; push('dock', s.run, { hop: s.hop, b: s.b, ...(cut ? { cut: true } : {}), shelf: s.shelf, did: s.did, scrap: [s.scrap0, s.run.scrap], hull: s.run.hull, mods: [...s.run.mods], real: r1((clock() - s.t0) / 1000) }); }
-  const look = (run) => ({ scrap: run.scrap, hull: run.hull, slots: run.slots, mods: [...run.mods], n: run.shop?.n || 0 });
+  function closeShop(cut) { const s = shop; if (!s) return; if (!cut) shop = null; push('dock', s.run, { hop: s.hop, b: s.b, ...(cut ? { cut: true } : {}), shelf: s.shelf, did: s.did, scrap: [s.scrap0, s.run.scrap], hull: s.run.hull, mods: fitted(s.run), real: r1((clock() - s.t0) / 1000) }); }
+  const look = (run) => ({ scrap: run.scrap, hull: run.hull, spare: run.spare, mods: fitted(run), n: run.shop?.n || 0 });
   let mapAt = 0;
 
   const api = {
@@ -49,7 +49,7 @@ export function createTelemetry({ storage = globalThis.localStorage, post = null
     battle(run, S) {
       if (fight) closeFight(fight.run, true); const same = JSON.stringify(run.stop), f = fight = { run, S, hop: run.hop, stop: run.stop, b: rid(), t0: clock(), paused: 0, since: 0, hull: run.hull, fork: run.stops.map(brief), took: run.stops.findIndex((s) => JSON.stringify(s) === same), thought: mapAt ? r1((clock() - mapAt) / 1000) : null,
         line: [], waves: [], offers: [], blows: [], kegs: 0, early: 0, idle: 0, ready: 0, dead: {}, saw: {}, frames: [0, 0, 0], shown: clock(), wave: 0, next: 0, was: 0 };
-      mapAt = 0; const { step, tap, pick, reroll } = S, ids = () => S.offer.map((c) => (c.lv > 1 ? `${c.id}:${c.lv}` : c.id));
+      mapAt = 0; const { step, tap, pick, reroll, skip } = S, ids = () => S.offer.map((c) => (c.lv > 1 ? `${c.id}:${c.lv}` : c.id));
       S.step = () => {
         const p = S.pause; step(); const dt = S.t - f.was; f.was = S.t; if (!p && S.pause) f.shown = clock();
         if (S.charge >= 1) { f.idle += dt; f.ready += dt; } if (S.wave !== f.wave) { f.wave = S.wave; f.waves.push([r1(S.t), Math.ceil(S.wall)]); }
@@ -61,6 +61,7 @@ export function createTelemetry({ storage = globalThis.localStorage, post = null
         if (S.stat.blows > n) { if (f.blows.length < 200) f.blows.push([r1(S.t), Math.round(x), Math.round(y), near, r1(f.ready)]); f.ready = 0; } else if (got) f.kegs++; else if (!S.over && !S.pause) f.early++; return got;
       };
       S.pick = (i) => { const o = ids(), c = S.offer[i]; if (c) f.offers.push([r1(S.t), o, c.id, r1((clock() - f.shown) / 1000)]); f.shown = clock(); return pick(i); };
+      S.skip = () => { const o = ids(), ok = skip(); if (ok) { f.offers.push([r1(S.t), o, 'skip', r1((clock() - f.shown) / 1000)]); f.shown = clock(); } return ok; };
       S.reroll = () => { const o = ids(), ok = reroll(); if (ok) { f.offers.push([r1(S.t), o, null, r1((clock() - f.shown) / 1000)]); f.shown = clock(); } return ok; };
     },
     // the time between two frames of the battle: all, slower than 30 a second, slower than 20
@@ -68,12 +69,12 @@ export function createTelemetry({ storage = globalThis.localStorage, post = null
     pause(yes) { const f = fight; if (!f) return; if (yes) f.since ||= clock(); else if (f.since) { f.paused += clock() - f.since; f.since = 0; } },
     // the battle is over; call it before the flight takes the result in (finish changes the hull and the scrap)
     over() { closeFight(fight?.run); flush(); },
-    end(run) { push('end', run, { over: run.at, hull: run.hull, kills: run.kills, cards: [...run.cards], mods: [...run.mods], king: run.king }); flush(); },
+    end(run) { push('end', run, { over: run.at, hull: run.hull, kills: run.kills, cards: [...run.cards], mods: fitted(run), king: run.king }); flush(); },
     far(run) { push('far', run, { king: run.king }); }, quit(run) { push('quit', run, { was: run.at, hull: run.hull }); flush(); },
     dock(run) { shop = { run, hop: run.hop, b: rid(), t0: clock(), scrap0: run.scrap, shelf: [...run.shop.mods], did: [], was: look(run) }; },
     deal(run) {
       if (!shop) return; const a = shop.was, b = shop.was = look(run), add = (what) => shop.did.push([what, b.scrap]);
-      for (const m of b.mods) if (!a.mods.includes(m)) add(`+${m}`); for (const m of a.mods) if (!b.mods.includes(m)) add(`-${m}`); if (b.slots > a.slots) add('slot'); if (b.hull > a.hull) add('fix'); if (b.n > a.n) { add('reroll'); shop.shelf.push('|', ...run.shop.mods); }
+      for (const m of b.mods) if (!a.mods.includes(m)) add(`+${m}`); for (const m of a.mods) if (!b.mods.includes(m)) add(`-${m}`); if (b.spare && !a.spare) add('slot'); if (b.hull > a.hull) add('fix'); if (b.n > a.n) { add('reroll'); shop.shelf.push('|', ...run.shop.mods); }
     },
     // the page is hidden, or the player goes home in the middle: what is so far is sent; leave — it will not go on in this page
     cut(leave = false) { if (fight) { closeFight(fight.run, true); if (leave) fight = null; } if (shop) { closeShop(true); if (leave) shop = null; } if (leave) flush(); else away(); },

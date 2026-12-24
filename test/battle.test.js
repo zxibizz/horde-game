@@ -1,8 +1,8 @@
 // The battle's rules, with no pictures: node --test test/battle.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, PLAYERS, COME, KIND, KINDS, HEART, MID, GRADES, HAUL } from '../public/battle.js';
-import { CARDS, LINES, SIDES, WAYS, ENDS, TOP, ROOM, ARMS, makeDeck } from '../public/cards.js';
+import { makeBattle, PLAYERS, COME, KIND, KINDS, HEART, MID, GRADES, HAUL, TUNE } from '../public/battle.js';
+import { CARDS, LINES, SIDES, WAYS, ENDS, TOP, ROOM, ARMS, OWN as TRICKS, makeDeck } from '../public/cards.js';
 import en from '../public/lang/en.js';
 
 const run = (S, who, till = 30 * 600) => { const seen = []; let i = 0; for (; i < till && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS[who](S); S.step(); seen.push(...S.ev.splice(0)); } return seen; };
@@ -16,7 +16,7 @@ test('the same seed is the same battle', () => {
 test('a battle ends at every stop of every stage, gives its cards, and its numbers stay numbers', () => {
   for (let grade = 1; grade <= GRADES; grade++) for (const hop of [0, 3, 5]) {
     const S = makeBattle({ seed: grade, grade, stop: { hop, arena: hop % 2 ? 'lava' : 'valley', threat: 'runner', danger: 2, king: hop === 5 ? 'mute' : null } }); run(S, 'good', 30 * 400);
-    assert.ok(S.over, `stage ${grade}, stop ${hop} goes on after six minutes`); const got = S.taken.filter((id) => !/^(arm|mix)/.test(id)); assert.ok(got.length <= (hop === 5 ? 3 : hop ? 4 : 5), `${got.length} cards`); if (S.over === 'won') assert.ok(got.length >= (hop === 5 ? 1 : 2), `${S.taken.length} cards`);
+    assert.ok(S.over, `stage ${grade}, stop ${hop} goes on after six minutes`); assert.ok(S.up <= TUNE.cards[hop], `${S.up} cards`); if (S.over === 'won') assert.ok(S.up >= 1, 'no card at all');
     for (const v of [S.wall, S.t, S.stat.all, ...Object.values(S.stat.by)]) assert.ok(Number.isFinite(v));
   }
 });
@@ -28,21 +28,21 @@ test('the blow is that of his arm, and only when it is ready', () => {
   } }
 });
 
-test('the arm comes first, then the way out of three, and it closes the others', () => {
-  const S = makeBattle({ seed: 9, stop: { hop: 0 } }); assert.equal(S.pause, 'card'); assert.deepEqual(S.offer.map((c) => c.id), ARMS.map((p) => `arm.${p}`)); assert.equal(S.reroll(), false); S.pick(0); assert.equal(S.arm, 'gun'); until(S, () => S.pause);
+test('the arm comes first, then the way out of three, which closes the others, then who stands beside: all before the first wave', () => {
+  const S = makeBattle({ seed: 9, stop: { hop: 0 } }); assert.equal(S.pause, 'card'); assert.deepEqual(S.offer.map((c) => c.id), ARMS.map((p) => `arm.${p}`)); assert.equal(S.reroll(), false); S.pick(0); assert.equal(S.arm, 'gun');
   assert.equal(S.pause, 'card'); assert.equal(S.offer.length, 3); assert.equal(new Set(S.offer.map((c) => c.id)).size, 3); assert.ok(S.offer.every((c) => c.of === 'way')); assert.equal(S.reroll(), false);
-  S.pick(0); const way = S.deck.way; assert.ok(way); assert.equal(S.pause, null); assert.equal(S.taken.length, 2);
+  S.pick(0); const way = S.deck.way; assert.ok(way); assert.equal(S.offer.length, 3); assert.ok(S.offer.every((c) => c.of === 'side')); assert.equal(S.skip(), false, 'what is free is not passed over'); S.pick(1); assert.ok(S.sides.some(Boolean)); assert.equal(S.pause, null); assert.equal(S.taken.length, 3); assert.equal(S.up, 0);
   for (let i = 0; i < 40; i++) { const o = S.deck.deal(); for (const c of o) assert.ok(c.of !== 'way' || c.p === way); }
 });
 
-test('a deck: levels go to three, room for six lines and two helpers, one summit, and only by its road', () => {
+test('a deck: levels go to three, room for three lines and two helpers, one summit, and only by its road', () => {
   for (let seed = 1; seed <= 60; seed++) {
     let r = seed; const R = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, d = makeDeck(R); let tops = 0;
     for (let i = 0; i < 80 && d.left(); i++) {
       const o = d.deal(); if (!o.length) break; assert.equal(new Set(o.map((c) => c.id)).size, o.length); const c = o[Math.floor(R() * o.length)], n = d.lv(c.id);
-      if (c.gold) { tops++; assert.ok(c.line.some((id) => d.lv(id) === TOP) && d.lv(`side.${c.side}`) >= 2, c.id); } else assert.equal(c.lv, c.of === 'end' ? TOP : n + 1); d.take(c.id); if (!c.gold) assert.equal(d.lv(c.id), n + 1);
+      if (c.gold) { tops++; assert.ok(c.line.some((id) => d.lv(id) === TOP) && d.lv(`side.${c.side}`) >= 2, c.id); } else if (c.of === 'bay') { assert.ok(d.bays[c.i] === c.mate); assert.equal(c.lv, d.lv(`side.${c.mate}`) + 1); } else assert.equal(c.lv, c.of === 'end' ? TOP : n + 1); d.take(c.id); if (!c.gold) assert.equal(d.lv(c.id), n + 1);
     }
-    for (const id of Object.keys(d.own)) assert.ok(d.lv(id) <= TOP); assert.ok(Object.keys(d.own).filter((id) => !CARDS[id].gold && !['way', 'end', 'arm', 'mix'].includes(CARDS[id].of)).length <= ROOM); assert.ok(d.sides.length <= 2); assert.ok(tops <= 1);
+    for (const id of Object.keys(d.own)) assert.ok(d.lv(id) <= TOP); assert.ok(Object.keys(d.own).filter((id) => !CARDS[id].gold && !['way', 'end', 'arm', 'mix', 'bay'].includes(CARDS[id].of)).length <= ROOM); assert.ok(d.bays.length === 2 && d.bays.every((p) => d.lv(`side.${p}`) <= TOP)); assert.ok(tops <= 1);
   }
 });
 
@@ -77,15 +77,21 @@ test('cards: an offer has no twins in a battle, every card and every level has i
   }
   for (const id of LINES) { assert.ok(en[`c.${id}`], id); for (let n = 1; n <= (['arm', 'mix'].includes(CARDS[id].of) ? 1 : CARDS[id].of === 'way' ? TOP - 1 : TOP); n++) assert.ok(en[`c.${id}.${n}`], `${id} ${n}`); }
   for (const id of Object.keys(CARDS)) if (CARDS[id].gold || CARDS[id].of === 'end') assert.ok(en[`c.${id}`] && en[`c.${id}.d`], id);
-  for (const k of SIDES) assert.ok(en[`who.${k}`], k); for (const k of Object.keys(en)) if (k.startsWith('c.')) assert.ok(CARDS[k.split('.').slice(1, 3).join('.')], `${k}: no such card`);
+  for (const k of SIDES) assert.ok(en[`who.${k}`], k); for (const k of Object.keys(en)) if (k.startsWith('c.')) assert.ok(CARDS[k.split('.').slice(1, 3).join('.')] || TRICKS[k.split('.')[1]] === k.split('.')[2], `${k}: no such card`); for (const k of SIDES) for (const n of [1, 3]) assert.ok(en[`c.${k}.${TRICKS[k]}.${n}`], `${k} ${n}`);
 });
 
-test('a stop that promises a card gives it at once', () => {
-  const at = (gift) => makeBattle({ seed: 3, cards: ['way.fire', 'gun.twin'], stop: { hop: 1, threat: 'runner', danger: 1, gift } }), S = at('card'); assert.equal(at(null).pause, null); assert.equal(S.pause, 'card'); assert.equal(S.offer.length, 3); S.pick(0); assert.equal(S.pause, null); assert.equal(S.taken.length, 3); assert.equal(S.up, 0);
+test('an offer nobody needs is passed over for scrap: no card, and the battle goes on', () => {
+  const S = makeBattle({ seed: 5 }); assert.equal(S.skip(), false); until(S, () => S.pause === 'card' && !S.offer[0].free); const had = S.taken.length; assert.ok(S.skip()); assert.equal(S.spared, TUNE.skip); assert.equal(S.taken.length, had); assert.equal(S.pause, null); assert.equal(S.skip(), false); assert.equal(S.spared, TUNE.skip); assert.equal(S.loot, 0, 'the loot of a raid is counted apart');
+});
+
+test('who stands at a side is brought along, his side keeps its level when another one comes', () => {
+  const cards = ['arm.gun', 'way.ice', 'bay.0', 'bay.0'], at = (bays) => makeBattle({ seed: 5, cards, bays, stop: { hop: 1, threat: 'runner', danger: 1 } }), a = at(['frost', null]), b = at(['coil', null]);
+  assert.equal(a.deck.lv('side.frost'), TOP); assert.equal(b.deck.lv('side.coil'), TOP); assert.equal(b.deck.lv('side.frost'), 0); assert.equal(b.deck.lv('coil.ball'), 3); assert.equal(b.deck.lv('frost.hail'), 0); assert.ok(a.sides[0] && !a.sides[1]); assert.equal(a.pause, null);
+  const late = makeBattle({ seed: 5, cards: [...cards, 'mix.pure'], bays: ['frost', null], stop: { hop: 3, threat: 'runner', danger: 1 } }); assert.equal(late.offer.length, 3); assert.ok(late.offer.every((c) => c.of === 'side' && c.p !== 'frost')); late.pick(0); assert.ok(late.sides[1]); assert.equal(late.pause, null);
 });
 
 test('other cards: as many times as there are rolls', () => {
-  const S = makeBattle({ seed: 5 }); until(S, () => S.pause === 'card' && S.deck.way); const n = S.rolls; assert.ok(n > 0); for (let i = 0; i < n; i++) assert.ok(S.reroll()); assert.equal(S.reroll(), false);
+  const S = makeBattle({ seed: 5 }); until(S, () => S.pause === 'card' && !S.offer[0].free); const n = S.rolls; assert.ok(n > 0); for (let i = 0; i < n; i++) assert.ok(S.reroll()); assert.equal(S.reroll(), false);
 });
 
 test('an arena, a module and a habit of the king change the rules', () => {
@@ -108,7 +114,7 @@ test('the Glutton swallows most of the blow of any arm; a silent king stops the 
 const OWN = ['way.fire', 'gun.twin', 'gun.twin', 'side.oil', 'gun.boom', 'side.pylon'], odd = (kind, o = {}) => makeBattle({ seed: 4, cards: OWN, ...o, stop: { hop: 1, threat: 'runner', danger: 1, kind, arena: kind === 'rush' ? 'space' : 'valley' } });
 test('every kind of battle is won by a sensible player and lost by an idle one', () => {
   for (const kind of KINDS.filter((k) => k !== 'raid')) {
-    const S = odd(kind); run(S, 'good'); assert.equal(S.over, 'won', kind); assert.ok(S.t > (kind === 'duel' ? 12 : 25) && S.t < 200, `${kind} ${S.t}`);
+    const S = odd(kind); run(S, 'good'); assert.equal(S.over, 'won', kind); assert.ok(S.t > (kind === 'duel' ? 8 : 20) && S.t < 200, `${kind} ${S.t}`);
     const L = odd(kind, { cards: ['way.fire'], hull: 20 }); for (let i = 0; i < 30 * 200 && !L.over; i++) { L.hero.cd = 1e9; if (L.pause) L.pick(0); L.step(); } assert.equal(L.over, 'lost', `${kind}: nobody shoots`);
   }
 });
@@ -197,4 +203,44 @@ test('the dome over the beacon takes the first blows, breaks, and comes back; th
 
 test('shots that miss leave the field on every side', () => {
   const S = odd('ring'); for (let i = 0; i < 30 * 60 && !S.over; i++) { if (i % 8 === 0 || S.pause) PLAYERS.good(S); S.step(); S.ev.length = 0; for (const s of S.shots) assert.ok(s.t <= 0 || s.y > S.box.b - 60 && s.y < S.box.t + 60 && s.x > S.box.l - 60 && s.x < S.box.r + 60, `${s.x} ${s.y}`); }
+});
+
+// the modules of 0.24, each with the hero silent and only those put there
+const mod = (mods, foes, cards = ['arm.rocket', 'way.ice'], stop = {}) => {
+  const S = makeBattle({ seed: 4, cards, mods, bays: ['turret', null], stop: { hop: 1, threat: 'runner', danger: 1, ...stop } }); for (let i = 0; i < 900 && S.e.filter((e) => !(e.come > 0)).length < foes.length; i++) { hush(S); S.wall = 100; S.step(); }
+  const l = S.e.filter((e) => !(e.come > 0)).slice(0, foes.length); for (const e of S.e) if (!l.includes(e)) e.dead = 1; l.forEach((e, i) => { const [x, y, hp = 1e6, k = 'goblin'] = foes[i]; Object.assign(e, { k, x, y, hp, max: hp, r: 14, ice: 0, chill: 0, plates: 0, dig: 0 }); }); S.props.length = S.zones.length = S.shots.length = S.ev.length = 0; S.charge = 1; return [S, l];
+}, hush = (S) => { S.hero.cd = 1e9; for (const h of S.sides) if (h) h.cd = 1e9; }, wait = (S, t) => { const l = []; for (let i = 0; i < 30 * t && !S.over; i++) { if (S.pause) S.pick(0); hush(S); S.step(); l.push(...S.ev.splice(0)); } return l; };
+
+test('every third blow is far wider, the two before it are not', () => {
+  const reach = (mods) => { const [S, l] = mod(mods, [[195, 250], [195, 380]]), out = []; for (let i = 0; i < 3; i++) { Object.assign(l[0], { x: 195, y: 250, hp: 1e6 }); Object.assign(l[1], { x: 195, y: 380, hp: 1e6 }); S.charge = 1; S.tap(195, 250); wait(S, 0.6); out.push(l[1].hp < 1e6); wait(S, 1); } return out; };
+  assert.deepEqual(reach(['third']), [false, false, true]); assert.deepEqual(reach([]), [false, false, false]);
+});
+
+test('a blow that kills six is ready again at once, but not twice in a row', () => {
+  const six = Array.from({ length: 7 }, (_, i) => [180 + (i % 4) * 10, 245 + Math.floor(i / 4) * 10, 1]), go = (mods, n) => { const [S] = mod(mods, six.slice(0, n)); S.tap(195, 250); return [wait(S, 0.8).some((e) => e.type === 'execute'), S]; };
+  assert.equal(go(['kill'], TUNE.kill)[0], true); assert.equal(go(['kill'], TUNE.kill - 1)[0], false); assert.equal(go([], 7)[0], false); const S = go(['kill'], 7)[1]; assert.ok(S.charge >= 1); assert.equal(S.freed, 1); S.tap(195, 250); assert.equal(S.freed, 0);
+});
+
+test('the pendulum swings by itself from side to side and goes through several', () => {
+  const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.ice'], mods: ['sway'], bays: ['turret', null], stop: { hop: 1, threat: 'runner', danger: 1 } }), a = []; let deep = 0; for (let i = 0; i < 30 * 20 && !S.over; i++) { if (S.pause) S.pick(0); S.step(); S.ev.length = 0; for (const s of S.shots) if (s.src === 'gun' && !s.met) { s.met = 1; a.push(s.vx); deep = Math.max(deep, s.pierce); } }
+  assert.ok(a.some((v) => v > 150) && a.some((v) => v < -150), 'both edges'); assert.ok(S.stat.by.gun > 0 && deep === 2);
+  const hit = (mods) => { const [S] = mod(mods, [[190, 120]]); S.hero.cd = 0; let d = 0; for (let i = 0; i < 90; i++) { S.step(); S.ev.length = 0; for (const s of S.shots) if (s.src === 'gun') d = Math.max(d, s.d); } return d; }; assert.ok(hit(['sway', 'near']) > hit(['sway']) * 2, 'with the short barrel it is stronger near by');
+});
+
+test('a flier shot down falls into the crowd and blows up there', () => {
+  const pain = (mods) => { const [S, l] = mod(mods, [[60, 420, 1, 'saucer'], [250, 200], [262, 205]]); S.tap(60, 420); wait(S, 1); return 1e6 - l[1].hp; }; assert.equal(pain([]), 0); assert.ok(pain(['flak']) > 0);
+});
+
+test('hull lost sets the angry plating off; a mirror sends the first shots back', () => {
+  const far = { hop: 1, threat: 'runner', danger: 1, kind: 'ring' }, all = (mods) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.ice'], mods, bays: ['turret', null], stop: far }), seen = []; for (let i = 0; i < 30 * 60 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.pick(0); S.guard = 0; if (S.wall < 60) S.wall = 100; S.step(); seen.push(...S.ev.splice(0).map((e) => e.type)); } return (t) => seen.filter((v) => v === t).length; };
+  const plain = all([]), plate = all(['plate']), mirror = all(['mirror']); assert.equal(plain('plating') + plain('back'), 0); assert.ok(plate('plating') >= 1); assert.equal(mirror('back'), TUNE.mirror);
+});
+
+test('kegs come from the sky by themselves and go off in the crowd', () => {
+  const n = (mods) => { const S = makeBattle({ seed: 4, cards: ['arm.rocket', 'way.ice'], mods, bays: ['turret', null], stop: { hop: 1, threat: 'runner', danger: 1 } }); let k = 0; for (let i = 0; i < 30 * 40 && !S.over; i++) { S.hero.cd = 1e9; if (S.pause) S.pick(0); S.wall = 100; S.step(); k += S.ev.splice(0).filter((e) => e.type === 'keg').length; } return k; }; assert.ok(n(['keg']) >= n([]) + 2);
+});
+
+test('a duel does not drag on: the ace weakens with time, and a short barrel is not silent before it', () => {
+  const S = makeBattle({ seed: 5, cards: ['arm.rocket', 'way.ice'], mods: ['near'], bays: ['turret', null], stop: { hop: 1, kind: 'duel', threat: 'runner', danger: 1 } }); for (let i = 0; i < 30 * 25; i++) { if (S.pause) S.pick(0); S.wall = 100; S.step(); S.ev.length = 0; }
+  assert.ok(S.e.some((e) => e.k === 'ace') && S.stat.by.gun > 0); S.t = 200; S.wall = 100; S.step(); assert.ok(S.tired > 1.7);
 });

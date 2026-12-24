@@ -2,10 +2,10 @@
 
 - the home screen: a bot's battle behind the title, one button; a tap opens the map of the flight;
 - the map: the king is known, two stops to choose from; a tap on one begins the battle;
-- the arm is chosen first, one of eight; with the third battle comes a second one, of four;
+- the arm is chosen first, one of eight, then the way and who stands beside; with the third battle comes a second arm, of four;
 - the blow lands where a finger touches the field, then it has to load; the hint about it goes and does not return;
-- the cards: three, a tap takes one and the battle goes on; the pause stands still and shows what was taken;
-- a won battle leads to the dock: buying, repair, selling a module; then to the map again, with three stops;
+- the cards: three, a tap takes one and the battle goes on, or they are passed over for scrap; the pause stands still and shows what was taken;
+- a won battle leads to the dock: buying, repair, one module instead of another, whose place a helper takes, a spare nest; then to the map again, with three stops;
 - the second fork offers the other kinds of battle, each is played to its end;
 - a flight left in the middle of a battle goes on after a reload, with the same battle; it can be given up with two taps;
 - a chief waits at the end of the first two acts; the king beaten opens the next stage, or the signal is followed: three more battles;
@@ -57,6 +57,15 @@ def main():
             page.wait_for_selector('body.ready')
             return page
 
+        def free(page):
+            """What is chosen for nothing before a battle, whatever it is."""
+            page.wait_for_function("['play', 'cards'].includes(__horde.mode)")
+            while page.evaluate("__horde.mode === 'cards' && !!__horde.S.offer[0]?.free"):
+                n = page.evaluate('__horde.S.taken.length')
+                page.wait_for_timeout(600)
+                page.locator('#picks button').nth(1).tap()
+                page.wait_for_function(f'__horde.S.taken.length > {n}')
+
         def record():
             kept = lambda: [json.loads(line) for f in sorted(pathlib.Path(records.name).glob('*.jsonl')) for line in f.read_text().splitlines()]
             page = opened(390, 844)
@@ -74,7 +83,7 @@ def main():
             page.locator('#stops button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'cards'")
             page.wait_for_timeout(700)
-            page.locator('#picks button').nth(1).tap()
+            free(page)
             page.wait_for_function("__horde.mode === 'play'")
             page.wait_for_timeout(1500)
             c.ok(ev("JSON.parse(localStorage.getItem('horde.tq')).map((r) => r.type).join()") == 'start' and not kept(), 'the server does not take it: the record waits, the game goes on')
@@ -103,6 +112,14 @@ def main():
             c.ok(page.locator('#picks button').count() == 8 and page.locator('#btnOther').is_hidden(), 'the arm is chosen first')
             page.screenshot(path=OUT / 'who.png')
             page.locator('#picks button').nth(0).tap()
+            page.wait_for_function("__horde.S.offer[0]?.of === 'way'")
+            page.wait_for_timeout(600)
+            page.locator('#picks button').nth(0).tap()
+            page.wait_for_function("__horde.S.offer[0]?.of === 'side'")
+            page.wait_for_timeout(600)
+            c.ok(page.locator('#picks button').count() == 3 and page.locator('#btnSkip').is_hidden() and page.locator('#btnOther').is_hidden(), 'then the way, then one of three to stand beside')
+            page.screenshot(path=OUT / 'side.png')
+            page.locator('#picks button').nth(0).tap()
             page.wait_for_function("__horde.mode === 'play' && __horde.S.charge >= 1 && !document.getElementById('hint').hidden && __horde.S.e.some((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50))", timeout=25000)
             at = ev("(() => { const e = __horde.S.e.find((e) => !(e.come > 0) && !__horde.S.props.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 50)), p = __horde.screenAt(e.x, e.y); return [__horde.left + p.x, p.y]; })()")
             page.touchscreen.tap(*at)
@@ -112,14 +129,20 @@ def main():
             ev('__horde.step(9000, (s) => s.pause === "card"); __horde.cards()')
             page.wait_for_function("__horde.mode === 'cards'")
             page.wait_for_timeout(700)
-            c.ok(page.locator('#picks button').count() == 3, 'three cards')
+            c.ok(page.locator('#picks button').count() == 3 and page.locator('#btnSkip').is_visible(), 'three cards, or none of them')
             page.screenshot(path=OUT / 'cards.png')
             page.locator('#picks button').nth(1).tap()
-            page.wait_for_function("__horde.mode === 'play' && __horde.S.taken.length === 2")
+            page.wait_for_function("__horde.mode === 'play' && __horde.S.taken.length === 4")
+            ev('__horde.step(9000, (s) => (s.wall = 100, s.pause === "card")); __horde.cards()')
+            page.wait_for_function("__horde.mode === 'cards'")
+            page.wait_for_timeout(700)
+            page.tap('#btnSkip')
+            page.wait_for_function("__horde.mode === 'play' && __horde.S.taken.length === 4 && __horde.S.spared === 4")
+            c.ok(True, 'passed over: scrap instead of a card')
             page.tap('#btnPause')
             t0 = ev('__horde.S.t')
             page.wait_for_timeout(400)
-            c.ok(ev('__horde.S.t') == t0 and page.locator('#gotAll .got').count() == ev('Object.keys(__horde.S.deck.own).length'), 'the pause stands still and shows what was taken')
+            c.ok(ev('__horde.S.t') == t0 and page.locator('#gotAll .got').count() == ev("Object.keys(__horde.S.deck.own).filter((id) => !id.startsWith('bay.')).length + __horde.S.deck.bays.filter(Boolean).length"), 'the pause stands still and shows what was taken')
             page.tap('#btnResume')
             page.wait_for_function(f'__horde.S.t > {t0}')
             page.tap('#btnPause')
@@ -130,27 +153,34 @@ def main():
             page.tap('#btnPlay')
             page.wait_for_function("__horde.mode === 'cards' && __horde.S.t < 1")
             page.wait_for_timeout(700)
-            page.locator('#picks button').nth(0).tap()
+            free(page)
             page.wait_for_function("__horde.mode === 'play'")
-            ev("__horde.S.wall = 40, __horde.run.scrap = 60, __horde.run.mods = ['echo'], __horde.run.stop.gift = null, __horde.S.over = 'won'")
+            ev("__horde.S.wall = 40, __horde.run.scrap = 160, __horde.run.mods = ['echo'], __horde.run.stop.gift = null, __horde.S.over = 'won'")
             page.wait_for_function("__horde.mode === 'dock'")
             page.screenshot(path=OUT / 'dock.png')
             page.tap('#btnFix')
-            c.ok(ev('__horde.run.hull') >= 60, 'the dock mends the hull')
-            n, had = ev('__horde.run.mods.length'), ev('__horde.run.scrap')
-            page.locator('#dockMods button:not(:disabled)').nth(0).tap()
-            c.ok(ev('__horde.run.mods.length') == n + 1 and ev('__horde.run.scrap') < had, 'a module is bought')
-            page.locator('#slots button').nth(0).tap()
-            page.tap('.sell')
-            c.ok(ev("!__horde.run.mods.includes('echo') && !__horde.progress.run.mods.includes('echo')"), 'a module is sold, and it is saved')
+            c.ok(ev('__horde.run.hull') == 61, 'the dock mends the hull')
+            shelf = "__horde.run.shop.mods = ['pull', 'pylon', 'coil', 'prism']; __horde.run.bays = ['frost', 'oil']; __horde.run.shop.roll = 0; __horde.dock()"
+            ev(shelf)
+            had = ev('__horde.run.scrap')
+            page.locator('.ware').nth(0).tap()
+            c.ok(ev("__horde.run.mods.join()") == 'pull' and ev('__horde.run.scrap') == had - 10, 'one module takes the place of another of its type')
+            page.locator('.ware').nth(0).tap()
+            c.ok(page.locator('.swap button').count() == 2 and ev('__horde.run.bays.join()') == 'frost,oil', 'a helper: whose place?')
+            page.screenshot(path=OUT / 'swap.png')
+            page.locator('.swap button').nth(1).tap()
+            c.ok(ev("__horde.run.bays.join()") == 'frost,pylon' and ev("__horde.progress.run.bays.join()") == 'frost,pylon', 'he takes it, and it is saved')
+            page.locator('#slots button').nth(6).tap()
+            if page.locator('#slotWord button').count():
+                page.locator('#slotWord button').nth(0).tap()
+            c.ok(ev('__horde.run.spare'), 'a spare nest')
             page.tap('#btnOn')
             c.ok(ev("__horde.mode") == 'map' and page.locator('#stops button').count() == 3, 'the fork has three stops')
             c.ok(page.locator('#stops .odd').count() == 3, 'the second fork offers three other kinds of battle')
             page.locator('#stops .odd').nth(0).tap()
             page.wait_for_function("['play', 'cards'].includes(__horde.mode) && !!__horde.S.kind")
             page.wait_for_timeout(700)
-            if ev("__horde.mode === 'cards'"):   # a stop may give a card at once
-                page.locator('#picks button').nth(0).tap()
+            free(page)
             page.wait_for_function("__horde.mode === 'play' && !!__horde.S.kind")
             page.tap('#btnPause')
             page.tap('#btnHome')
@@ -161,7 +191,7 @@ def main():
             page.tap('#btnPlay')
             ev("__horde.run.hop = 8; __horde.run.stops = [{ arena: 'lava', threat: 'boss', danger: 2, king: __horde.run.king, scrap: 0, gift: null }]; __horde.start()")
             page.wait_for_function("__horde.mode === 'cards'")
-            for n in (8, 4):   # the arm, then the second one
+            for n in (8, 3, 4, 3, 3):   # the arm, the way, the second arm, both sides
                 page.wait_for_timeout(600)
                 c.ok(page.locator('#picks button').count() == n, f'a free choice of {n}')
                 page.locator('#picks button').nth(1).tap()
@@ -178,7 +208,7 @@ def main():
             page.wait_for_timeout(500)
             page.locator('#stops button').nth(0).tap()
             page.wait_for_function("['play', 'cards'].includes(__horde.mode)")
-            ev("if (__horde.S.pause) __horde.S.pick(0); __horde.S.over = 'lost'; __horde.after()")
+            ev("while (__horde.S.pause) __horde.S.pick(0); __horde.S.over = 'lost'; __horde.after()")
             page.wait_for_selector('#btnNext', state='visible')
             c.ok(ev("document.getElementById('end').classList.contains('won')") and page.locator('#btnFar').is_hidden() and ev('__horde.progress.open') == 2, 'what was won stays won')
             page.tap('#btnNext')
@@ -186,7 +216,7 @@ def main():
             page.locator('#stops button').nth(1).tap()
             page.wait_for_function("__horde.mode === 'cards'")
             page.wait_for_timeout(600)
-            page.locator('#picks button').nth(1).tap()
+            free(page)
             page.wait_for_function("__horde.mode === 'play'")
             ev("__horde.S.over = 'lost'")
             page.wait_for_selector('#btnNext', state='visible')
@@ -206,7 +236,7 @@ def main():
         def offers():
             """Whatever the deck deals, with any arm, the screen of the choice draws it."""
             for arm in ('gun', 'rocket', 'grav', 'laser', 'wave', 'saw', 'rail', 'swarm'):
-                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop=1&at=1&cards=arm.{arm},way.fire')
+                page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop=1&at=1&cards=arm.{arm},way.fire,side.oil')
                 page.wait_for_function('!!__horde.S')
                 seen = page.evaluate("""() => { const s = __horde.S, seen = new Set(); for (let run = 0; run < 160 && s.deck.left(); run++) {
                     s.offer = s.deck.deal(); if (!s.offer.length) break; s.pause = 'card'; __horde.cards(); for (const c of s.offer) seen.add(c.id);
@@ -220,7 +250,7 @@ def main():
                               ('ring', 'arm.wave,way.ice,mix.saw,blow.ram,side.pylon'), ('nest', 'arm.saw,way.volt,mix.rail,blow.back,side.frost'), ('rush', 'arm.rail,way.fire,mix.swarm,blow.shrap,side.void'), ('front', 'arm.swarm,way.volt,mix.wave,blow.flock,side.oil'), ('raid&arena=ice', 'arm.gun,way.fire,side.coil,side.oil'), ('raid&arena=lava', 'arm.rail,way.volt,mix.wave,side.turret'), ('duel&arena=swamp', 'arm.rocket,way.fire,side.pylon'), ('duel&arena=ice', 'arm.laser,way.ice,mix.swarm,side.coil'), ('', 'arm.gun,way.ice,mix.saw,side.frost,side.coil'), ('&hop=5', 'arm.rocket,way.fire,mix.rail,side.pylon,side.oil')):
                 page = opened(390, 844, f'/?lang=en&go=1&seed=5&hop={5 if kind == "&hop=5" else 2}{"&kind=" + kind if kind[:1].isalpha() else ""}&at={12 if kind[:1].isalpha() else 60}&cards={own},gun.twin,blow.wide')
                 page.wait_for_function('__horde.mode === "cards" || __horde.S?.t > 13')
-                page.evaluate('__horde.mode === "cards" && document.querySelector("#picks button").click()')
+                page.evaluate('while (__horde.S.pause) __horde.S.pick(0); __horde.mode === "cards" && __horde.resume()')
                 page.wait_for_function('__horde.mode === "play"')
                 page.wait_for_timeout(600)
                 page.screenshot(path=OUT / f'kind-{(kind or "lead2").replace("&arena=", "-")}-{own[:7]}.png')
@@ -234,7 +264,7 @@ def main():
             if part in (name, 'all'):
                 run()
         for w, h, lang in ((320, 568, 'de'), (360, 640, 'ru'), (375, 667, 'fr'), (430, 932, 'pl'), (768, 1024, 'ja'), (1280, 800, 'en'), (740, 360, 'pt'))[k - 1::n] if part == 'all' or part.startswith('sizes') else ():
-            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&kind=plain&threat=runner&arena=swamp&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,blow.trail,drone.wing&mods=close,tandem,near')
+            page = opened(w, h, f'/?lang={lang}&go=1&seed=4&kind=plain&threat=runner&arena=swamp&at=20&hop=3&king=mute&cards=way.ice,side.frost,side.frost,gun.crit,gun.crit,side.turret,blow.trail,drone.wing&mods=close,third,near,mirror')
             bad = page.evaluate(FIT)
             page.evaluate('__horde.step(9000, (s) => (s.wall = 100, s.pause === "card")); __horde.cards()')
             page.wait_for_timeout(650)
@@ -256,7 +286,7 @@ def main():
             page.wait_for_timeout(450)
             bad += page.evaluate(WIDE)
             page.screenshot(path=OUT / f'map-{w}x{h}.png')
-            page.evaluate("document.querySelector('#stops button').click(); if (__horde.S.pause) __horde.S.pick(0); __horde.S.over = 'lost'; __horde.after()")
+            page.evaluate("document.querySelector('#stops button').click(); while (__horde.S.pause) __horde.S.pick(0); __horde.S.over = 'lost'; __horde.after()")
             page.wait_for_timeout(200)
             bad += page.evaluate(FIT)
             page.screenshot(path=OUT / f'end-{w}x{h}.png')
@@ -275,11 +305,11 @@ def main():
             errors = page.errors
             page.context.close()
             page = opened(w, h, f'/?lang={lang}&go=1&seed=4&hop=2&king=mute')   # nothing taken yet: the arm of eight, then the way, then the second one of four
-            for free in ('arm', 'mix'):
+            for first in ('arm', 'way', 'mix', 'side'):
                 page.wait_for_function("__horde.mode === 'cards'")
                 page.wait_for_timeout(650)
                 bad += page.evaluate(FIT)
-                page.screenshot(path=OUT / f'{free}-{w}x{h}.png')
+                page.screenshot(path=OUT / f'{first}-{w}x{h}.png')
                 page.evaluate("document.querySelectorAll('#picks button')[1].click()")
             c.ok(not bad and 0 < hero < h and not errors + page.errors, f'{w}x{h} {lang}: all fits {bad or ""} {(errors + page.errors)[:2] or ""}')
             page.context.close()

@@ -45,7 +45,7 @@ function one(f) {
   for (const b of f.battles) {
     const s = b.stop; console.log(`\n${b.hop + 1}. ${s.kind} ${s.arena} ${s.threat} danger ${s.danger} (of ${b.fork.map((v) => `${v.kind}/${v.danger}`).join(', ')}): ${b.cut ? 'cut off' : b.over}, ${b.t}s of battle in ${b.real}s, paused ${b.paused}s; hull ${b.hull.join(' → ')}`);
     console.log(`   hull:foes ${b.line.map((v) => `${v[1]}:${v[2]}`).join(' ')}`);
-    for (const [t, ids, got, sec] of b.offers) console.log(`   ${t}s ${ids.map((c) => (c.split(':')[0] === got ? `[${c}]` : c)).join(' ')}${got ? '' : ' (others)'} ${sec}s`);
+    for (const [t, ids, got, sec] of b.offers) console.log(`   ${t}s ${ids.map((c) => (c.split(':')[0] === got ? `[${c}]` : c)).join(' ')}${got === 'skip' ? ' (passed over)' : got ? '' : ' (others)'} ${sec}s`);
     console.log(`   blows ${b.blows.length}, foes under one ${avg(b.blows.map((v) => v[3])).toFixed(1)}, stood ready ${b.idle}s, taps too early ${b.early}, barrels ${b.kegs}`);
     console.log(`   damage ${JSON.stringify(b.by)}\n   harm ${JSON.stringify(b.lost)}${b.loot === undefined ? '' : `, loot ${b.loot}, fled ${b.fled}`}; frames ${b.frames.join('/')}`);
     for (const d of f.docks.filter((v) => v.hop === b.hop)) console.log(`   dock: ${d.shelf.join(' ')} → ${d.did.map((v) => v[0]).join(' ') || 'nothing'}, scrap ${d.scrap.join(' → ')}, hull ${d.hull}`);
@@ -60,7 +60,7 @@ function all(fs, count) {
   const row = (name, l) => { const w = l.filter((b) => b.over === 'won'), n = (a, b) => pct(w.filter((x) => cost(x) >= a && cost(x) <= b).length, w.length); console.log(`${name.padEnd(12)} ${String(l.length).padStart(4)} lost ${pct(l.length - w.length, l.length).padStart(4)} | hull lost in those won: none ${n(-99, 0)}, 1–10 ${n(1, 10)}, 11–25 ${n(11, 25)}, 26–50 ${n(26, 50)}, more ${n(51, 999)} | ${Math.round(avg(l.map((b) => b.t)))}s`); };
   console.log('\nBattles'); row('all', bs); for (const [k, l] of [...by(bs, (b) => `stage ${b.grade}`)].sort()) row(k, l); for (const [k, l] of [...by(bs, (b) => b.hop)].sort((a, b) => a[0] - b[0])) row(`stop ${k + 1}`, l); for (const [k, l] of by(bs, (b) => b.stop.kind)) row(k, l);
   const lost = bs.filter((b) => b.over !== 'won'); if (lost.length) { console.log('\nLost: hull every 5 s'); for (const b of lost.slice(-12)) console.log(`  stop ${b.hop + 1} ${b.stop.kind}: ${b.line.map((v) => v[1]).join(' ')}; harm ${JSON.stringify(b.lost)}`); }
-  const seen = {}, took = {}; for (const b of bs) for (const [, ids, got] of b.offers) { for (const c of ids) { const id = c.split(':')[0]; seen[id] = (seen[id] || 0) + 1; } if (got) took[got] = (took[got] || 0) + 1; }
+  const seen = {}, took = {}; for (const b of bs) for (const [, ids, got] of b.offers) { for (const c of ids) { const id = c.split(':')[0]; seen[id] = (seen[id] || 0) + 1; } if (got && got !== 'skip') took[got] = (took[got] || 0) + 1; }
   console.log(`\nCards taken/offered: ${Object.keys(seen).sort((a, b) => (took[b] || 0) - (took[a] || 0)).map((c) => `${c} ${took[c] || 0}/${seen[c]}`).join(', ')}`);
   const t = sum(bs.map((b) => b.t)), fr = [0, 1, 2].map((i) => sum(bs.map((b) => b.frames[i])));
   console.log(`\nThe blow stood ready ${pct(sum(bs.map((b) => b.idle)), t)} of the time, foes under one ${avg(bs.flatMap((b) => b.blows.map((v) => v[3]))).toFixed(1)}; frames slower than 30 a second ${pct(fr[1], fr[0])}, than 20 ${pct(fr[2], fr[0])}; won battles without a scratch ${pct(won.filter((b) => cost(b) <= 0).length, won.length)}`);

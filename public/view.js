@@ -5,7 +5,7 @@ import { K, R, O, Y1, G, C, GR, FOE, TALL, HUE, carrier, disc } from './foes.js'
 import { MEN, ICON, TINT, gat, art, fire, hole, keg, mine, flake } from './men.js';
 import { CARDS } from './cards.js';
 import { place, hull } from './place.js';
-import { MOD, HABIT, KINDART, beacon, nut, skull, planet } from './signs.js';
+import { MOD, NEST, HABIT, KINDART, beacon, nut, skull, planet } from './signs.js';
 const { atan2 } = Math;
 export const V0 = { k: 1, dpr: 1, q: 1, stop: 0, calm: 0 };
 const F = 0.8; let cv, x, S = null, WY = 700, BY = 700, DX = 0, TOP = LEN, TY = 132, HZ = 0, VH = 844, bg = null, fg = null, bank = new Map(), held = 0, frames = 0, fx = [], marks = [], shake = 0, now = 0, ripe = { t: 0, k: '' };
@@ -45,7 +45,7 @@ export const cardArt = (id, w, h, n = 1) => shot2(w, h, (g) => { const k = min(w
 export const mini = (k, s) => shot2(s, s, (g) => { g.scale(s / 50, s / 50); g.translate(25, 25); ICON[k](g); });
 // the signs of the flight: a module, the king's habit, scrap, danger, a planet
 const sign = (f) => (s, k) => shot2(s, s, (g) => { g.scale(s / 50, s / 50); g.translate(25, 25); f(g, k); });
-export const modArt = (id, s) => sign(MOD[id])(s), kingArt = (k, s) => sign(HABIT[k])(s), nutArt = sign(nut), skullArt = sign(skull), kindArt = (k, s) => sign(KINDART[k])(s), planetArt = sign(planet);
+export const modArt = (id, s) => (MOD[id] ? sign(MOD[id])(s) : face(id, s, s * 1.06)), nestArt = (k, s) => sign(NEST[k])(s), kingArt = (k, s) => sign(HABIT[k])(s), nutArt = sign(nut), skullArt = sign(skull), kindArt = (k, s) => sign(KINDART[k])(s), planetArt = sign(planet);
 // a view of an arena for the fork: the river and a bridge, drawn once in every size
 const views = new Map();
 export function arenaArt(k, w, h) {
@@ -82,7 +82,7 @@ const EV = {
   hit: (e) => { if (random() < (e.act ? 0.9 : 0.6)) add('spark', 0.16, e); if (!e.act && random() < 0.3) add('chip', 0.35, e); }, clang: (e) => add('clang', 0.2, e), unearth: (e) => add('dirt', 0.5, e), emerge: (e) => { add('dirt', 0.6, e); quake(2); mark(e.x, e.y, 18, 'soot'); }, land: (e) => add('dust', 0.35, e),
   plate: (e) => { add('plate', 0.9, e); quake(4); stop(0.045); ring(e, 50, '#fff', 0.25); }, roar: (e) => { ring(e, 170, R, 0.6); quake(5); }, dome: (e) => ring(e, 90, C, 0.5), crack: (e) => { add('shards', 0.45, { ...e, r: 90 }); quake(5); stop(0.05); }, open: (e) => { ring(e, 140, Y1, 0.6); add('shards', 0.6, { ...e, r: 140 }); quake(9); stop(0.12); }, froze: (e) => puff(e, 24, '#e6f8ff'),
   ward: () => { S.wardHit = 1; }, wardoff: () => { ring({ x: MID, y: S.oy }, 180, '#8ff0ff', 0.5); quake(7); for (let i = 0; i < 9; i++) add('plank', 0.7, { x: MID + cos(i * 0.7) * 80, y: S.oy + sin(i * 0.7) * 80, a: i * 0.7, ice: 1 }); }, wardon: () => { S.wardUp = now; ring({ x: MID, y: S.oy }, 130, '#8ff0ff', 0.5); },
-  joined: (e) => add('join', 0.8, e), grown: (e) => { const top = e.gold || e.top; add('join', top ? 1.2 : 0.7, { ...e, gold: top }); if (top) quake(4); }, ray: (e) => add('ray', 0.32, { ...e, y: 40 }), rocket: (e) => { add('rocket', 0.42, e); add('dust', 0.4, { x: MID - 20, y: S.kind === 'ring' ? S.oy : 0 }); }, bomblet: (e) => add('bomblet', 0.36, e), rain: (e) => add(e.how ? 'drop' : 'rain', 0.4, e), shock: () => { if (S.kind === 'ring') ring({ x: MID, y: S.oy }, 130, '#7cc8ff', 0.6); else add('shock', 0.6, { x: MID, y: 20 }); quake(4); }, strike: (e) => { add('aim', 0.45, e); S.kick = 1; }, dive: () => {}, tired: (e) => add('no', 0.35, e), snipe: (e) => add('snipe', 0.14, e), cast: (e) => add('call', 0.5, { ...e, x: S.sides[e.i].x }),
+  joined: (e) => add('join', 0.8, e), grown: (e) => { const top = e.gold || e.top; add('join', top ? 1.2 : 0.7, { ...e, gold: top }); if (top) quake(4); }, ray: (e) => add('ray', 0.32, { ...e, y: 40 }), rocket: (e) => { add('rocket', 0.42, e); add('dust', 0.4, { x: MID - 20, y: S.kind === 'ring' ? S.oy : 0 }); }, bomblet: (e) => add('bomblet', 0.36, e), rain: (e) => add(e.how ? 'drop' : 'rain', 0.4, e), shock: () => { if (S.kind === 'ring') ring({ x: MID, y: S.oy }, 130, '#7cc8ff', 0.6); else add('shock', 0.6, { x: MID, y: 20 }); quake(4); }, strike: (e) => { add('aim', 0.45, e); S.kick = 1; if (S.t < S.huge) ring(e, 150, '#ffcf3a', 0.5); }, execute: () => ring({ x: MID, y: S.oy }, 110, '#46d07f', 0.5), plating: () => { ring({ x: MID, y: S.oy }, 300, '#8fa6e6', 0.55); quake(7); stop(0.05); }, back: (e) => { ring({ x: MID, y: S.oy }, 70, '#c9f3ff', 0.3); add('bomblet', 0.36, { x0: MID, y0: S.oy + 30, x: e.x, y: e.y }); }, dive: () => {}, tired: (e) => add('no', 0.35, e), snipe: (e) => add('snipe', 0.14, e), cast: (e) => add('call', 0.5, { ...e, x: S.sides[e.i].x }),
   loot: (e) => { add('loot', 1.2, e); ring(e, 40 + 12 * e.n, Y1, 0.4); if (e.n > 1) { quake(4 + e.n); stop(0.05); } }, fled: (e) => add('fled', 1.1, e),
   spit: (e) => add('spit', e.t, { ...e, kind: e.k }), breach: () => { S.hurtT = 1; ring({ x: MID, y: S.oy }, 240, '#8ff0ff', 0.6); add('shock', 0.7, { x: MID, y: S.kind === 'ring' ? S.oy : 0 }); quake(13); stop(0.14); },
   aim: (e) => ring(e, 70, '#ff4f8a', 0.4), dash: (e) => puff(e, 40, '#b9f6ff', 0.35), lance: (e) => { add('lance', 0.5, e); quake(9); stop(0.06); }, foiled: (e) => { add('foiled', 0.9, e); add('shards', 0.6, { ...e, r: 110 }); ring(e, 130, Y1, 0.5); quake(8); stop(0.12); }, squall: (e) => { add('steam', 0.9, { ...e, r: 110 }); },

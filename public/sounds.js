@@ -42,6 +42,7 @@ const EV = {
   loot: (e) => { play('stonehit', 0.5, 1.5, 0.05); chord(e.n > 2 ? 523 : 659, e.n > 2 ? [0, 4, 7, 12] : [0, 7], { dur: 0.16 }); haptic(e.n > 2 ? [20, 20, 40] : 15); }, fled: () => chord(294, [0, -4], { dur: 0.2, vol: 0.07 }),
   spit: (e) => play('saucer', e.k === 'saucer' ? 0.12 : 0.3, e.k === 'saucer' ? 2 : 1.2, 0.12), breach: () => { play('blast', 0.8, 0.6); play('glass1', 0.5, 0.6); haptic([40, 30, 60]); },
   aim: () => { chord(220, [0, 3, 7, 10, 12, 15], { type: 'sawtooth', vol: 0.035, delay: 0, dur: 1.2, lp: 900 }); play('beam', 0.25, 0.6, 0.2); }, lance: () => { play('rail', 0.8, 0.8, 0.1); play('blast', 0.5, 1.1, 0.1); }, foiled: () => { play('glass1', 0.7, 1.1); play('burst', 0.6, 0.8); chord(523, [0, 5, 9]); haptic([15, 20, 40]); }, dash: () => play('saucer', 0.34, 1.5, 0.2), squall: () => play('gust', 0.45, 0.7, 0.5),
+  execute: () => { play('star', 0.4, 1.4); haptic(15); }, plating: () => { play('blast', 0.7, 0.8); play('stonehit', 0.6, 0.7); haptic([25, 20, 30]); }, back: () => play('glasshit2', 0.5, 1.2, 0.08),
   joined: () => { play('star', 0.4, 1); chord(330, [0, 4, 7]); }, grown: (e) => { chord(e.gold ? 392 : 330, e.gold ? [0, 4, 7, 12, 16] : e.top ? [0, 4, 7, 12] : [0, 7]); if (e.gold || e.top) haptic([20, 30, 40]); },
 };
 export const hear = (e) => EV[e.type]?.(e);
